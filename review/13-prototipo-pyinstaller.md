@@ -2,64 +2,78 @@
 
 Resultado da tarefa `R.1` de [12-plano.md](12-plano.md). Responde ao risco `EXE-07` de [11-execucao-distribuida.md](11-execucao-distribuida.md): o executável desktop consegue rodar o executor planejado para a 0.3 (`LocalCluster` com workers em processos)?
 
-**Status (2026-12-23):** ✅ **Linux validado.** Windows e macOS: ⏳ **pendentes**. O workflow para rodá-los está pronto no branch `spike/pyinstaller-distributed` do repositório da UI e só falta o push.
+**Status (2026-12-23):** ✅ **validado em Linux, Windows e macOS.**
 
 ## Resposta curta
 
-- **No Linux, sim:** os bundles `--onedir` e `--onefile` passam nos 7 pontos de verificação, com as mesmas garantias do script sem congelar.
-  - O `distributed` cria os workers por `spawn` mesmo no Linux (`distributed.worker.multiprocessing-method`). Então o teste já exercita o mecanismo que o Windows e o macOS usam: o executável congelado reexecutado como worker.
+- **Sim.** Nos 3 sistemas, os bundles `--onedir` e `--onefile` passam nas 7 verificações de robustez, com as mesmas garantias do script sem congelar.
   - Não foi preciso nenhum ajuste no PyInstaller. Os hooks do `pyinstaller-hooks-contrib` para `dask` e `distributed` já coletam os YAMLs de configuração.
-- **`freeze_support()` é obrigatório (`PAR-06` confirmado, ✅ no Linux).** Sem ele, cada worker reexecuta o `main` do app, com argumentos do bootstrap do multiprocessing (`-B -S -I -c ...`), e o nanny não sobe (`RuntimeError: Nanny failed to start`). Na UI real, isso subiria outra instância do servidor e do navegador.
-- **O plano B (`F2.5c`, loky só no bundle) continua em espera,** até os resultados do Windows e do macOS.
+  - O `distributed` cria os workers por `spawn` em todos os sistemas, inclusive no Linux (`distributed.worker.multiprocessing-method`). O teste exercita, portanto, o executável congelado sendo reexecutado como worker.
+- **`freeze_support()` é obrigatório (`PAR-06` ✅ nos 3 sistemas).** Sem ele, cada worker reexecuta o `main` do app:
+  - **Linux e macOS:** 5 instâncias do `main` (o app e 4 tentativas de worker), e o app falha em 1 a 2 s com `RuntimeError: Nanny failed to start`;
+  - **Windows:** 3 instâncias, e **o app trava** (até o timeout, de 10 min na primeira execução e de 2 min na segunda).
+  - Na UI real, cada instância a mais subiria outro servidor e abriria outro navegador.
+- **Decisão: `distributed` também no bundle desktop.** O plano B (`F2.5c`, loky só no bundle) **não entra** no plano.
+- **Um ponto de atenção no macOS:** congelado, o reinício de um worker morto é lento (ver os números).
 
 ## Montagem
 
-- **Código:** repositório `maui-software-ui`, branch `spike/pyinstaller-distributed`, pasta `spike/pyinstaller_distributed/`. São três arquivos:
-  - `spike_app.py`: o app;
-  - `run_checks.py`: roda o app (como script ou como bundle) e verifica os 7 pontos;
-  - `README.md`.
-- **Ambiente:** Python 3.12.3 numa venv descartável, distributed e dask 2026.11.0, scikit-maad 1.5.2, numpy 2.5.5, PyInstaller 6.22.3.
+- **Código:** repositório `maui-software-ui`, branch `spike/pyinstaller-distributed` (não é mergeado). Arquivos:
+  - `spike/pyinstaller_distributed/spike_app.py`: o app;
+  - `spike/pyinstaller_distributed/run_checks.py`: roda o app (como script ou como bundle), verifica os 7 pontos e conta quantos processos chegaram ao `main` do app;
+  - `.github/workflows/spike-pyinstaller.yml`: o build e as verificações em `ubuntu-latest`, `windows-latest` e `macos-latest`.
+- **Ambiente:** Python 3.12, distributed e dask 2026.11.0, scikit-maad 1.5.2, PyInstaller 6.22.
+  - Na máquina local: Python 3.12.3, numpy 2.5.5.
+  - Na CI: o Python 3.12 de cada runner.
 - **O app:**
   - cria `LocalCluster(n_workers=2, threads_per_worker=1, processes=True, dashboard_address=None)`;
   - submete tarefas que leem um WAV sintético de 5 s e calculam o ACI do maad.
+- **Execuções:** esta máquina (Linux) e o run [51345349484](https://github.com/maui-software/maui-software-ui/actions/runs/51345349484) da CI.
+  - O primeiro run (51341842768) passou no Linux e no Windows.
+  - Nesse run, o macOS ficou sem runner e foi cancelado.
+  - Nele também o caso do Windows sem `freeze_support` travou o script de verificação, o que foi corrigido.
 
 ## Verificações
 
-| # | Verificação | Script | `--onedir` | `--onefile` | `--onedir` sem `freeze_support` |
-|---|---|---|---|---|---|
-| 1 | as 8 tarefas terminam nos workers | ✅ | ✅ | ✅ | ❌ nenhum worker sobe |
-| 2 | worker morto uma vez com SIGKILL (como o OOM killer): a tarefa é reexecutada | ✅ | ✅ | ✅ | ❌ |
-| 3a | tarefa que sempre mata o worker ("arquivo veneno"): termina em `KilledWorker`, sem travar | ✅ 2,1 s | ✅ 3,4 s | ✅ 3,4 s | ❌ |
-| 3b | o cluster continua funcionando depois do veneno | ✅ | ✅ | ✅ | ❌ |
-| 4 | depois de fechar o cluster, não sobra worker nem nanny | ✅ | ✅ | ✅ | ❌ |
-| 5 | nenhum worker reexecuta o `main` do app (`PAR-06`) | ✅ | ✅ | ✅ | ❌ |
-| 6 | o app morto com SIGKILL: os workers morrem junto | ✅ | ✅ | ✅ | ❌ o app nem chega a criar os workers |
+| # | Verificação | Linux | Windows | macOS |
+|---|---|---|---|---|
+| 1 | as 8 tarefas terminam nos workers | ✅ | ✅ | ✅ |
+| 2 | worker morto uma vez (SIGKILL; `TerminateProcess` no Windows): a tarefa é reexecutada | ✅ | ✅ | ✅ |
+| 3a | tarefa que sempre mata o worker ("arquivo veneno"): termina em `KilledWorker`, sem travar | ✅ | ✅ | ✅ |
+| 3b | o cluster continua funcionando depois do veneno | ✅ | ✅ | ✅ |
+| 4 | depois de fechar o cluster, não sobra worker nem nanny | ✅ | ✅ | ✅ |
+| 5 | só 1 processo chega ao `main` do app | ✅ | ✅ | ✅ |
+| 6 | app morto à força: os workers morrem junto | ✅ | ✅ | ✅ |
 
-Notas:
-- **Na verificação 4,** o único processo que resta é o `resource_tracker` do multiprocessing. Ele não é um worker e encerra junto com o app.
-- **Na verificação 6,** os workers já tinham morrido quando o processo principal terminou, ou seja, em menos de 1 s.
-- **No Windows,** o "SIGKILL" do teste é um `TerminateProcess`.
+- Cada ✅ vale para o script, para o `--onedir` e para o `--onefile`.
+- Sem `freeze_support`, todas as verificações falham nos 3 sistemas, como descrito acima.
+- Na verificação 4, no Linux e no macOS, o único processo que resta é o `resource_tracker` do multiprocessing. Ele não é um worker e encerra junto com o app.
 
-## Números (Linux)
+## Números
 
-| Medida | `--onedir` | `--onefile` |
-|---|---|---|
-| Tamanho | 239 MB (pasta) | 100 MB (arquivo) |
-| Tempo de build | 29 s | cerca de 30 s |
-| Criação do `LocalCluster` com 2 workers | 0,33 s | 0,33 s |
-| As 7 verificações, do início ao fim | 9,1 s | 9,7 s |
+| Medida | Linux | Windows | macOS |
+|---|---|---|---|
+| Tamanho `--onedir` / `--onefile` | 287 MB / 115 MB (CI); 239 MB / 100 MB (local) | 206 MB / 91 MB | 155 MB / 65 MB |
+| Criação do `LocalCluster` com 2 workers (congelado) | 0,5 s | 0,9 s | 0,6 a 0,8 s |
+| Verificação 3a (veneno, 3 tentativas): script / congelado | 3,3 s / 4 s | 5,7 s / 7 s | 4,1 s / **47 a 49 s** |
+| As 7 verificações: script / congelado | 9 s / 10 a 12 s | 13 s / 15 a 20 s | 27 s / **75 a 78 s** |
 
 - O bundle inclui numpy, scipy, maad e o `distributed`, mas não Dash nem a UI.
-- Os 100 MB do `--onefile` são o tamanho comprimido. Ele descompacta na partida, e os workers reaproveitam a pasta extraída pelo processo principal. Por isso o tempo de criação do cluster ficou igual ao do `--onedir`.
+- O tamanho do `--onefile` é o comprimido. Ele descompacta na partida, e os workers reaproveitam a pasta extraída pelo processo principal.
 
-## O que falta (⏳)
+## Pontos de atenção
 
-1. **Windows e macOS:** rodar o workflow `.github/workflows/spike-pyinstaller.yml` do branch da UI (exige push), que repete a tabela acima nos 3 SOs e publica os relatórios JSON como artefatos.
-2. **O diálogo de firewall** do Windows e do macOS, quando o `LocalCluster` abre portas em `127.0.0.1`. A CI não mostra isso, então alguém precisa abrir o `.exe` e o `.app` numa máquina real. Fica ⚠️ até lá.
-3. **Um `.app` assinado no macOS** (Gatekeeper e notarização) fica fora deste protótipo. É assunto do empacotamento da UI (`U3.6`).
+1. **Reinício lento de worker no macOS congelado** ⚠️:
+   - a partida inicial é rápida (0,6 a 0,8 s), mas cada reinício depois de uma morte custa cerca de 15 s;
+   - a causa não foi investigada. Hipóteses: a verificação de assinatura do Gatekeeper num binário não assinado, ou o tempo até o nanny detectar a morte;
+   - o efeito é pequeno no uso normal, porque um worker só morre por OOM ou por um arquivo veneno. Mas um dataset com muitos arquivos que estouram a memória ficaria lento;
+   - **ação:** medir de novo com o `.app` assinado em `U3.6`, e no motor (`F2.5b`), dimensionar os workers pela RAM para que mortes por OOM sejam raras.
+2. **O diálogo de firewall** do Windows e do macOS, quando o `LocalCluster` abre portas em `127.0.0.1`, não aparece na CI. Alguém precisa abrir o `.exe` e o `.app` numa máquina real. Fica ⚠️ até lá, em `U3.6`.
+3. **Assinatura e notarização do `.app` no macOS** ficam fora deste protótipo (`U3.6`).
 
-## Decisão (provisória)
+## Consequências para o plano
 
-- **`distributed` no bundle desktop:** mantido, condicionado aos resultados do Windows e do macOS.
-- Se um dos dois falhar e não houver contorno simples, entra `F2.5c` (backend loky só para o bundle), como o usuário já aceitou.
-- **Requisito para a UI em qualquer caso:** `multiprocessing.freeze_support()` como primeira linha do bloco `if __name__ == "__main__":` do `app.py` (`U0.1`).
+- `F2.5b`: o executor `distributed` vale também para o desktop.
+- `F2.5c` (plano B com loky) sai do plano.
+- `U0.1`: `multiprocessing.freeze_support()` como primeira linha do bloco `if __name__ == "__main__":` do `app.py`. É obrigatório nos 3 sistemas, e no Windows a ausência dele trava o app.
+- `U3.6`: o spec do PyInstaller parte deste protótipo. Fica com ele a verificação do firewall, da assinatura e do reinício no macOS.

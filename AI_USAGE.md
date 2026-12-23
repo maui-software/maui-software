@@ -44,16 +44,16 @@ Newest first. One entry per merged pull request, or per unmerged body of work th
 
 ### 2026-12-23 · PyInstaller + dask.distributed spike report (R.1)
 
-- **Pull request / branch:** not yet opened; branch `docs/r1-pyinstaller-spike`. Add `#<number>` when the PR is opened.
+- **Pull request / branch:** #90 (same PR as the entries below), `chore/ai-usage-process-and-audit`.
 - **Files:**
   - `review/13-prototipo-pyinstaller.md` (new);
   - status notes in `review/09-paralelismo.md` (`PAR-06`), `review/11-execucao-distribuida.md` (`EXE-07`), `review/12-plano.md` (`R.1`) and `review/README.md`.
   - The prototype code itself lives in the `maui-software-ui` repository, branch `spike/pyinstaller-distributed`, and is not merged anywhere.
 - **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS Code extension).
-- **Nature of assistance:** writing the prototype app, the check script and the CI workflow; building the PyInstaller bundles and running the checks on Linux; writing the report.
+- **Nature of assistance:** writing the prototype app, the check script and the CI workflow; building the PyInstaller bundles and running the checks on Linux locally and on Linux, Windows and macOS in GitHub Actions; writing the report.
 - **Extent:** majority. AI-written; the maintainer approved the task as part of the plan.
 - **Human oversight:** the maintainer approved the development plan, which defines the task and its success criteria.
-- **Verification:** the checks were run on the unfrozen script, the `--onedir` bundle, the `--onefile` bundle and a build without `freeze_support`; the results in the report are copied from those runs. Windows and macOS are pending.
+- **Verification:** the checks were run on the unfrozen script, the `--onedir` bundle, the `--onefile` bundle and a build without `freeze_support`, locally and in the `maui-software-ui` Actions runs 51341842768 and 51345349484; the numbers in the report are copied from those runs' JSON reports.
 
 ### 2026-12-23 · Project audit, refactor proposals, AI usage process and CI check
 

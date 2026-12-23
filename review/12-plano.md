@@ -31,7 +31,7 @@ Plano de execução da refatoração do `maui-software` e da `maui-software-ui`,
 |---|---|---|
 | 1 | `requires-python >=3.11`, CI de 3.11 a 3.14 e job sem lock | `F1.1`, `F1.2`. A 0.2.8 mantém a faixa atual (§5, pergunta 3) |
 | 2 | 0.2.8 só com hotfixes (com o alias), depois 0.3.0 sem fachadas, com guia de migração | Fase 0 (`F0.2` traz o alias); a remoção da API antiga fica toda em `F4.6`; o guia, em `F4.7`. A UI fixa `<0.3` em `U0.1` e `^0.3` em `U4.2` |
-| 3 | `dask.distributed` só como executor (futures); sem `dask.dataframe`; Parquet + Zarr + DuckDB; shard para HPC | `P.1` (WIP fora), `F2.4` (store), `F2.5` (executor), `F5.5` (shard). Plano B loky: `F2.5c`, condicional a `R.1` |
+| 3 | `dask.distributed` só como executor (futures); sem `dask.dataframe`; Parquet + Zarr + DuckDB; shard para HPC | `P.1` (WIP fora), `F2.4` (store), `F2.5` (executor), `F5.5` (shard). Plano B loky: descartado, porque o `R.1` validou o `distributed` no bundle |
 | 4 | `eda.summary_report`, HTML padrão e PDF no extra `[report]` | `F1.11` |
 | 5 | Amostras num GitHub Release, via pooch | `F0.5` |
 | 6 | Xeno-canto v3 com a chave de cada usuário | `F0.6` (na API 0.2) e `F4.6` (nome novo) |
@@ -86,7 +86,7 @@ Plano de execução da refatoração do `maui-software` e da `maui-software-ui`,
 ### 4.2 Trilha de risco: protótipo do bundle PyInstaller com `dask.distributed`
 
 #### R.1 · Spike `EXE-07` (M) — começa logo depois de `P.2`, em paralelo com a Fase 0
-- **Status (2026-12-23):** ✅ Linux (`--onedir` e `--onefile` passam nos 7 pontos; `PAR-06` confirmado); Windows e macOS pendentes do workflow da UI. Resultado em [13-prototipo-pyinstaller.md](13-prototipo-pyinstaller.md).
+- **Status (2026-12-23): ✅ concluído.** Linux, Windows e macOS passam nos 7 pontos, em `--onedir` e `--onefile`; `PAR-06` confirmado nos 3 (no Windows, sem `freeze_support` o app trava). **`distributed` no bundle; `F2.5c` sai do plano.** Resultado em [13-prototipo-pyinstaller.md](13-prototipo-pyinstaller.md).
 - **Por que agora:** é o maior risco do desktop, e o resultado decide entre o `distributed` no bundle ou o plano B (loky só no bundle, aceito pelo usuário). A Fase 2 (`F2.5b`) depende dessa resposta.
 - **Onde:** repositório da UI, branch `spike/pyinstaller-distributed` (não é mergeado). O relatório vai para a lib como `review/13-prototipo-pyinstaller.md`, numa PR só de documentação.
 - **O protótipo:** um `spike_app.py` mínimo que:
@@ -307,7 +307,7 @@ Até `F4.6`, a API antiga e a nova convivem em `development` (não há release n
 #### F2.5 · Motor `maui.indices.compute` (G, em duas PRs, mais uma condicional)
 - **F2.5a — coordenador, executor serial e retomada (M):** unidade de trabalho = lote de arquivos com alvo de 1 a 5 min de CPU, faixas de offset para arquivos longos (`EXE-02`); `task_id` determinístico; cada task grava a própria parte e devolve um recibo; `progress.parquet`; `resume=True`; `on_error="record"` com a coluna `error`; `out` obrigatório para jobs grandes e checagem de espaço livre (`PERF-G02`); `logging` e `tqdm` (`UX-06`); ganchos `progress` e `cancel` (`08` §4 item 3). Resolve `LOG-A01` a `LOG-A04`, `LOG-A06`, `LOG-A07`, `LOG-A11`, `PERF-A03`, `PERF-A04`, `PAR-07`, `PAR-08`, `UX-15`.
 - **F2.5b — executor `dask.distributed` (M):** `executor="auto" | "serial" | "local" | Client | endereço`, só `submit`/`as_completed`/`cancel` (`EXE-01`); `LocalCluster(processes=True, threads_per_worker=1)` criado e fechado pelo job; calibração numa janela de teste para `n_workers="auto"` e `memory_limit` (`PERF-A02`, `PAR-04`); `OMP_NUM_THREADS=1` nos workers (`PERF-A07`); import tardio do `distributed`. Resolve `PAR-01` a `PAR-05`, `UX-07`, `LOG-A10`, `UI-04` do lado da lib.
-- **F2.5c — (só se `R.1` falhar) backend loky para o bundle desktop (M):** a mesma interface de executor, com retry por task e watchdog de órfãos próprios.
+- ~~**F2.5c — backend loky para o bundle desktop.**~~ Fora do plano: o `R.1` validou o `distributed` no bundle nos 3 sistemas.
 - **Testes (as 7 garantias de `09`, cada uma com um teste dedicado):**
   1. arquivo corrompido não aborta o lote e fica em `error`;
   2. SIGKILL num worker: a task é reexecutada; o "arquivo veneno" termina como `KilledWorker` registrado, sem hang;
@@ -317,7 +317,7 @@ Até `F4.6`, a API antiga e a nova convivem em `development` (não há release n
   6. o pico de memória fica abaixo do `memory_limit` configurado;
   7. duas execuções concorrentes em stores diferentes não interferem, e no mesmo store a segunda é recusada pelo lock.
 - **Arquivos:** `maui/indices/`, `tests/test_indices_*.py`.
-- **Depende de:** `F2.1`, `F2.2`, `F2.3`, `F2.4a`; `F2.5b` também de `R.1` (o resultado diz se `F2.5c` entra).
+- **Depende de:** `F2.1`, `F2.2`, `F2.3`, `F2.4a`; `F2.5b` também de `R.1` (concluído: `distributed` no bundle).
 
 #### F2.6 · Benchmark de escala (P)
 - **Resolve:** `TEST-09` (`pytest-benchmark` sob demanda sobre 1.000 arquivos sintéticos de 60 s: varredura, índices e consultas); repete o `11` §7 com um store real ⚠️.
@@ -568,5 +568,5 @@ graph LR
 | EXE-03 | F2.1, F2.4b |
 | EXE-04 | F5.5 |
 | EXE-06 | F3.2, U3.7 |
-| EXE-07 | R.1 (e F2.5c, se necessário) |
+| EXE-07 | R.1 (concluído), U3.6 (firewall, assinatura e reinício no macOS) |
 | `11` §8.4 itens 1 a 7 | F2.4 (1, 2, 3, 5, 7), F2.1 (4), F4.1 (6), F5.6 (motor dask) |
