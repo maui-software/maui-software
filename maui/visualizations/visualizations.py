@@ -34,6 +34,8 @@ from dateutil import parser
 import pandas as pd
 from pandas.api.types import CategoricalDtype
 import numpy as np
+import dask.dataframe as dd
+import dask.array as da
 import matplotlib as plt
 import plotly.express as px
 from plotly.subplots import make_subplots
@@ -1024,6 +1026,7 @@ def _display_false_color_spectrogram(
     indices: list,
     fig_size: dict,
     tick_interval: int,
+    use_dask: bool = False
 ):
     """
     Display a false color spectrogram using Plotly.
@@ -1071,7 +1074,10 @@ def _display_false_color_spectrogram(
     fig = go.Figure()
 
     # 3.2. Add the image trace with hover text
-    hover_text = df["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S").tolist()
+    if use_dask:
+        hover_text = df["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S").compute().tolist()
+    else:
+        hover_text = df["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S").tolist()
 
     # Create hover text for each pixel in the image
     customdata = np.array([hover_text] * fc_spectrogram.shape[0])
@@ -1091,7 +1097,12 @@ def _display_false_color_spectrogram(
         height = fig_size["height"]
 
     # Create the x-axis values based on the timestamp
-    x_axis_values = df["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S").tolist()
+    if use_dask:
+        x_axis_values = df["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S").compute().tolist()
+    else:
+        x_axis_values = df["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S").tolist()
+
+    print(x_axis_values)
 
     # Select a subset of x ticks based on the tick_interval
     tick_indices = list(range(0, len(x_axis_values), tick_interval))
@@ -1125,12 +1136,67 @@ def _display_false_color_spectrogram(
     fig.show()
 
 
+def _sanitize(pdf, cols):
+    def to_arr(x):
+        if isinstance(x, str):
+            try:
+                x = ast.literal_eval(x)
+            except Exception:
+                return np.asarray([], dtype=np.float32)
+        return np.asarray(x, dtype=np.float32)
+
+    for c in cols:
+        pdf[c] = pdf[c].apply(to_arr)
+    return pdf
+
+from dask import delayed
+
+def s2da(s, B):
+    def _stack_part(part):
+        # part é um pandas.Series
+        arrs = []
+        for v in part.values:
+            if isinstance(v, (list, np.ndarray)):
+                a = np.asarray(v, dtype=np.float32)
+                if a.size > 0:
+                    if a.size >= B:
+                        a = a[:B]
+                    else:
+                        out = np.zeros(B, np.float32)
+                        out[:a.size] = a
+                        a = out
+                    arrs.append(a)
+        if not arrs:
+            return np.empty((0, B), dtype=np.float32)
+        return np.stack(arrs)  # (n_part, B)
+
+    # Cria um Delayed por partição
+    parts = [delayed(_stack_part)(part) for part in s.to_delayed()]
+    # Cada from_delayed recebe um “Delayed”, não um ndarray direto
+    darrs = [da.from_delayed(p, shape=(np.nan, B), dtype=np.float32) for p in parts]
+    return da.concatenate(darrs, axis=0)
+
+def _pad_factory(cols, B):
+    def _pad(pdf):
+        def pad(a):
+            a = np.asarray(a, np.float32)
+            if a.size >= B:
+                return a[:B]
+            out = np.zeros(B, np.float32)
+            out[:a.size] = a
+            return out
+        for c in cols:
+            pdf[c] = pdf[c].apply(lambda x: pad(x) if isinstance(x, (list, np.ndarray, str)) else np.zeros(B, np.float32))
+        return pdf
+    return _pad
+
 def false_color_spectrogram_plot(
     df,
     datetime_col: str,
     indices: list,
     display: bool = True,
     unit: str = "scale_60",
+    use_dask: bool = False,
     **kwargs,
 ) -> np.array:
     """
@@ -1304,19 +1370,56 @@ def false_color_spectrogram_plot(
 
     # 2. Normalize index and create false color spectrogram
 
-    fc_spectrogram = []
-    for index in indices:
-        ind = df[index].tolist()
-        ind = np.asarray(
-            ind
-        ).T  # transpose the array to place frequencies are in y axis
-        ind_normalized = (255 * (ind - ind.min()) / (ind.max() - ind.min())).astype(
-            np.uint8
-        )
-        fc_spectrogram.append(ind_normalized)
+    if use_dask:
 
-    fc_spectrogram = np.asarray(fc_spectrogram)
-    fc_spectrogram = np.transpose(fc_spectrogram, (1, 2, 0))
+        # Sanitização (como já fez)
+        ddf = df.map_partitions(_sanitize, indices, meta=df._meta)
+
+        # Descobrir B
+        sample = ddf[indices].head(1000, npartitions=10)
+        cand = next((v for v in sample.values
+                     if isinstance(v, (list, np.ndarray)) and len(v) > 0), None)
+        if cand is None:
+            raise ValueError("Não foi possível inferir B.")
+        B = int(len(np.asarray(cand)))
+
+        # (Opcional) padding por partição para padronizar B já no DataFrame
+        # ddf = ddf.map_partitions(_pad_factory(indices, B), meta=ddf._meta)
+
+        # Series -> dask.array (N,B)
+        A, H, E = (s2da(ddf[c], B) for c in indices)
+
+        # Alinhar chunk sizes (ou permitir unknown no stack)
+        A = A.compute_chunk_sizes()
+        H = H.compute_chunk_sizes()
+        E = E.compute_chunk_sizes()
+
+        # (N,B,3)
+        arr = da.stack([A, H, E], axis=-1)
+
+        # Normalização por canal
+        mn = da.nanmin(arr, axis=(0, 1), keepdims=True)
+        mx = da.nanmax(arr, axis=(0, 1), keepdims=True)
+        sc = da.maximum(mx - mn, 1e-12)
+
+        fc = (255 * (arr - mn) / sc).clip(0, 255).astype(np.uint8)
+        fc_spectrogram = fc.compute()
+
+    else:
+
+        fc_spectrogram = []
+        for index in indices:
+            ind = df[index].tolist()
+            ind = np.asarray(
+                ind
+            ).T  # transpose the array to place frequencies are in y axis
+            ind_normalized = (255 * (ind - ind.min()) / (ind.max() - ind.min())).astype(
+                np.uint8
+            )
+            fc_spectrogram.append(ind_normalized)
+
+        fc_spectrogram = np.asarray(fc_spectrogram)
+        fc_spectrogram = np.transpose(fc_spectrogram, (1, 2, 0))
 
     # 3. Display false color spectrogram
     if display:
@@ -1328,6 +1431,7 @@ def false_color_spectrogram_plot(
             tick_interval=(
                 kwargs["tick_interval"] if "tick_interval" in kwargs else None
             ),
+            use_dask = True
         )
 
     return fc_spectrogram

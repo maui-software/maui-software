@@ -33,6 +33,7 @@ from functools import partial
 
 import numpy as np
 import pandas as pd
+import dask.dataframe as dd
 
 from maad import sound
 
@@ -172,11 +173,11 @@ def _extract_indices_worker(
     else:
         file_id = f"{mp.current_process().pid}_{fidx}"
 
-    temp_file_path = os.path.join(temp_dir, f"temp_{file_id}.csv")
+    temp_file_path = os.path.join(temp_dir, f"temp_{file_id}.parquet")
 
     for key, value in indices_temp.items():
         df[key] = value
-    df.to_csv(temp_file_path, index=False)
+    df.to_parquet(temp_file_path)
     original_dtypes = df.dtypes.to_dict()
 
     del indices_temp
@@ -193,7 +194,8 @@ def calculate_acoustic_indices(
     parallel: bool,
     chunk_size: int = None,
     temp_dir: str = "./tmp_maui_ac_files/",
-) -> pd.DataFrame:
+    use_dask: bool = False
+):
     """
     Calculate acoustic indices for audio files in a DataFrame.
 
@@ -231,6 +233,11 @@ def calculate_acoustic_indices(
     temp_dir : str, optional
         The directory path where the temporary CSV files will be saved.
         The default is './tmp_maui_ac_files/'.
+
+    use_dask: bool, optional
+        If true, the final dataframe will be a dask dataframe. Usefull for
+        datasets in which the audio files size is more then 20% of the
+        computer memory.
 
     Returns
     -------
@@ -338,18 +345,32 @@ def calculate_acoustic_indices(
 
     print("Preparing final dataframe and removing temporary files...")
 
-    # Combine results from temp files
-    combined_df = []
-    for file in temp_files:
-        file, dtypes = file
-        df_temp = pd.read_csv(file)
-        df_temp = df_temp.astype(dtypes)
-        combined_df.append(df_temp)
-        os.remove(file)
+    if use_dask:
+        #client = Client() 
+        print("usando dask")
+        combined_df = dd.read_parquet(temp_dir)
 
-    combined_df = pd.concat(combined_df, ignore_index=True)
+        print("Finished!")
 
-    print("Fixing data types...")
-    combined_df = _convert_string_to_list(combined_df)
+        #client.close()
 
-    return combined_df
+        return combined_df
+
+    else:
+        # Combine results from temp files
+        combined_df = []
+        for file in temp_files:
+            file, dtypes = file
+            df_temp = pd.read_parquet(file)
+            df_temp = df_temp.astype(dtypes)
+            combined_df.append(df_temp)
+            os.remove(file)
+
+        combined_df = pd.concat(combined_df, ignore_index=True)
+
+        #print("Fixing data types...")
+        #combined_df = _convert_string_to_list(combined_df)
+        print("Finished!")
+
+
+        return combined_df

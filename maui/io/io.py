@@ -154,7 +154,7 @@ def store_df(df, file_type, base_dir, file_name):
         df: pandas.DataFrame
             The DataFrame to be saved.
         file_type: str
-            The file format to use for storing the DataFrame ('csv' or 'pickle').
+            The file format to use for storing the DataFrame ('csv', 'pickle' or 'parquet').
         base_dir: str
             The base directory where the file will be saved.
         file_name: str
@@ -177,7 +177,7 @@ def store_df(df, file_type, base_dir, file_name):
 
     """
 
-    available_file_types = ["csv", "pickle"]
+    available_file_types = ["csv", "pickle", "parquet"]
 
     if file_type not in available_file_types:
         raise ValueError("File type not available")
@@ -191,5 +191,11 @@ def store_df(df, file_type, base_dir, file_name):
     if file_type == "pickle":
         full_path = os.path.join(base_dir, file_name + ".pkl")
         df.to_pickle(full_path)
+
+        return
+
+    if file_type == "parquet":
+        full_path = os.path.join(base_dir, file_name + ".parquet")
+        df.to_parquet(full_path)
 
         return

@@ -239,6 +239,7 @@ def false_color_spectrogram_prepare_dataset(
     output_dir: str = None,
     unit: str = "scale_60",
     calculate_acoustic_indices: bool = True,
+    use_dask: bool = False,
     **kwargs,
 ) -> pd.DataFrame:
     """
@@ -425,6 +426,7 @@ def false_color_spectrogram_prepare_dataset(
             parallel=kwargs["parallel"],
             chunk_size=kwargs["chunk_size"] if "chunk_size" in kwargs.keys() else 5,
             temp_dir=kwargs["temp_dir"],
+            use_dask=use_dask
         )
 
     return segmented_df
