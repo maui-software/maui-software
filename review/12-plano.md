@@ -86,6 +86,7 @@ Plano de execução da refatoração do `maui-software` e da `maui-software-ui`,
 ### 4.2 Trilha de risco: protótipo do bundle PyInstaller com `dask.distributed`
 
 #### R.1 · Spike `EXE-07` (M) — começa logo depois de `P.2`, em paralelo com a Fase 0
+- **Status (2026-12-23):** ✅ Linux (`--onedir` e `--onefile` passam nos 7 pontos; `PAR-06` confirmado); Windows e macOS pendentes do workflow da UI. Resultado em [13-prototipo-pyinstaller.md](13-prototipo-pyinstaller.md).
 - **Por que agora:** é o maior risco do desktop, e o resultado decide entre o `distributed` no bundle ou o plano B (loky só no bundle, aceito pelo usuário). A Fase 2 (`F2.5b`) depende dessa resposta.
 - **Onde:** repositório da UI, branch `spike/pyinstaller-distributed` (não é mergeado). O relatório vai para a lib como `review/13-prototipo-pyinstaller.md`, numa PR só de documentação.
 - **O protótipo:** um `spike_app.py` mínimo que:

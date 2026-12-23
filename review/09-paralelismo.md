@@ -78,7 +78,8 @@ Os scripts estão no scratchpad da sessão. Os cenários usaram 4 WAVs pequenos,
   - nunca usar `fork` implicitamente quando houver threads;
   - testar `spawn` na CI do Linux (`TEST-08`) e rodar a CI em Windows e macOS (`CI-05`).
 
-### PAR-06 · P1 · ⚠️ Executável PyInstaller sem `freeze_support`
+### PAR-06 · P1 · ✅ (Linux) Executável PyInstaller sem `freeze_support`
+- **Confirmado em 2026-12-23** no protótipo `R.1` ([13-prototipo-pyinstaller.md](13-prototipo-pyinstaller.md)): sem `freeze_support()`, cada worker do `distributed` (criado por `spawn`, mesmo no Linux) reexecuta o `main` do app e o nanny não sobe. Falta só a confirmação no Windows.
 - O `app.py` da UI não chama `multiprocessing.freeze_support()`, e o build é `--onefile`.
 - No Windows e no macOS (`spawn`), cada processo-filho reexecuta o próprio executável. Sem `freeze_support()` no início do `main`, cada filho tende a subir **outra instância do app** (servidor e navegador), um problema conhecido do PyInstaller.
 - No Linux funciona por acaso, porque o método é `fork`.

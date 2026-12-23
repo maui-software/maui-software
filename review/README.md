@@ -20,6 +20,7 @@ O objetivo é servir de insumo para um plano de desenvolvimento. Cada achado tem
 | [10-gpu.md](10-gpu.md) | Uso de GPU de qualquer fabricante: onde está o custo, Array API, backends, restrições e empacotamento (`GPU-*`) |
 | [11-execucao-distribuida.md](11-execucao-distribuida.md) | Local, servidor e cluster: por que `dask.distributed` como executor (e não `dask.dataframe`), com experimentos contra o loky (`EXE-*`) |
 | [12-plano.md](12-plano.md) | Plano de desenvolvimento: fases, PRs, testes, dependências e rastreabilidade dos achados |
+| [13-prototipo-pyinstaller.md](13-prototipo-pyinstaller.md) | Resultado do protótipo do bundle PyInstaller com `dask.distributed` (`R.1`, `EXE-07`) |
 
 ## Legenda
 

@@ -157,6 +157,7 @@ maui store finalize STORE        # aponta tasks faltantes e compacta
 
 ### EXE-07 · Riscos e pontos a confirmar
 - **PyInstaller e `distributed`** ⚠️, a prototipar cedo, porque é o maior risco do desktop:
+  - **Resultado parcial (2026-12-23, `R.1`):** ✅ no Linux, `--onedir` e `--onefile` passam nas 7 verificações, sem ajuste no PyInstaller (os hooks de `dask` e `distributed` já coletam os YAMLs). Windows e macOS pendentes. Detalhes em [13-prototipo-pyinstaller.md](13-prototipo-pyinstaller.md).
   - os workers nascem por `spawn` a partir do executável congelado, o que exige `freeze_support`;
   - os arquivos YAML de configuração do dask precisam ser coletados no bundle.
   - **Plano B (aceito pelo usuário):** a interface de `EXE-01` permite acrescentar um backend loky, com retry e watchdog próprios, só para o bundle, se o `distributed` se mostrar inviável nele. O protótipo decide; o plano registra o resultado.
