@@ -44,7 +44,7 @@ Newest first. One entry per merged pull request, or per unmerged body of work th
 
 ### 2026-12-23 · Project audit, refactor proposals, AI usage process and CI check
 
-- **Pull request / branch:** not yet merged; add `#<number>` when the PR is opened. The files are untracked in the `development` working tree.
+- **Pull request / branch:** #90, `chore/ai-usage-process-and-audit`.
 - **Files:**
   - `review/` (audit report and development plan `review/12-plano.md`, in Portuguese);
   - `AI_USAGE.md`;
@@ -74,7 +74,7 @@ Newest first. One entry per merged pull request, or per unmerged body of work th
 
 ### 2026-12-23 · Agent configuration for the repository
 
-- **Pull request / branch:** not yet merged; same PR as the entry above. The files are untracked.
+- **Pull request / branch:** #90 (same PR as the entry above), `chore/ai-usage-process-and-audit`.
 - **Files:**
   - `AGENTS.md`, `CLAUDE.md`;
   - `.claude/settings.json`, `.claude/hooks/python-lint.sh`;
