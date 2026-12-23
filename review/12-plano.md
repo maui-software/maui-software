@@ -80,7 +80,8 @@ Plano de execução da refatoração do `maui-software` e da `maui-software-ui`,
 - Marcar o check "AI usage declaration" como obrigatório nas regras de proteção de `development` e `main`.
 - **Depende de:** `P.2` mergeada (o workflow precisa existir no branch base).
 
-#### P.4 · Seção "AI usage disclosure" do artigo JOSS (`DOC-11`) — branch `paper`
+#### ~~P.4 · Seção "AI usage disclosure" do artigo JOSS (`DOC-11`) — branch `paper`~~ (cancelada em 2026-12-23)
+- **Cancelada:** o mantenedor disse que o artigo não é mais relevante. O uso do ChatGPT (GPT-4.1, ajuda com a gramática, em 2025) ficou registrado no `AI_USAGE.md`; um artigo futuro que reaproveite o texto precisa declará-lo.
 - Rascunho com a skill `maui-ai-disclosure` (tarefa B) a partir do `AI_USAGE.md`. **Bloqueado** até o mantenedor dizer para que usou o ChatGPT e em que período (item 1 de "Open items"). Não bloqueia nenhuma outra tarefa.
 
 ### 4.2 Trilha de risco: protótipo do bundle PyInstaller com `dask.distributed`
@@ -119,14 +120,16 @@ Plano de execução da refatoração do `maui-software` e da `maui-software-ui`,
 
 **Respostas de 2026-12-23:** o mantenedor aprovou todas as recomendações abaixo (1 a 5). Feito: `wip-dask` e `wip-ui` criados e enviados ao GitHub. A pergunta 6 continua aberta e bloqueia só o release `samples-v1` (`F0.5`). Na 7, o modelo foi informado (ChatGPT, GPT-4.1); o propósito e o período continuam em aberto e bloqueiam só `P.4`.
 
+**Respostas de 2026-12-23 (segunda rodada):** na 6, não há texto formal de licença nem de citação. A autorização para redistribuir já está confirmada (decisão 3 do README), então o release leva o crédito que o README e a documentação já usam, e o mantenedor confirma o texto quando o release for criado (ver `F0.5`). Na 7, o ChatGPT ajudou com a gramática, em 2025, e o artigo não é mais relevante: `P.4` foi cancelada e `DOC-11` não se aplica. Sobre o NVMe secundário: ele não é necessário. Os áudios reais de teste são lidos de `/media/caio/KROSS1/Gympie NP/1192_GympieNP` (só leitura; o disco está cheio), e o que precisa ser gravado vai para uma pasta temporária no disco de sistema, com limite de tamanho e apagada no fim.
+
 
 1. **`P.1`:** posso criar o branch `wip-dask` com o WIP e fazer push dele como backup? *Recomendo sim.*
 2. **Escopo da 0.2.8:** incluir `F0.8` (`LOG-M01`, `LOG-V08`, `LOG-V12`, `LOG-V30`/`V31`)? O README não os põe na Fase 0, mas o `07` §4 põe. São P0 que dão **resultado errado em silêncio** ou quebram com os valores padrão, e cada um tem 5 a 20 linhas. *Recomendo incluir*, porque a 0.3.0 vai levar meses.
 3. **Python da 0.2.8:** manter `>=3.9,<3.13` (o do HEAD, sem mexer no lock) e testar de 3.9 a 3.12. Subir para `>=3.11` só em `F1.1`. *Recomendo assim:* um hotfix não deve tirar usuários de 3.9 e 3.10 da correção do `pkg_resources`.
 4. **Falha por arquivo na 0.2.8 (`F0.3`):** a linha que falhou fica com NaN e sai um `UserWarning` com a contagem e os primeiros caminhos, **sem coluna nova** (a coluna `error` chega com o motor novo). *Recomendo assim*, para não mudar o schema da saída num patch.
 5. **Repositório da UI:** há mudanças não commitadas em `pages/spectrograms.py`, `pages/welcome.py` e `.gitignore`. São suas? Preservo num branch `wip-ui` como no `P.1`? E a UI também adota um `AI_USAGE.md` com o mesmo check de CI? *Recomendo sim nos dois.*
-6. **Amostra LEEC (`F0.5`):** qual texto de licença e de citação vai junto do asset no release `samples-v1`?
-7. **`DOC-11`:** para que o ChatGPT foi usado no artigo, em quais seções e quando. Não bloqueia nada além de `P.4`.
+6. **Amostra LEEC (`F0.5`):** qual texto de licença e de citação vai junto do asset no release `samples-v1`? **Resposta:** não há texto formal; usar o crédito do README (ver `F0.5`).
+7. **`DOC-11`:** para que o ChatGPT foi usado no artigo, em quais seções e quando. Não bloqueia nada além de `P.4`. **Resposta:** gramática, em 2025; o artigo não é mais relevante, e `P.4` foi cancelada.
 
 ---
 
@@ -159,7 +162,8 @@ Base: `development` depois de `P.1`. Nenhuma mudança incompatível. A ordem sug
 - **Depende de:** `F0.3`.
 
 #### F0.5 · Amostra LEEC via GitHub Release e pooch (M)
-- **Pré-requisito externo (com confirmação):** baixar o zip do Drive para o NVMe secundário, calcular o SHA-256 e criar o release `samples-v1` com o zip, a licença e a citação (pergunta 6).
+- **Pré-requisito externo (com confirmação):** baixar o zip do Drive para uma pasta temporária (375 MB, no disco de sistema), calcular o SHA-256 e criar o release `samples-v1` com o zip.
+- **Texto do release (pergunta 6; não há licença formal):** "Recordings provided by the Spatial Ecology and Conservation Laboratory (LEEC) at São Paulo State University (UNESP), redistributed with their permission for use with maui-software. No other license is granted; contact LEEC for other uses. To cite, cite maui-software and acknowledge LEEC." O mantenedor confirma esse texto antes de o release ser criado.
 - **Resolve:** `DEP-08` (asset no release, `pooch.retrieve` com `known_hash`, cache em `platformdirs.user_cache_dir("maui")` ou `MAUI_CACHE_DIR`), `LOG-S04` (nada gravado dentro do pacote; zip inválido lança erro em vez de devolver `None`; `print` vira `logging`), `TEST-02` (o teste de rede usa o cache do pooch).
 - **Arquivos:** `maui/samples/audio_samples.py`, `maui/samples/__init__.py`, `pyproject.toml`/`poetry.lock` (entram `pooch` e `platformdirs`; sai `gdown`), `docs/requirements.txt`, `tests/test_audio_samples.py`.
 - **Testes:** `pooch.retrieve` mockado (caminho do cache, hash passado, `MAUI_CACHE_DIR` respeitado); zip inválido lança erro; nenhum arquivo aparece em `maui/samples/data`. O teste real fica sob `-m network`.
@@ -289,6 +293,7 @@ Até `F4.6`, a API antiga e a nova convivem em `development` (não há release n
 - **Resolve:** `ARQ-02`, `PERF-A01` (memória O(janela)), `PERF-U01` (sem segmentos em disco), `LOG-A08` (canal configurável), `LOG-A09` (taxas misturadas: erro ou `target_sr`), `LOG-U05` (WAV float e 24 bits), `LOG-U06` (política da última janela), `LOG-U07` (`audio.export_segments` opcional, sem colisão de nomes).
 - **Arquivos:** `maui/audio/`, `tests/test_audio.py`.
 - **Testes:** PCM 16 e 24 bits, float32, estéreo, FLAC e MP3; `align="clock"`; `last="drop" | "pad" | "keep"`; pico de memória (`tracemalloc`) constante para um arquivo sintético de 10 min.
+- **Caso real (verificação manual, fora da CI):** o conjunto Gympie NP (abaixo, em `F2.6`) tem arquivos de 6,8 h e até 2,1 GB. Hoje o `maad.sound.load` converteria um deles para cerca de 8,6 GB em float64, acima da RAM livre. Com a leitura em janelas, o pico de memória deve ficar no tamanho da janela ⚠️.
 - **Depende de:** `F1.4`, `F1.5`. Em paralelo com `F2.1`.
 
 #### F2.3 · Registro mínimo de índices e adaptador da API plugável (P)
@@ -321,7 +326,10 @@ Até `F4.6`, a API antiga e a nova convivem em `development` (não há release n
 
 #### F2.6 · Benchmark de escala (P)
 - **Resolve:** `TEST-09` (`pytest-benchmark` sob demanda sobre 1.000 arquivos sintéticos de 60 s: varredura, índices e consultas); repete o `11` §7 com um store real ⚠️.
-- **Onde:** os dados de teste ficam no NVMe secundário, nunca no disco de sistema.
+- **Onde:**
+  - os 1.000 arquivos sintéticos (cerca de 2,6 GB) vão para uma pasta temporária no disco de sistema; o benchmark checa o espaço livre antes e apaga tudo no fim;
+  - dados reais, só leitura: `/media/caio/KROSS1/Gympie NP/1192_GympieNP`. São 847 WAVs, 905 GB, de jun/2015 a jun/2016, 22,05 kHz mono 16 bits, cerca de 6,8 h cada. O disco (HDD) está cheio, então nada é gravado nele, e a leitura fica limitada pelo I/O. Os nomes (`20150622T000000+1000_Gympie-NP_331565.wav`) também servem para testar um formato com fuso horário em `maui.formats`;
+  - os stores e o `temp_dir` do benchmark ficam na pasta temporária, com limite de tamanho.
 - **Depende de:** `F2.5b`.
 
 ---
@@ -526,7 +534,7 @@ graph LR
 | DOC-06 | F1.6, F4.7, F5.4 |
 | DOC-07 | F0.9, F4.7 |
 | DOC-08 | P.2 (AGENTS.md), F1.12 (CONTRIBUTING) |
-| DOC-11 | P.4 |
+| DOC-11 | não se aplica (artigo abandonado; `P.4` cancelada) |
 | DEP-03, DEP-06, DEP-07, DEP-12 | F1.1 (DEP-07 parcial em F0.6; DEP-03 parcial em F0.10) |
 | DEP-13 | F0.10 (0.2.8), F1.1, F1.3 |
 | DEP-04 | F1.8, F1.11, F4.2 |

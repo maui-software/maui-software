@@ -156,7 +156,7 @@ O projeto é usado em pesquisa acadêmica, e artigos e relatórios precisam decl
 - o `maui-release` confere o registro antes de cada release;
 - **a CI bloqueia** PRs para `development` e `main` sem uma entrada nova com o `#número` da PR (`.github/workflows/ai_usage.yml`). Para valer de fato, precisa ser marcada como check obrigatório nas regras de proteção dos dois branches, no GitHub;
 - o agente de planejamento deve incluir esse passo na definição de "pronto" de cada tarefa;
-- achado relacionado: o artigo do JOSS não tem a seção "AI usage disclosure" (`DOC-11`).
+- achado relacionado: o artigo do JOSS não tem a seção "AI usage disclosure" (`DOC-11`). **Não se aplica (2026-12-23):** o mantenedor disse que o artigo não é mais relevante.
 
 ## Decisões do usuário (2026-12-23)
 

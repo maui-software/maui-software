@@ -27,7 +27,7 @@ Update this section whenever an entry changes the picture.
 | Agent configuration (`AGENTS.md`, `CLAUDE.md`, `.claude/`) | **Written by an AI agent** on 2026-12-23 | Claude Opus 5.5 in Claude Code | Requested and directed by the maintainer |
 | Audit and refactor proposals (`review/`) | AI-drafted on 2026-12-23 | Claude Opus 5.5 in Claude Code | The maintainer set the scope and made every design decision; the report is to be reviewed before use |
 | CI check for this record (`.github/workflows/ai_usage.yml`, `.github/scripts/check_ai_usage.sh`) | AI-written on 2026-12-23 | Claude Opus 5.5 in Claude Code | Requested by the maintainer |
-| JOSS paper (`paper/paper.md`, branch `paper`) | **ChatGPT was used**, model GPT-4.1 (maintainer's statement, 2026-12-23); purpose to be confirmed, see open item 1 | ChatGPT (GPT-4.1) | The maintainer wrote and edited the paper |
+| JOSS paper (`paper/paper.md`, branch `paper`) | **ChatGPT was used**, model GPT-4.1, for grammar and language editing (maintainer's statement, 2026-12-23). The paper is no longer being pursued | ChatGPT (GPT-4.1) | The maintainer wrote and edited the paper |
 | Research analyses or results produced with maui | Not covered here. Declare them in each paper's Methods. | — | — |
 
 ## Tools inventory
@@ -35,7 +35,7 @@ Update this section whenever an entry changes the picture.
 | Tool | Model / version | Developer | Interface | Period |
 |---|---|---|---|---|
 | CodeRabbit | not recorded (hosted service) | CodeRabbit Inc. | GitHub app on pull requests | comments on PRs created 2023-09-16 → 2025-08-22; the exact enablement period is not recorded |
-| ChatGPT | GPT-4.1 (maintainer's statement, 2026-12-23) | OpenAI | ChatGPT (web) | not recorded; the paper commits are dated 2025-09-01 → 2025-09-02 |
+| ChatGPT | GPT-4.1 (maintainer's statement, 2026-12-23) | OpenAI | ChatGPT (web) | 2025 (maintainer's recollection); the paper commits are dated 2025-09-01 → 2025-09-09 |
 | Claude Code | Claude Opus 5.5 (`claude-opus-5-5`) | Anthropic | Claude Code VS Code extension, with web search and fetch tools | 2026-12-23 → |
 
 ## Log
@@ -102,10 +102,10 @@ Newest first. One entry per merged pull request, or per unmerged body of work th
 
 - **Files:** `paper/paper.md` and `paper/paper.bib`, on branch `paper`; not merged into `development` or `main`.
 - **Tools:** ChatGPT (OpenAI), model GPT-4.1 (maintainer's statement, 2026-12-23).
-- **Nature of assistance:** to be confirmed (open item 1).
-- **Extent:** to be confirmed (open item 1).
+- **Nature of assistance:** grammar and language editing of text the maintainer wrote (maintainer's statement, 2026-12-23). The sections were not recorded.
+- **Extent:** minor (language editing only, as the maintainer describes it).
 - **Human oversight:** the maintainer wrote, edited and approved the paper.
-- **Note:** the paper still needs the "AI usage disclosure" section that JOSS requires (`review/04-documentacao.md`, `DOC-11`). The statement names the model as "ChatGPT (OpenAI), model GPT-4.1", as stated by the maintainer.
+- **Note:** on 2026-12-23 the maintainer stated that this paper is no longer relevant, so no "AI usage disclosure" section will be added to it (`DOC-11` closed as not applicable). A future paper that reuses this text must declare this use.
 
 ### 2025-07-16 · CodeRabbit docstrings for `parallel-coordinates-plot` (commit `6ccdf2c`)
 
@@ -123,8 +123,4 @@ Newest first. One entry per merged pull request, or per unmerged body of work th
 
 ## Open items (to be confirmed by the maintainer)
 
-1. **The ChatGPT use in the JOSS paper:**
-   - what it was used for (drafting, editing, translation, summarising) and in which sections;
-   - roughly when.
-   - JOSS needs both for the "AI usage disclosure" section.
-   - The model is known (GPT-4.1, maintainer's statement on 2026-12-23); only the purpose and the period are open.
+None. (The ChatGPT use in the JOSS paper was answered on 2026-12-23: see its Log entry.)

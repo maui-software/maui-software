@@ -98,7 +98,9 @@ Além disso, a "Example gallery" é só um link para outro repositório (`maui-s
 - **Proposta:** um `CITATION.cff` e a integração Zenodo-GitHub, que gera um DOI por release. O dataset de amostra fica num GitHub Release (decidido, `DEP-08`); o DOI do Zenodo é para citar o software.
 
 ### DOC-11 · P1 · ✅ O artigo do JOSS não tem a seção obrigatória "AI usage disclosure"
-- **Onde:** `paper/paper.md`, no branch `origin/paper` (último commit em 2025-09-02). As seções são Summary, Statement of need, Modules architecture and useflow, Related Work, Acknowledgements e References.
+- **Não se aplica (2026-12-23):** o mantenedor disse que o artigo não é mais relevante. O uso do ChatGPT (GPT-4.1, ajuda com a gramática, em 2025) fica registrado no `AI_USAGE.md`.
+- **Correção (2026-12-23):** o último commit do artigo é de 2025-09-09 ("Refine language and improve clarity in paper.md"), não de 2025-09-02.
+- **Onde:** `paper/paper.md`, no branch `origin/paper` (último commit em 2025-09-09). As seções são Summary, Statement of need, Modules architecture and useflow, Related Work, Acknowledgements e References.
 - **Problema:** o JOSS hoje exige uma seção "AI usage disclosure" mesmo quando não houve uso de IA. Uma seção ausente, vaga ou evasiva é inaceitável para os revisores ([JOSS policies](https://joss.readthedocs.io/en/latest/policies.html)). A lista atual de seções obrigatórias também inclui State of the field, Software design e Research impact statement (⚠️ conferir o formato vigente na submissão).
 - **Uso de IA já registrado no repositório:**
   - docstrings e testes gerados pelo CodeRabbit (commit `6ccdf2c`, 2025-07-16);
