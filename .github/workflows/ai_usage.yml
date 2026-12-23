@@ -1,0 +1,26 @@
+name: AI usage declaration
+
+# Every pull request into development or main must record its AI usage in AI_USAGE.md
+# (see AGENTS.md). Make this check required in the branch protection rules of both branches.
+on:
+  pull_request:
+    branches: [main, development]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  ai-usage:
+    # Dependency bots open PRs without AI involvement and cannot edit the file.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check AI_USAGE.md entry for this PR
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash .github/scripts/check_ai_usage.sh "$BASE_REF" "$PR_NUMBER"
