@@ -58,6 +58,7 @@ Newest first. One entry per merged pull request, or per unmerged body of work th
   - running the test suite, lint, the docs build, and probe and benchmark scripts. The scripts stayed in a scratch directory and were not committed;
   - drafting the audit report and the architecture proposals;
   - drafting the development plan (`review/12-plano.md`) from the audit and the maintainer's decisions, and adding premise corrections to `review/` after re-running the test suite on the committed `HEAD` without the uncommitted changes;
+  - analysing the repository's 181 open Dependabot alerts against the lock file, the runtime dependency tree and the Python versions each fix requires (finding `DEP-13`, task `F0.10`);
   - researching publisher and funder AI disclosure policies;
   - writing this file, the `maui-ai-disclosure` skill and the CI check.
 - **Extent:** substantial for the files listed above, which were AI-written. **No library source (`maui/`) or test was changed.**

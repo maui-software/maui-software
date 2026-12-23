@@ -118,6 +118,7 @@ O ganho é grande com dados em NVMe e escalas finas, e pequeno com dados em HDD.
 - **Tetos que travam o ecossistema:** `kaleido==0.2.1`, `plotly<6`, `pyarrow<18` e `dask<2026` (as versões atuais são plotly 7.2, pyarrow 27 e dask 2026.11).
 - **Declaradas mas não usadas:** `objgraph`, `pydub`, `fastparquet`, `distributed`. `matplotlib` só é usado para um colormap.
 - **Usada mas não declarada:** `requests`.
+- **Segurança (`DEP-13`):** 181 alertas do Dependabot. Quase todos são do ambiente de desenvolvimento ou o usuário corrige atualizando o pacote. O único que a nossa faixa obriga o usuário a ter é o do `pyarrow` (`^17`); a 0.2.8 tira esse teto (`F0.10`). No Python 3.9 e no 3.10, as correções do Pillow não existem, o que reforça o `>=3.11` da Fase 1.
 - **Versão de Python:**
   - Python 3.10 chegou ao fim de vida em out/2026.
   - numpy 2.5, scipy 1.18 e zarr 3.4 exigem ≥3.12, mas todos têm versões de 2026 que funcionam no 3.11. pandas 3 e pyarrow 27 exigem ≥3.11.

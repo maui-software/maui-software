@@ -171,6 +171,31 @@ As versões instaladas são as da venv do poetry (que segue o `poetry.lock`).
   - versão única, lida pelo Sphinx via `importlib.metadata` (`DOC-05`);
   - adicionar `[tool.pytest.ini_options]` (`testpaths`, `markers`), `[tool.coverage]` e `[tool.ruff]`.
 
+### DEP-13 · P1 · ✅ Alertas de segurança do Dependabot (181 em 2026-12-23)
+- **Fonte:** os alertas abertos do repositório (o lock do `main`), conferidos contra o lock do `development` em 2026-12-23: os 181 valem para os dois. Dos 181, 8 são críticos, 76 altos, 66 médios e 31 baixos.
+- **Numa biblioteca, o `poetry.lock` não chega ao usuário.** Quem roda `pip install maui-software` recebe as faixas do `pyproject.toml`. Por isso os alertas se dividem em três grupos:
+
+| Grupo | Pacotes | Efeito |
+|---|---|---|
+| **Só no ambiente de desenvolvimento e na CI** | jupyterlab, jupyter-server, nbconvert, mistune, tornado, anyio, h11, bleach, docutils, pygments, setuptools, black, pylint, pytest | não chegam ao usuário. Resolvidos ao atualizar o lock e o grupo dev (`F1.1`, `F1.3`); o `jupyterlab` sai do grupo dev |
+| **No runtime, mas o usuário consegue corrigir atualizando o pacote** | pillow e fonttools (via matplotlib); requests, urllib3, certifi, idna, soupsieve e filelock (via gdown); gdown | as nossas faixas não impedem a versão corrigida. A cadeia do `gdown` sai junto com ele (`F0.5`); o `requests` continua, declarado (`F0.6`) |
+| **No runtime e travado por uma faixa nossa** | **pyarrow** (`^17.0.0`, ou seja `<18`) | **todo usuário da 0.2.x fica com um pyarrow vulnerável** (GHSA-rgxp-2hwp-jwgg, alto: use-after-free ao ler arquivos IPC; a correção é a 23.0.1) |
+
+- **O Python do usuário também trava correções,** e isso não depende do maui:
+
+| Python | pillow (56 alertas, 4 críticos) | filelock (31) | urllib3 (8) | pyarrow (1) |
+|---|---|---|---|---|
+| 3.9 | 0 corrigíveis (a última pillow para 3.9 é a 11.3) | 0 | 5 | 0 (a última para 3.9 é a 21) |
+| 3.10 | 17 (a última pillow é a 12.3; os 4 críticos exigem a 13) | 2 | 8 | 1 |
+| 3.11 | 55 (só 1 sem correção publicada) | 31 | 8 | 1 |
+
+- **Consequências:**
+  - **na 0.2.8:** tirar o teto do `pyarrow` (`>=17`, sem `^`). O código commitado não usa o pyarrow (o Parquet era do WIP), mas ele não pode sair, porque a UI lê e grava Parquet contando que ele venha com o maui. Atualizar o lock dentro das faixas, para a CI rodar com versões corrigidas onde o Python permitir. Avisar no README e no CHANGELOG que, no Python 3.9 e no 3.10, as correções do Pillow (inclusive as 4 críticas) não estão disponíveis, e recomendar o 3.11 ou mais novo;
+  - **manter `>=3.9` na 0.2.8 continua certo** (`12-plano.md`, §5, pergunta 3). Subir o mínimo não protegeria quem está no 3.9 ou no 3.10: essas pessoas ficariam na 0.2.7, com o mesmo Pillow vulnerável e ainda com o `eda` quebrado;
+  - **o `>=3.11` da Fase 1 (decisão 1) também é o que libera todas as correções publicadas.** É um motivo a mais para a decisão, não uma mudança nela;
+  - **CI-09 (Dependabot):** com só limites inferiores (`DEP-03`), os alertas passam a ser resolvidos por atualização do lock, sem mudar o que o usuário instala.
+- **Fora do Dependabot:** o `kaleido==0.2.1` traz um Chromium de 2021 embutido, sem alerta publicado. O risco é baixo, porque ele só renderiza figuras geradas pelo próprio maui, mas é mais um motivo para `DEP-04`.
+
 ---
 
 ## 4. CI e release (`.github/workflows/`)

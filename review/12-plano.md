@@ -131,7 +131,7 @@ Plano de execução da refatoração do `maui-software` e da `maui-software-ui`,
 
 ## 6. Fase 0 — release 0.2.8 (hotfixes na API atual)
 
-Base: `development` depois de `P.1`. Nenhuma mudança incompatível. A ordem sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) ‖ `F0.7` ‖ `F0.8` → `F0.9`.
+Base: `development` depois de `P.1`. Nenhuma mudança incompatível. A ordem sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) ‖ `F0.7` ‖ `F0.8` → `F0.10` → `F0.9`.
 
 #### F0.1 · CI verde e atualizada, com gate de erros (P)
 - **Resolve:** `CI-01` (reformulado: a CI testa a faixa declarada, 3.9 a 3.12, em vez de só 3.9), `CI-02` (actions nas majors atuais, Poetry com versão fixa, cache), `CI-03` (docs: só build no PR; deploy só em push para `main` ou release), `CI-04` parcial (job de lint que falha em erros: `pylint -E maui`), `CI-06` e `TEST-02` (marcador `network`, fora por padrão), `CI-08` parcial (`--cov=maui`), `TEST-03` (testes de `utils` e `acoustic_indices` em `tmp_path`), `TEST-06` (fim do `sys.modules["tqdm"] = MagicMock()` global), `TEST-10` parcial (`[tool.pytest.ini_options]` com `testpaths` e `markers`), `REPO-03` (`.gitignore`), `DOC-09` (o nome "Unity Tests" do workflow).
@@ -183,10 +183,16 @@ Base: `development` depois de `P.1`. Nenhuma mudança incompatível. A ordem sug
 - **F0.8b — `visualizations`:** `LOG-V08` (valores padrão do `spectrogram_plot`, modo `amplitude`, `fig_size` do usuário), `LOG-V12` (`groupby()[col].agg`, `stddev` → `std`), `LOG-V30` (ângulo = fração do ano), `LOG-V31` (sem categoria "0"). Testes que verificam o conteúdo da figura (nomes dos traços, `theta` máximo menor que 360, `z` agregado), não só o tipo.
 - **Depende de:** `F0.1`.
 
+#### F0.10 · Dependências da 0.2.8 sem versão vulnerável travada (P)
+- **Resolve:** `DEP-13` (para a 0.2.8) e `DEP-03` parcial: `pyarrow = ">=17"` sem teto; lock atualizado dentro das faixas (`poetry update`), para a CI rodar com as versões corrigidas onde o Python permitir; nota no README e no CHANGELOG de que, no Python 3.9 e no 3.10, as correções do Pillow não estão disponíveis, recomendando o 3.11 ou mais novo.
+- **Arquivos:** `pyproject.toml`, `poetry.lock`, `README.md`, `CHANGELOG.md` (ou a nota vai em `F0.9`).
+- **Testes:** a matriz de `F0.1` verde com o lock novo; no 3.12, `pip install` do wheel numa venv limpa resolve um `pyarrow` 23.0.1 ou mais novo (o smoke test de `F0.7`).
+- **Depende de:** `F0.5` (que remove o `gdown` e a cadeia dele do lock) e `F0.7`.
+
 #### F0.9 · Release 0.2.8 (P)
 - **Inclui:** `CHANGELOG.md` com a 0.2.8 (`DOC-07` parcial), correção do quick start do README e do `index.rst` (`DOC-01` parcial: `format_name`), versão em `pyproject.toml` e `docs/source/conf.py`, linha de release no `AI_USAGE.md`.
 - **Fluxo:** skill `maui-release`. PR `development` → `main`, tag `v0.2.8` e release, cada passo com confirmação.
-- **Depende de:** `F0.1` a `F0.7` (e `F0.8`, se aprovado).
+- **Depende de:** `F0.1` a `F0.8` e `F0.10`.
 
 #### U0.1 · UI compatível com a 0.2.8 (P) — repositório da UI
 - **Resolve:** `UI-01` (página `eda` usa `stacked_bar_analysis`), `PAR-06` (`freeze_support()` como primeira linha do bloco `__main__`), `UI-12` parcial (`maui-software = ">=0.2.8,<0.3"`, remoção do `utils/__init__.py.backup`, `.gitignore` com as pastas de saída).
@@ -438,7 +444,8 @@ graph LR
   P1 --> F05[F0.5 amostras] --> F06[F0.6 Xeno-canto]
   F01 --> F07[F0.7 empacotamento]
   F01 --> F08[F0.8 P0 silenciosos]
-  F04 & F06 & F07 & F08 --> F09[F0.9 release 0.2.8] --> U01[U0.1 UI]
+  F05 & F07 --> F010[F0.10 deps sem vulnerabilidade travada]
+  F04 & F06 & F07 & F08 & F010 --> F09[F0.9 release 0.2.8] --> U01[U0.1 UI]
   F09 --> F11[F1.1 pyproject] --> F14[F1.4 testes] & F15[F1.5 schema/errors]
   F14 & F15 --> F16[F1.6 formats] --> F21[F2.1 catalog]
   F14 & F15 --> F22[F2.2 audio]
@@ -519,7 +526,8 @@ graph LR
 | DOC-07 | F0.9, F4.7 |
 | DOC-08 | P.2 (AGENTS.md), F1.12 (CONTRIBUTING) |
 | DOC-11 | P.4 |
-| DEP-03, DEP-06, DEP-07, DEP-12 | F1.1 (DEP-07 parcial em F0.6) |
+| DEP-03, DEP-06, DEP-07, DEP-12 | F1.1 (DEP-07 parcial em F0.6; DEP-03 parcial em F0.10) |
+| DEP-13 | F0.10 (0.2.8), F1.1, F1.3 |
 | DEP-04 | F1.8, F1.11, F4.2 |
 | DEP-09 | F1.12 |
 | DEP-11 | F1.8 |
