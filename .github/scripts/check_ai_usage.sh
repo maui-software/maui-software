@@ -15,12 +15,15 @@ if [[ ! -f "$file" ]]; then
   exit 1
 fi
 
-if ! git diff --name-only "$range" | grep -qx "$file"; then
+changed=$(git diff --name-only "$range")
+if ! grep -qx "$file" <<<"$changed"; then
   echo "::error file=${file}::This pull request does not update ${file}. Every merge into ${base} must add a Log entry for this PR (#${pr}): AI tools and model IDs, files, nature, extent and human review, or 'No generative AI was used'. See AGENTS.md."
   exit 1
 fi
 
-if ! git diff -U0 "$range" -- "$file" | grep '^+' | grep -v '^+++' | grep -Eq "#${pr}([^0-9]|$)"; then
+# Added lines only; read into a variable so grep -q cannot cut the pipe short.
+added=$(git diff -U0 "$range" -- "$file" | sed -n '/^+++/d; /^+/p')
+if ! grep -Eq "#${pr}([^0-9]|$)" <<<"$added"; then
   echo "::error file=${file}::${file} changed, but no added line mentions this pull request as #${pr}. Put '#${pr}' in the first line of the new Log entry (or in the release line for a development -> main PR)."
   exit 1
 fi

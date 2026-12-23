@@ -8,11 +8,15 @@ description: Prepare a new maui-software release (version bump, development → 
 Publishing a GitHub release triggers two workflows:
 
 - `publish_pypi.yml` builds with Poetry and uploads to PyPI.
-- `documentation.yml` builds the Sphinx docs and pushes them to GitHub Pages. It also runs on every push to `main`.
+- `documentation.yml` builds the Sphinx docs and pushes them to GitHub Pages. It
+  also runs on every push to `main`.
 
-A version already on PyPI can't be uploaded again. Only project admins can create releases.
+A version already on PyPI can't be uploaded again. Only project admins can
+create releases.
 
-Confirm the new version number with the user before changing anything. Each step after the version bump is outward-facing (push, PR, tag, release), so ask before each one.
+Confirm the new version number with the user before changing anything. Each step
+after the version bump is outward-facing (push, PR, tag, release), so ask before
+each one.
 
 ## 1. Pre-flight on `development`
 
@@ -24,20 +28,28 @@ poetry check --lock                 # pyproject and lock agree
 cd docs && make clean-generated-rst clean html && cd ..   # docs build locally
 ```
 
-Also check that every module-level import in `maui/` is listed in `docs/requirements.txt`. Otherwise the docs workflow fails after the release is already public.
+Also check that every module-level import in `maui/` is listed in
+`docs/requirements.txt`. Otherwise the docs workflow fails after the release is
+already public.
 
 ## 1b. AI usage declaration is complete
 
 Follow part A.4 of `.claude/skills/maui-ai-disclosure/SKILL.md`:
-- every PR merged into `development` since the last tag has an entry in `AI_USAGE.md`;
+
+- every PR merged into `development` since the last tag has an entry in
+  `AI_USAGE.md`;
 - the Current summary matches the Log;
-- add the line `Release X.Y.Z (PR #<number> development → main): entries <first>…<last>` at the top of the Log, after opening the release PR. The `ai_usage.yml` check needs the release PR's number.
+- add the line
+  `Release X.Y.Z (PR #<number> development → main): entries <first>…<last>` at
+  the top of the Log, after opening the release PR. The `ai_usage.yml` check
+  needs the release PR's number.
 
 ```bash
 git log --merges --format='%h %s' $(git describe --tags --abbrev=0)..development
 ```
 
-If an entry is missing, stop and ask the user. Do not release with gaps, because the tag's `AI_USAGE.md` is what papers cite.
+If an entry is missing, stop and ask the user. Do not release with gaps, because
+the tag's `AI_USAGE.md` is what papers cite.
 
 ## 2. Bump the version in both files
 
@@ -52,7 +64,8 @@ Commit on `development`, for example `bump version to X.Y.Z`, and push.
 
 ## 3. Merge `development` into `main`
 
-Open a PR from `development` to `main`. The `main_pr_from_dev.yml` check rejects PRs from any other branch. Wait for the `tests.yml` run to pass, then merge.
+Open a PR from `development` to `main`. The `main_pr_from_dev.yml` check rejects
+PRs from any other branch. Wait for the `tests.yml` run to pass, then merge.
 
 ## 4. Tag and release from `main`
 
@@ -70,4 +83,5 @@ gh run list --workflow=publish_pypi.yml --limit 1
 gh run list --workflow=documentation.yml --limit 1
 ```
 
-Both runs must succeed. Check the new version at https://pypi.org/project/maui-software/.
+Both runs must succeed. Check the new version at
+<https://pypi.org/project/maui-software/>.
