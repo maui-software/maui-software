@@ -82,7 +82,8 @@ names the PR as `#<number>`.
   failed rows are NaN even when their whole chunk failed and the index column
   already existed, and the docstring says which damaged files are reported. A
   third (nullable `Int64` for integer indices with a failed row) was declined
-  and the float result documented. 91 tests pass after these changes.
+  and the float result documented. When every file fails, the warning now says
+  that no index was calculated. 91 tests pass after these changes.
 
 ### 2026-12-23 · CI: test Python 3.9-3.12, gate on pylint errors, keep tests out of the repo (F0.1)
 

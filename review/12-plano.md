@@ -653,7 +653,10 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   serializável e o adaptador que embrulha `pre_calculation_method` + lista de
   métodos (para quem já tem código). Os presets completos e validados entram em
   `F3.1`, como o README pede.
-- **Resolve:** base de `ARQ-07`, `UX-07` parcial (funções de módulo).
+- **Resolve:** base de `ARQ-07`, `UX-07` parcial (funções de módulo). Com os
+  nomes dos índices conhecidos antes do cálculo, uma execução em que todos os
+  arquivos falham pode limpar as colunas de índice que já existiam na entrada
+  (hoje elas voltam inalteradas; ver a revisão do CodeRabbit em #94).
 - **Depende de:** `F1.5`.
 
 ### F2.4 · Store de features: Parquet + Zarr + manifest (G, em duas PRs)
