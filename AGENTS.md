@@ -113,6 +113,15 @@ audio file:
   `plotly.graph_objects.Figure.show` and mock network downloads.
 - `tests-local/`, `docs/build/` and `tmp_maui_ac_files/` are local/scratch
   outputs, so don't treat them as source. `dist/` holds old built wheels.
+  `docs/build/` and `docs/source/generated/` are still tracked in git (until
+  task F0.7 removes them): after a local docs build, run
+  `git checkout -- docs/build` and delete newly generated `.rst` files so they
+  do not end up in a commit. `tests/test_utils.py` writes to `./output`; delete
+  it after a test run (F0.1 moves it to `tmp_path`).
+- Most source files use CRLF line endings and there is no `.gitattributes` yet
+  (`REPO-05`, normalized in task F1.3). Keep the line endings of the file you
+  edit: a script that rewrites a CRLF file in LF turns a small change into a
+  whole-file diff. Check with `git diff --stat` before committing.
 - Keep code minimal, but numpydoc docstrings and tests for public functions are
   required. They are the user documentation and the CI gate, not
   over-engineering.
