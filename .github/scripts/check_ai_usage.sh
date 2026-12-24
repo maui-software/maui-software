@@ -32,23 +32,26 @@ if [[ -z "${log_start:-}" ]]; then
   exit 1
 fi
 
-# Added lines that fall inside the Log section, without the diff's "+" prefix.
+# Added lines that fall inside the Log section, as "<new line number>\t<text>".
 # New-file line numbers come from the -U0 hunk headers ("@@ -a,b +c,d @@").
 # Read into a variable so grep -q cannot cut a pipe short.
 added=$(git diff -U0 "$range" -- "$file" | awk -v s="$log_start" -v e="$log_end" '
   /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); hunk = 1; next }
   !hunk { next }
-  /^\+/ { if (n >= s && n <= e) print substr($0, 2); n++ }')
+  /^\+/ { if (n >= s && n <= e) print n "\t" substr($0, 2); n++ }')
 # The number must sit where the Log format puts it: the first line of a new
-# entry, right after its new "### " heading (blank lines in between are fine),
-# or the release line ("Release X.Y.Z (PR #N development → main): ...").
+# entry, right after its new "### " heading (only added blank lines in between,
+# so an unchanged line breaks the chain), or the release line ("Release X.Y.Z (PR #N development → main): ...").
 entry="^- [*][*]Pull request / branch:[*][*] #${pr}([^0-9]|$)"
 release="^Release [^ ]+ [(]PR #${pr}([^0-9]|$)"
-found=$(awk -v entry="$entry" -v release="$release" '
-  $0 ~ release { ok = 1 }
-  /^### / { heading = 1; next }
-  /^[[:space:]]*$/ { next }
-  { if (heading && $0 ~ entry) ok = 1; heading = 0 }
+found=$(awk -F '\t' -v entry="$entry" -v release="$release" '
+  { line = substr($0, length($1) + 2) }
+  $1 != prev + 1 { heading = 0 }
+  { prev = $1 }
+  line ~ release { ok = 1 }
+  line ~ /^### / { heading = 1; next }
+  line ~ /^[[:space:]]*$/ { next }
+  { if (heading && line ~ entry) ok = 1; heading = 0 }
   END { print ok + 0 }' <<<"$added")
 if [[ "$found" != 1 ]]; then
   echo "::error file=${file}::${file} changed, but no new entry under '## Log' names this pull request. Start the entry with '- **Pull request / branch:** #${pr}, <branch>' (or, for a development -> main PR, add the line 'Release X.Y.Z (PR #${pr} development → main): ...' at the top of the Log). A mention of #${pr} elsewhere does not count."
