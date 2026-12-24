@@ -130,8 +130,9 @@ Os scripts estão no scratchpad da sessão. Os cenários usaram 4 WAVs pequenos,
   executável. Sem `freeze_support()` no início do `main`, cada filho tende a
   subir **outra instância do app** (servidor e navegador), um problema conhecido
   do PyInstaller.
-- No Linux funciona por acaso, porque o método é `fork`.
-- **A confirmar** com um build em Windows.
+- Com o código de hoje (`multiprocessing.Pool`), o app congelado funciona no
+  Linux por acaso, porque o método padrão lá é `fork`. Com o `distributed`, que
+  usa `spawn` em todos os sistemas, o Linux também falha (confirmado acima).
 - **Correção:**
   - `freeze_support()` como primeira linha do `if __name__ == "__main__"`;
   - na UI, rodar os jobs pesados como subprocesso da CLI do maui (`ARQ-12`), o
@@ -141,7 +142,9 @@ Os scripts estão no scratchpad da sessão. Os cenários usaram 4 WAVs pequenos,
 
 - Os nomes são `temp_{pid}_{i}` (paralelo) e `temp_{i}` (sequencial), num
   `temp_dir` padrão compartilhado e relativo ao CWD.
-- O caminho `use_dask` lê **todos** os `.parquet` do diretório (`LOG-A05`).
+- No WIP não commitado (branch `wip-dask`), o caminho `use_dask` lê **todos** os
+  `.parquet` do diretório (`LOG-A05`). O código commitado usa CSV e não tem
+  `use_dask`.
 - Execuções concorrentes (duas abas da UI, dois notebooks) contaminam uma à
   outra (`LOG-A06`).
 - **Correção:** um diretório por execução (`run_id`), nomes determinísticos por

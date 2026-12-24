@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a pull request does not record its AI usage in AI_USAGE.md.
 # Usage: check_ai_usage.sh <base-branch> <pr-number>
-# The PR must change AI_USAGE.md, and at least one added line must mention "#<pr-number>".
+# The PR must change AI_USAGE.md and add a Log entry (or release line) naming "#<pr-number>".
 # See AGENTS.md ("AI usage declaration") and .claude/skills/maui-ai-disclosure/SKILL.md.
 set -euo pipefail
 
@@ -21,10 +21,16 @@ if ! grep -qx "$file" <<<"$changed"; then
   exit 1
 fi
 
-# Added lines only; read into a variable so grep -q cannot cut the pipe short.
-added=$(git diff -U0 "$range" -- "$file" | sed -n '/^+++/d; /^+/p')
-if ! grep -Eq "#${pr}([^0-9]|$)" <<<"$added"; then
-  echo "::error file=${file}::${file} changed, but no added line mentions this pull request as #${pr}. Put '#${pr}' in the first line of the new Log entry (or in the release line for a development -> main PR)."
+# Added lines only, without the diff's "+" prefix. Read into a variable so
+# grep -q cannot cut the pipe short.
+added=$(git diff -U0 "$range" -- "$file" | sed -n '/^+++/d; s/^+//p')
+# The number must sit where the Log format puts it: the first line of a new
+# entry ("- **Pull request / branch:** #N, ...") or the release line
+# ("Release X.Y.Z (PR #N development → main): ...").
+entry="^- \*\*Pull request / branch:\*\* #${pr}([^0-9]|$)"
+release="^Release [^ ]+ \(PR #${pr}([^0-9]|$)"
+if ! grep -Eq "${entry}|${release}" <<<"$added"; then
+  echo "::error file=${file}::${file} changed, but no new Log entry names this pull request. Start the entry with '- **Pull request / branch:** #${pr}, <branch>' (or, for a development -> main PR, add the line 'Release X.Y.Z (PR #${pr} development → main): ...'). A mention of #${pr} elsewhere does not count."
   exit 1
 fi
 

@@ -78,10 +78,11 @@ cat.coverage(by=["landscape", "channel"], tolerance="1s")  # intervalos, gaps, o
 
 **Schema canônico do catálogo:**
 
-- identificação: `file_id` (hash estável do caminho relativo à raiz), `root`
-  (nome da raiz) e `rel_path`. O caminho absoluto é resolvido por ambiente com
-  `roots={...}`, de modo que a UI, o servidor e os workers do cluster podem
-  montar o dado em lugares diferentes (`EXE-03`);
+- identificação: `file_id` (hash estável do projeto, da raiz e do caminho
+  relativo a ela, para que dois `audio/001.wav` em raízes diferentes não
+  colidam), `root` (nome da raiz) e `rel_path`. O caminho absoluto é resolvido
+  por ambiente com `roots={...}`, de modo que a UI, o servidor e os workers do
+  cluster podem montar o dado em lugares diferentes (`EXE-03`);
 - tags do formato (`landscape`, `channel`, ...), com os tipos aplicados;
 - tempo: `start` e `end` (tz-aware), `duration`;
 - áudio: `sample_rate`, `channels`, `frames`, `subtype`;
@@ -161,9 +162,9 @@ store = maui.indices.compute(
 - **Writer** (revisto em `EXE-02`):
   - **cada task grava a sua própria parte** com nome único, e ela só fica
     visível depois de um commit no manifest (não `rename`, que não é atômico em
-    object storage), com nome derivado de um `task_id` determinístico, o que
-    torna as tasks idempotentes. O coordenador só recebe recibos pequenos e
-    grava o manifest e o progresso;
+    object storage), com nome derivado de um `task_id` determinístico (arquivos,
+    faixas de offset e config), o que torna as tasks idempotentes. O coordenador
+    só recebe recibos pequenos e grava o manifest e o progresso;
   - `store.compact()` junta as partes no fim;
   - os escalares vão para o Parquet e os índices por bin para o Zarr (`ARQ-04`);
   - um `progress.parquet` registra `file_id`, `status`, `n_windows`, `error` e
@@ -175,9 +176,11 @@ store = maui.indices.compute(
   `LOG-A03`). Linhas com falha ficam com `error` preenchido e os índices em NaN.
 - **Proveniência no manifest do store:** versões do maui e do maad, configs de
   STFT, janela, canal, hash do catálogo e data (`UX-17`).
-- **Compatibilidade:** `calculate_acoustic_indices(df, ...)` vira um wrapper que
-  roda `compute` num store temporário e devolve um `pd.DataFrame`. `use_dask` e
-  `temp_dir` passam a ser descontinuados.
+- **Compatibilidade, só durante a transição:** enquanto as duas APIs convivem em
+  `development` (até `F4.6` do plano), `calculate_acoustic_indices(df, ...)`
+  pode virar um wrapper que roda `compute` num store temporário e devolve um
+  `pd.DataFrame`. A 0.3.0 sai sem esse wrapper (sem fachadas legadas, item 7
+  acima); quem usa a função migra para `indices.compute` (tabela da §3).
 
 ## ARQ-04 · Store de features
 

@@ -3,7 +3,10 @@
 Revisão técnica do pacote `maui-software` 0.2.7 (branch `development`,
 **incluindo as mudanças não commitadas** do working tree em 2026-12-23:
 parquet/dask em `acoustic_indices`, `io`, `utils`, `visualizations`). Todos os
-números de linha se referem a esse estado.
+números de linha se referem a esse estado. Esse WIP hoje está no branch
+`wip-dask`; nos quatro arquivos que ele muda, os links não batem com o HEAD
+(`8760541`) e com `development`. Onde isso muda a conclusão, o achado traz uma
+nota de correção.
 
 O objetivo é servir de insumo para um plano de desenvolvimento. Cada achado tem
 um ID estável, severidade, localização, evidência e uma correção sugerida. As

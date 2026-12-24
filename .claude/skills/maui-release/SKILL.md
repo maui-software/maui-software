@@ -1,15 +1,18 @@
 ---
 name: maui-release
-description: Prepare a new maui-software release (version bump, development → main merge, tag and GitHub release that publishes to PyPI and deploys the docs). Use when the user asks to release, publish, bump the version, cut a new version or ship maui to PyPI.
+description: Prepare a new maui-software release (version bump, development → main merge that deploys the docs, tag and GitHub release that publishes to PyPI). Use when the user asks to release, publish, bump the version, cut a new version or ship maui to PyPI.
 ---
 
 # Releasing maui-software
 
-Publishing a GitHub release triggers two workflows:
+Two workflows ship a release, on different triggers:
 
-- `publish_pypi.yml` builds with Poetry and uploads to PyPI.
+- `publish_pypi.yml` builds with Poetry and uploads to PyPI. It runs when the
+  GitHub release is published.
 - `documentation.yml` builds the Sphinx docs and pushes them to GitHub Pages. It
-  also runs on every push to `main`.
+  runs on pushes and pull requests to `main` (and by hand, `workflow_dispatch`),
+  not on the release. Merging `development` into `main` builds and deploys the
+  docs; publishing the release does not start another docs build.
 
 A version already on PyPI can't be uploaded again. Only project admins can
 create releases.
@@ -29,15 +32,15 @@ cd docs && make clean-generated-rst clean html && cd ..   # docs build locally
 ```
 
 Also check that every module-level import in `maui/` is listed in
-`docs/requirements.txt`. Otherwise the docs workflow fails after the release is
-already public.
+`docs/requirements.txt`. Otherwise the docs workflow fails on the release pull
+request into `main`.
 
 ## 1b. AI usage declaration is complete
 
 Follow part A.4 of `.claude/skills/maui-ai-disclosure/SKILL.md`:
 
 - every PR merged into `development` since the last tag has an entry in
-  `AI_USAGE.md`;
+  `AI_USAGE.md`, except Dependabot's version-bump PRs (the CI check skips them);
 - the Current summary matches the Log;
 - add the line
   `Release X.Y.Z (PR #<number> development → main): entries <first>…<last>` at
@@ -80,7 +83,7 @@ Tags follow the `vX.Y.Z` format, for example `v0.2.7`.
 
 ```bash
 gh run list --workflow=publish_pypi.yml --limit 1
-gh run list --workflow=documentation.yml --limit 1
+gh run list --workflow=documentation.yml --branch main --limit 1   # the run from the merge into main
 ```
 
 Both runs must succeed. Check the new version at

@@ -23,7 +23,7 @@ as `maui-software`.
 ## Commands
 
 Dependencies are managed with Poetry (`pyproject.toml` / `poetry.lock`). Python
-`>=3.10,<3.13`.
+`>=3.9,<3.13`.
 
 ```bash
 poetry install --with dev                 # install package + dev tools
@@ -50,7 +50,7 @@ module and an `__init__.py` that re-exports the public functions:
 | Subpackage              | Implementation                             | Role                                                                                                        |
 | ----------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `maui.files_metadata`   | `files_metadata.py` + `files_formats.yaml` | Parse metadata out of audio file names                                                                      |
-| `maui.io`               | `io.py`                                    | Scan a file/dir of `.wav` → metadata DataFrame; `store_df` (csv/pickle/parquet)                             |
+| `maui.io`               | `io.py`                                    | Scan a file/dir of `.wav` → metadata DataFrame; `store_df` (csv/pickle)                                     |
 | `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC via Google Drive/`gdown`; Xeno-canto via API)                                |
 | `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |
 | `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
@@ -74,9 +74,12 @@ audio file:
    (typically computing spectrograms) and each method in
    `acoustic_indices_methods` takes its output and returns a `dict` of index
    name → value. Values may be arrays (per-frequency-bin indices). The DataFrame
-   is split into chunks, each chunk is written to a temporary parquet file in
-   `temp_dir`, and the results are concatenated back. With `use_dask=True`, it
-   returns a dask DataFrame read from `temp_dir` instead.
+   is split into chunks, each chunk is written to a temporary CSV file in
+   `temp_dir`, and the results are read back into one pandas DataFrame.
+   `_convert_string_to_list` turns the per-bin arrays, stored as strings in the
+   CSV, back into lists. The uncommitted `use_dask` work (Parquet temporary
+   files, dask DataFrames) lives on branch `wip-dask`. It is not part of the API
+   and will not be published (`review/12-plano.md`).
 3. `visualizations` / `eda` functions take the DataFrame plus column names. Most
    accept `show_plot`/`display` and return the Plotly figure, which lets tests
    run headless.
@@ -100,7 +103,6 @@ audio file:
   `calculate_acoustic_indices` on the segments.
 - `visualizations.false_color_spectrogram_plot` maps three per-bin indices to
   the R/G/B channels.
-- Both functions have a `use_dask` path for datasets too large for memory.
 
 ## Conventions
 
@@ -130,7 +132,10 @@ AI use. That includes the AI used to build the software their results depend on.
   - the CI workflow `ai_usage.yml` fails the PR without that entry. Run it
     locally with `bash .github/scripts/check_ai_usage.sh development <number>`;
   - commit it in the same PR;
-  - include PRs with no AI use. Their entry says so explicitly.
+  - include PRs with no AI use. Their entry says so explicitly;
+  - the only exception is Dependabot's version-bump PRs, which the check skips
+    (the bot cannot edit the file and uses no generative AI). If you add commits
+    to one, add an entry.
 - **Record the exact model name and ID** (for example
   `Claude Opus 5.5 (claude-opus-5-5)`), the interface, the files or areas, the
   nature of the help (code, tests, docs, review, analysis, text), the extent
@@ -145,7 +150,7 @@ AI use. That includes the AI used to build the software their results depend on.
   `AI_USAGE.md` with the same skill (task B and `references/`). Always check the
   venue's current policy first.
 - **Releases:** `maui-release` checks that every PR merged since the last tag
-  has an entry.
+  has an entry (Dependabot PRs excepted).
 
 ## Claude Code setup (`.claude/`)
 
@@ -171,10 +176,12 @@ AI use. That includes the AI used to build the software their results depend on.
 - To release, bump the version in both `pyproject.toml` and
   `docs/source/conf.py` (`release` and `version`), then merge `development` into
   `main` and create a GitHub tag and release. Publishing the release triggers
-  the PyPI publish (`publish_pypi.yml`) and the docs build/deploy to GitHub
-  Pages (`documentation.yml`).
+  the PyPI publish (`publish_pypi.yml`). The docs build and deploy to GitHub
+  Pages (`documentation.yml`) runs on pushes and pull requests to `main`, so the
+  merge into `main` deploys them, not the release.
 - The docs CI installs dependencies from `docs/requirements.txt`, not Poetry.
   Any new runtime dependency imported at module level must be added there too,
   or the docs build will fail to import `maui`.
-- The workflows still pin Python 3.9, while `pyproject.toml` now requires
-  `>=3.10`.
+- The workflows pin Python 3.9 with `actions/setup-python@v2`, which no longer
+  finds that version on the runners, so the test job fails before any test runs.
+  Task F0.1 in `review/12-plano.md` fixes this.

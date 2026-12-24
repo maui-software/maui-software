@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   ai-usage:
-    # Dependency bots open PRs without AI involvement and cannot edit the file.
+    # Dependabot cannot edit AI_USAGE.md and uses no generative AI, so its PRs are the one
+    # documented exception (AI_USAGE.md "Rules", AGENTS.md).
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:

@@ -138,7 +138,8 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
 - CSV grava o índice (`df.to_csv(full_path)`,
   [io.py:187](../maui/io/io.py#L187)).
 - CSV não preserva arrays dos índices por bin: eles viram strings, e por isso
-  existia o `_convert_string_to_list`, hoje morto.
+  existe o `_convert_string_to_list` (em uso no HEAD; só o WIP deixou de
+  chamá-lo, ver `LOG-A11`).
 - `base_dir` não é criado.
 - Pickle não é seguro para compartilhar.
 - **Correção:** Parquet como padrão. Aceitar um `path` completo e inferir o
@@ -259,6 +260,10 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
   ([acoustic_indices.py:40-78](../maui/acoustic_indices/acoustic_indices.py#L40))
   não são mais chamadas, e a linha que as chamava está comentada.
 - Restos de debug: `print("usando dask")` e `#client = Client()`.
+- **Correção (2026-12-23):** isso vale só para o WIP. No HEAD, o cálculo lê os
+  CSVs temporários e chama `_convert_string_to_list`, que devolve os índices por
+  bin como listas; tirar essas funções sem trocar o CSV por Parquet deixaria os
+  arrays como strings. Os restos de debug também são só do WIP.
 
 ---
 
@@ -537,18 +542,21 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
 ### LOG-V30 · P0 · ✅ `polar_bar_plot`: dia do ano interpretado como graus
 
 - **Onde:** `theta="day_of_year"`
-  ([visualizations.py:1573](../maui/visualizations/visualizations.py#L1573)).
+  ([visualizations.py:1573](../maui/visualizations/visualizations.py#L1573) no
+  WIP; linha 1469 no HEAD).
 - **Problema:** o eixo angular tem período de 360°. Os dias 361 a 366 caem sobre
   os dias 1 a 6 (✅ `theta_max=366`). Os `tickvals` dos meses também estão em
   graus.
 - **Correção:** `theta = (doy - 1) / 366 * 360`, ou `thetaunit`/categorias
-  explícitas.
+  explícitas. Os `tickvals` dos meses passam pela mesma conversão; senão o dia
+  335 vai para cerca de 329° e o tique de dezembro fica em 335°. O teste confere
+  que cada tique cai sobre a barra do dia 1 do mês.
 
 ### LOG-V31 · P1 · ✅ `polar_bar_plot`: categoria fantasma "0"
 
 - **Onde:** `pd.merge(all_days, ...).fillna(0)`
-  ([visualizations.py:1552](../maui/visualizations/visualizations.py#L1552))
-  preenche também a coluna de categoria.
+  ([visualizations.py:1552](../maui/visualizations/visualizations.py#L1552) no
+  WIP; linha 1448 no HEAD) preenche também a coluna de categoria.
 - **Evidência:** os traços saem `['A', 'B', '0']`.
 
 ### LOG-V32 · P2 · 🔎 `day_of_month` errado em anos bissextos

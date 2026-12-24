@@ -77,7 +77,12 @@ e Windows.
 - **Impacto:** `from maui import eda` gera `ModuleNotFoundError` em instalações
   novas.
 - **Correção:** `importlib.resources.files("maui") / "data" / "letterhead.png"`,
-  que já é usado em `files_metadata`.
+  que já é usado em `files_metadata`. O resultado não é um caminho de texto, e o
+  fpdf 1.7.2 só aceita texto (✅ com um `Path`, `image()` lança
+  `AttributeError: 'PosixPath' object has no attribute 'rfind'`). Então: abrir
+  com `importlib.resources.as_file(...)`, manter o contexto aberto enquanto o
+  PDF é gerado e passar `str(path)` ao `fpdf.image`, para as duas imagens do
+  timbre.
 
 ### DEP-02 · P0 · ✅ API v2 do Xeno-canto desligada; a v3 exige chave
 

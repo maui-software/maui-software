@@ -11,6 +11,9 @@ CNPq Portaria nº 2.664/2026, Art. 9.
 - **Every merge into `development` or `main` updates this file in the same pull
   request.**
   - This includes merges where no AI was used: say so explicitly.
+  - The one exception is Dependabot's version-bump PRs: the bot cannot edit this
+    file and uses no generative AI, so the CI check skips them. A human who adds
+    commits to such a PR adds an entry as usual.
   - The new entry's first line names the pull request as `#<number>`.
   - The CI check `.github/workflows/ai_usage.yml` fails the PR otherwise.
 - **Agents** follow `.claude/skills/maui-ai-disclosure/SKILL.md`. It is plain
@@ -112,7 +115,13 @@ names the PR as `#<number>`.
   - writing this file, the `maui-ai-disclosure` skill and the CI check;
   - formatting this PR's Markdown files (prose wrapped at 80 columns with
     Prettier, markdownlint fixes, `.markdownlint.yaml`) and fixing a shellcheck
-    warning (SC2337) in the CI script.
+    warning (SC2337) in the CI script;
+  - addressing CodeRabbit's 18 review comments on #90: the CI check now requires
+    the number on an entry's first line or a release line; the lint hook no
+    longer needs `jq` or `realpath`; the Dependabot exemption is documented;
+    `AGENTS.md` and the audit no longer describe the uncommitted WIP as the
+    current API; and the plan's F0.2, F0.4, F1.11, F2.5, F3.2, F4.6 and F5.5
+    were corrected.
 - **Extent:** substantial for the files listed above, which were AI-written.
   **No library source (`maui/`) or test was changed.**
 - **Human oversight:**
@@ -131,6 +140,12 @@ names the PR as `#<number>`.
     removed), and again after the shellcheck fix;
   - the reformatted Markdown files render to the same HTML as before the
     formatting (compared file by file);
+  - after the review fixes, the CI check was re-run on simulated PRs (a mention
+    outside an entry fails, `#910` does not match `#91`, an entry line and a
+    release line pass); the hook was run on a file outside the repository, a
+    Markdown file and `maui/io/io.py`; `fpdf.image` was probed with a `str` and
+    a `Path` (fpdf 1.7.2), and `ProcessPoolExecutor` shutdown with running tasks
+    was probed on Python 3.12;
   - policy summaries cite their sources, dated 2026-12-23.
 
 ### 2026-12-23 · Agent configuration for the repository

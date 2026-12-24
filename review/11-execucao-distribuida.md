@@ -154,10 +154,12 @@ store = maui.indices.compute(cat, preset="false-color", window="60s", out=STORE,
   - **Isso muda `ARQ-03`**, que dizia "só o processo principal grava". Num
     cluster, fazer os arrays por bin passarem pelo scheduler seria o gargalo de
     `PAR-08`.
-- **O `task_id` é determinístico:** hash dos `file_id` mais a config. Reexecutar
-  uma task (retry do `distributed` ou retomada) sobrescreve a mesma parte. **A
-  idempotência é obrigatória,** porque o `distributed` pode executar uma task
-  duas vezes.
+- **O `task_id` é determinístico:** hash dos `file_id`, das faixas de offset
+  (início e fim de cada trecho, para arquivos longos divididos em várias tasks)
+  e da config. Reexecutar uma task (retry do `distributed` ou retomada)
+  sobrescreve a mesma parte; faixas diferentes do mesmo arquivo têm ids
+  diferentes e não se sobrescrevem. **A idempotência é obrigatória,** porque o
+  `distributed` pode executar uma task duas vezes.
 - **`store.compact()`** junta as partes pequenas no fim e gera os níveis da
   pirâmide (`ARQ-05`). Também pode rodar como tasks, uma por sítio e período.
 
@@ -192,6 +194,11 @@ maui store finalize STORE        # aponta tasks faltantes e compacta
   - `sbatch --array=0-199` (SLURM) ou PBS;
   - Indexed Jobs do Kubernetes;
   - vários PCs de um laboratório que compartilham um disco.
+- **Lock e commit:** os shards de uma execução compartilham o mesmo `run_id` e o
+  lock do store é por `run_id`, então eles rodam ao mesmo tempo; uma execução
+  com outro `run_id` é recusada. Cada task faz commit da própria entrada no
+  manifest de forma atômica, sem reescrever o manifest inteiro (contrato em
+  `12-plano.md`, `F5.5`).
 - Reaproveita `EXE-02` inteiro: só muda quem distribui as tasks. É a opção mais
   robusta para HPC, porque o scheduler do cluster cuida de filas, limites e
   reexecução.
@@ -347,7 +354,9 @@ visualizações precisam.
 - os dados ficam **no formato que as consultas pedem**: tabelas em Parquet,
   consultadas pelo DuckDB, e arrays tempo × frequência no Zarr;
 - quem quiser trabalhar com `dask.dataframe` tem `store.to_dask()`, que é uma
-  linha: `dd.read_parquet(store.scalars_path)`.
+  linha: `dd.read_parquet(<partes commitadas no manifest>)`. Não se lê o
+  diretório `scalars/` inteiro, porque até o `store.vacuum()` ele pode ter
+  partes de tentativas que falharam; o mesmo vale para as consultas do DuckDB.
 
 **Limite da medição:** os dados são sintéticos e uniformes, e o benchmark rodou
 numa máquina só, em SSD. Os números absolutos variam com a compressão real dos

@@ -80,8 +80,9 @@ not see.
 
 ### 4. At release time
 
-`maui-release` calls this check. Every PR merged since the last tag has an
-entry, and the **Current summary** matches the log. Add a line
+`maui-release` calls this check. Every PR merged since the last tag has an entry
+(except Dependabot's version-bump PRs, which the CI check skips), and the
+**Current summary** matches the log. Add a line
 `Release X.Y.Z (PR #<number> development → main): entries <first>…<last>` at the
 top of the Log. The release PR's number satisfies the CI check.
 

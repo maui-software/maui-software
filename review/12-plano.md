@@ -262,7 +262,8 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 ### F0.2 · `maui.eda` importável e relatório PDF funcionando (P)
 
 - **Resolve:** `DEP-01`/`LOG-E02` (`importlib.resources` no lugar de
-  `pkg_resources`), `LOG-E01` (`stacked_bar_analysis` no PDF), `UI-01` (alias
+  `pkg_resources`, com `as_file` e `str(path)` para o fpdf, que não aceita
+  `Path`), `LOG-E01` (`stacked_bar_analysis` no PDF), `UI-01` (alias
   `histogram_analysis` com `DeprecationWarning`, exportado e documentado como
   descontinuado), `DOC-09` parcial ("Sotware").
 - **Arquivos:** `maui/eda/eda.py`, `maui/eda/__init__.py`, `tests/test_eda.py`.
@@ -292,16 +293,24 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 - **Resolve:** `PAR-01` (um worker morto não trava mais: `ProcessPoolExecutor`
   detecta o `BrokenProcessPool`, o pool é recriado uma vez para os chunks
   pendentes, e o chunk que mata o worker duas vezes vira NaN com aviso),
-  `PAR-02` (executor sempre em `with`; `shutdown(cancel_futures=True)` em
-  exceção e em `KeyboardInterrupt`), `PAR-07` e `LOG-A06` parciais (um
-  subdiretório por execução com `tempfile.mkdtemp(dir=temp_dir)`, apagado no
-  fim), `LOG-A10` (`n_workers = min(cpu_count, n_chunks)`).
+  `PAR-02` (em exceção e em `KeyboardInterrupt`:
+  `shutdown(wait=False, cancel_futures=True)` e depois `terminate()` e
+  `join(timeout)` em cada processo de `executor._processes`. O `cancel_futures`
+  só cancela o que ainda não começou, e o `with` espera as tasks em execução,
+  então sozinhos eles travam com uma task pendurada. `_processes` é privado, mas
+  estável do 3.9 ao 3.13; no 3.14 usar `terminate_workers()` quando existir. ✅
+  medido no 3.12: volta em menos de 0,1 s com duas tasks de 30 s rodando e sem
+  processos filhos; a matriz da `F0.1` confere as outras versões), `PAR-07` e
+  `LOG-A06` parciais (um subdiretório por execução com
+  `tempfile.mkdtemp(dir=temp_dir)`, apagado no fim), `LOG-A10`
+  (`n_workers = min(cpu_count, n_chunks)`).
 - **Arquivos:** `maui/acoustic_indices/acoustic_indices.py`,
   `tests/test_acoustic_indices.py`.
 - **Testes:** `test_PAR01_killed_worker_does_not_hang` (um índice que se mata
   com SIGKILL num arquivo; a chamada volta em menos de 60 s e os outros arquivos
-  têm valores; só POSIX), `test_PAR02_no_leftover_children`
-  (`multiprocessing.active_children()` vazio depois de uma exceção e de um
+  têm valores; só POSIX), `test_PAR02_no_leftover_children` (com uma task de 60
+  s em execução, a chamada volta em menos de 5 s e
+  `multiprocessing.active_children()` fica vazio depois de uma exceção e de um
   `KeyboardInterrupt` simulado), `test_LOG_A06_concurrent_runs_isolated` (duas
   execuções no mesmo `temp_dir`).
 - **Depende de:** `F0.3`.
@@ -555,8 +564,10 @@ nada se perde.
 - **Resolve:** `LOG-E08` e a decisão 4
   (`summary_report(df, path, categories=[...], title=..., logo=None, format="html" | "pdf")`,
   para qualquer formato de nome), `DEP-05` (`fpdf2` com fonte TTF Unicode),
-  `DEP-04` (extra `report`). Remove `export_file_names_summary_pdf_leec` e o
-  alias `histogram_analysis` (decisão 2).
+  `DEP-04` (extra `report`). `export_file_names_summary_pdf_leec` e o alias
+  `histogram_analysis` passam a emitir `DeprecationWarning` apontando para a
+  função nova; os dois saem em `F4.6`, com o resto da API 0.2 (as duas APIs
+  convivem em `development` até lá).
 - **Testes:** o HTML é autocontido (sem recursos externos, salvo com
   `include_plotlyjs="cdn"`), funciona com um catálogo AudioMoth sintético e com
   acentos; o PDF fica sob o marcador `report` e é pulado sem Chrome.
@@ -645,10 +656,11 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
 - **Arquivos:** `maui/store/`, `pyproject.toml` (`zarr>=3.1`, `duckdb`),
   `tests/test_store*.py`.
 - **Testes:** escrita concorrente de partes com o mesmo `task_id` (a última
-  tentativa registrada vence; a parte órfã é removida pelo `vacuum`); leitura
-  com filtros e projeção; `aggregate` igual ao pandas num caso pequeno; zarr 3.1
-  (Python 3.11) e 3.4 (Python 3.12+); o mesmo conjunto de testes em disco local
-  e em `moto`.
+  tentativa registrada vence; a parte órfã é removida pelo `vacuum`); consultas
+  do DuckDB e `to_dask()` leem só as partes commitadas no manifest, nunca uma
+  parte órfã; leitura com filtros e projeção; `aggregate` igual ao pandas num
+  caso pequeno; zarr 3.1 (Python 3.11) e 3.4 (Python 3.12+); o mesmo conjunto de
+  testes em disco local e em `moto`.
 - **Depende de:** `F1.1`. Independente de `F2.1` e `F2.2` (os testes usam arrays
   sintéticos).
 
@@ -656,12 +668,13 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
 
 - **F2.5a — coordenador, executor serial e retomada (M):** unidade de trabalho =
   lote de arquivos com alvo de 1 a 5 min de CPU, faixas de offset para arquivos
-  longos (`EXE-02`); `task_id` determinístico; cada task grava a própria parte e
-  devolve um recibo; `progress.parquet`; `resume=True`; `on_error="record"` com
-  a coluna `error`; `out` obrigatório para jobs grandes e checagem de espaço
-  livre (`PERF-G02`); `logging` e `tqdm` (`UX-06`); ganchos `progress` e
-  `cancel` (`08` §4 item 3). Resolve `LOG-A01` a `LOG-A04`, `LOG-A06`,
-  `LOG-A07`, `LOG-A11`, `PERF-A03`, `PERF-A04`, `PAR-07`, `PAR-08`, `UX-15`.
+  longos (`EXE-02`); `task_id` determinístico (arquivos, faixas de offset e
+  config); cada task grava a própria parte e devolve um recibo;
+  `progress.parquet`; `resume=True`; `on_error="record"` com a coluna `error`;
+  `out` obrigatório para jobs grandes e checagem de espaço livre (`PERF-G02`);
+  `logging` e `tqdm` (`UX-06`); ganchos `progress` e `cancel` (`08` §4 item 3).
+  Resolve `LOG-A01` a `LOG-A04`, `LOG-A06`, `LOG-A07`, `LOG-A11`, `PERF-A03`,
+  `PERF-A04`, `PAR-07`, `PAR-08`, `UX-15`.
 - **F2.5b — executor `dask.distributed` (M):**
   `executor="auto" | "serial" | "local" | Client | endereço`, só
   `submit`/`as_completed`/`cancel` (`EXE-01`);
@@ -684,7 +697,12 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
      `F1.2` cobre Windows e macOS;
   6. o pico de memória fica abaixo do `memory_limit` configurado;
   7. duas execuções concorrentes em stores diferentes não interferem, e no mesmo
-     store a segunda é recusada pelo lock.
+     store a segunda é recusada pelo lock. O lock é da execução (`run_id`), não
+     do processo: os shards de uma mesma execução (`F5.5`) compartilham o
+     `run_id` e são aceitos, e cada um faz commit só das próprias tasks no
+     manifest;
+  8. um arquivo longo dividido em duas faixas de offset gera dois `task_id` e as
+     duas partes ficam commitadas.
 - **Arquivos:** `maui/indices/`, `tests/test_indices_*.py`.
 - **Depende de:** `F2.1`, `F2.2`, `F2.3`, `F2.4a`; `F2.5b` também de `R.1`
   (concluído: `distributed` no bundle).
@@ -735,7 +753,9 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   §4 item 5 (`describe_function` para montar formulários).
 - **API:** `jobs.submit(kind, config, workdir) -> Job` com `status()`,
   `progress()`, `cancel()`, `result()` e `wait()`; o processo filho roda
-  `maui run job.json` e escreve `progress.jsonl`.
+  `python -m maui.jobs run job.json` e escreve `progress.jsonl`. Esse entrypoint
+  mínimo (`maui/jobs/__main__.py`) entra nesta PR, para o teste de ciclo
+  completo não depender da CLI; o `maui run` da `F3.3` é só um atalho para ele.
 - **Testes:** ciclo completo submit → progress → result; cancelar não deixa
   processos; config com caminho de função é recusada sem `allow_custom_code`; um
   `grep` no `workdir` não encontra a chave do Xeno-canto; dois jobs no mesmo
@@ -745,8 +765,8 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
 ### F3.3 · CLI `maui` (M)
 
 - **Resolve:** `ARQ-08`, `UX-14`: `maui scan`, `maui indices`, `maui report`,
-  `maui info`, `maui run` (os subcomandos `pyramid` e `fcs` entram em `F4.2`).
-  `argparse` e config TOML.
+  `maui info`, `maui run` (atalho para o entrypoint de `F3.2`; os subcomandos
+  `pyramid` e `fcs` entram em `F4.2`). `argparse` e config TOML.
 - **Testes:** `subprocess` sobre o dataset sintético; `--resume` depois de um
   `kill`.
 - **Depende de:** `F3.2`, `F2.1`, `F1.11`.
@@ -847,7 +867,9 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   `samples.load("leec")` e `samples.xeno_canto(query, key=None)`, que passa a
   devolver o schema do maui (`LOG-S05`, `UX-19`). Imports pesados ficam tardios
   (`PERF-G01`: medir `import maui` antes e depois). Também `UX-10` (o `maui.io`
-  que sombreava o `io` da stdlib deixa de existir).
+  que sombreava o `io` da stdlib deixa de existir). Remove também
+  `eda.export_file_names_summary_pdf_leec` e o alias `histogram_analysis`,
+  descontinuados em `F1.11`.
 - **Resolve em definitivo:** `LOG-U01`, `LOG-U02`, `LOG-U08` (o código sai),
   `UX-15`.
 - **Testes:** smoke test de import de todos os subpacotes na venv limpa; tempo
@@ -901,7 +923,14 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   do LDFC, GPU, receitas de cluster com a nota de segurança do scheduler);
   atualizar ou aposentar o repositório `maui-software-examples`.
 - **F5.5 · Modo shard para HPC (M):** `maui indices ... --shard 7/200` e
-  `maui store finalize` (`EXE-04`). Depende de `F3.3`.
+  `maui store finalize` (`EXE-04`). Contrato com o lock de `F2.5`: os 200 shards
+  recebem o mesmo `run_id` (criado por `maui indices --plan`, ou passado pelo
+  job array), dividem as tasks de forma determinística e fazem commit de cada
+  task no manifest de forma atômica e independente (uma entrada por task, sem
+  reescrever o manifest inteiro); uma execução com outro `run_id` continua
+  recusada, e o `finalize` só roda quando todas as tasks do plano têm commit.
+  Teste: dois shards concorrentes no mesmo store, tasks distintas, as duas
+  commitadas. Depende de `F3.3`.
 - **F5.6 · `engine="dask"` nas consultas (opcional):** só quando o produto
   precisar de varreduras distribuídas (`11` §8.4 item 7, caso C de §8.1).
 - **F5.7 · Zoom interativo do false-color (opcional):** `ARQ-05` item 6.
