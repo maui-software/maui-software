@@ -395,6 +395,9 @@ e Windows.
 - Há 20 arquivos `__pycache__/*.pyc` versionados, de Python 3.8 e 3.9.
 - `maui/acoustic_indices/.ipynb_checkpoints/Untitled-checkpoint.ipynb` está
   versionado **e vai para o wheel** (✅ conferido na listagem do wheel).
+- **Acrescentado em 2026-12-23:** `docs/build/` também está versionado (160
+  arquivos), embora o `AGENTS.md` o trate como saída local. Qualquer `make html`
+  suja a árvore de trabalho (✅ visto ao validar a `F0.2`).
 - **Correção:** `git rm --cached` nesses arquivos e atualização do `.gitignore`.
   Reescrever o histórico para reduzir o `.git` é opcional e precisa de
   coordenação.
@@ -413,7 +416,7 @@ e Windows.
   - `maui/samples/data/`;
   - `.coverage` e `coverage.xml`;
   - `*.egg-info`, `__pycache__/` e `dist/`;
-  - `docs/source/generated/`.
+  - `docs/source/generated/` e `docs/build/`.
 
 ### REPO-04 · P3 · ✅ Ferramentas de agente
 
@@ -424,3 +427,17 @@ e Windows.
 - O `AGENTS.md` afirma que o zip usa Git LFS, o que é falso (`DOC-08`).
 - Não há uma configuração de `pre-commit` que rode as mesmas checagens
   localmente.
+
+### REPO-05 · P3 · ✅ Quebras de linha CRLF, sem `.gitattributes`
+
+- **Acrescentado em 2026-12-23**, ao implementar a `F0.2`.
+- 36 arquivos estão gravados no git com CRLF, entre eles 22 dos 23 `.py`, os
+  testes, o README, o CONTRIBUTING e dois workflows. Não há `.gitattributes`.
+- Qualquer ferramenta que reescreva um desses arquivos em LF (um script, um
+  editor, um agente) transforma uma mudança de poucas linhas num diff do arquivo
+  inteiro: na `F0.2`, uma edição de 60 linhas virou um diff de 1.645 antes de as
+  quebras serem restauradas.
+- **Correção:** `.gitattributes` com `* text=auto eol=lf` e uma normalização
+  única (`git add --renormalize .`), feita no mesmo commit da formatação com
+  `ruff format` (`F1.3`). Até lá, as edições preservam o CRLF dos arquivos que
+  já o usam.

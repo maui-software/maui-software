@@ -109,6 +109,10 @@ apagá-los seria trabalho dobrado. Então:
 
 #### P.2 · PR "Processo de declaração de IA, configuração de agentes e auditoria" (P)
 
+- **Status (2026-12-23): ✅ mergeada** como #90, depois da revisão do CodeRabbit
+  (18 comentários tratados). O bug do check que ela trouxe (números de linha
+  comparados como texto) foi corrigido na #91.
+
 - **Arquivos:** `review/` (com este plano), `AGENTS.md`, `CLAUDE.md`,
   `AI_USAGE.md`, `.claude/`, `.github/workflows/ai_usage.yml`,
   `.github/scripts/check_ai_usage.sh`.
@@ -123,6 +127,12 @@ apagá-los seria trabalho dobrado. Então:
 - **Depende de:** `P.1` (para a PR não levar o WIP junto).
 
 #### P.3 · Configuração do GitHub (ação do mantenedor, ou minha com confirmação)
+
+- **Status (2026-12-23): ✅ feita**, com a confirmação do mantenedor: o check
+  `ai-usage` é obrigatório em `development` e `main`. As regras já existentes
+  (uma aprovação, commits assinados, conversas resolvidas) continuam; como o
+  repositório tem um mantenedor só e os commits não são assinados, os merges são
+  feitos como administrador.
 
 - Marcar o check "AI usage declaration" como obrigatório nas regras de proteção
   de `development` e `main`.
@@ -364,10 +374,10 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 
 - **Resolve:** `REPO-02` (o zip de teste e os logos saem do wheel; o wheel cai
   de 20,5 MB para menos de 1 MB), `REPO-01` (`git rm --cached` de `dist/`, dos
-  `.pyc` e do `.ipynb_checkpoints`; o histórico não é reescrito), `CI-07`
-  parcial (no `publish_pypi.yml`: Python atual, `twine check`, tag igual à
-  versão, e instalação do wheel numa venv limpa sem setuptools com `import` de
-  todos os subpacotes).
+  `.pyc`, do `.ipynb_checkpoints` e de `docs/build/`; o histórico não é
+  reescrito), `CI-07` parcial (no `publish_pypi.yml`: Python atual,
+  `twine check`, tag igual à versão, e instalação do wheel numa venv limpa sem
+  setuptools com `import` de todos os subpacotes).
 - **Arquivos:** `pyproject.toml` (`include`/`exclude`),
   `.github/workflows/publish_pypi.yml`, `.gitignore`, remoção do índice do git
   dos artefatos.
@@ -462,8 +472,11 @@ necessidade.
 
 - **Resolve:** `CI-04` (`ruff check` e `ruff format --check` como gate,
   `numpydoc lint`, `mypy` em modo básico só nos módulos novos), `REPO-04`
-  (`.pre-commit-config.yaml` com as mesmas checagens). Atualiza o hook do Claude
-  Code e o `AGENTS.md` para `ruff`.
+  (`.pre-commit-config.yaml` com as mesmas checagens), `REPO-05`
+  (`.gitattributes` com `* text=auto eol=lf` e `git add --renormalize .` no
+  mesmo commit do `ruff format`, para que a troca de CRLF por LF não gere um
+  segundo diff do repositório inteiro). Atualiza o hook do Claude Code e o
+  `AGENTS.md` para `ruff`.
 - **Arquivos:** `pyproject.toml` (`[tool.ruff]`, `[tool.mypy]`),
   `.pre-commit-config.yaml`, `.claude/hooks/python-lint.sh`, `AGENTS.md`,
   `.github/workflows/tests.yml`.
@@ -1071,6 +1084,7 @@ correções de visualização (`F1.7` a `F1.10`), o store (`F2.4`) e a pirâmide
 | CI-08                                         | F0.1, F1.2                                                          |
 | REPO-01, REPO-02                              | F0.7                                                                |
 | REPO-03                                       | F0.1                                                                |
+| REPO-05                                       | F1.3                                                                |
 | REPO-04                                       | P.2, F1.3                                                           |
 | TEST-01                                       | obsoleto com P.1 (HEAD verde, 80/80)                                |
 | TEST-02                                       | F0.1, F0.5                                                          |
