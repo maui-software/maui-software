@@ -82,8 +82,8 @@ names the PR as `#<number>`.
   deselected and the working tree stays clean; the network test passes against
   the real release asset (hash checked, 120 files) and a second run uses the
   cache; the asset downloaded from the public URL has the expected SHA-256; the
-  PyPI workflow run for the `samples-v1` release was skipped. CI results: to be
-  confirmed.
+  PyPI workflow run for the `samples-v1` release was skipped. In CI, `pylint -E`
+  and the tests on Python 3.9, 3.10, 3.11 and 3.12 pass and the docs build.
 
 ### 2026-12-24 · CI: publish to PyPI only for version releases
 
