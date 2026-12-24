@@ -12,6 +12,8 @@ sphinx_autodoc_typehints
 numpydoc
 ghp-import
 pyyaml
-gdown
+pooch
+platformdirs
+requests
 pypalettes
 matplotlib

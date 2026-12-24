@@ -53,7 +53,7 @@ module and an `__init__.py` that re-exports the public functions:
 | ----------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `maui.files_metadata`   | `files_metadata.py` + `files_formats.yaml` | Parse metadata out of audio file names                                                                      |
 | `maui.io`               | `io.py`                                    | Scan a file/dir of `.wav` → metadata DataFrame; `store_df` (csv/pickle)                                     |
-| `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC via Google Drive/`gdown`; Xeno-canto via API)                                |
+| `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC from a GitHub Release via `pooch`, cached; Xeno-canto via API)               |
 | `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |
 | `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
 | `maui.eda`              | `eda.py`                                   | Exploratory plots over file metadata and the LEEC PDF report                                                |
