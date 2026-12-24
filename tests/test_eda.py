@@ -231,9 +231,7 @@ def test_import_without_pkg_resources(monkeypatch):
 
 
 def test_histogram_analysis_alias(sample_df_fixt):
-    """
-    `histogram_analysis` is a deprecated alias of `stacked_bar_analysis` (UI-01).
-    """
+    """`histogram_analysis` is a deprecated alias of `stacked_bar_analysis` (UI-01)."""
     with pytest.warns(DeprecationWarning, match="stacked_bar_analysis"):
         fig = eda.histogram_analysis(
             sample_df_fixt, "landscape", "environment", show_plot=False
