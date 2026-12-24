@@ -58,6 +58,20 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-24 · CI: publish to PyPI only for version releases
+
+- **Pull request / branch:** #96, `ci/pypi-only-version-tags`.
+- **Files:** `.github/workflows/publish_pypi.yml` (one condition),
+  `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** analysis (found that a data-only release would run
+  the PyPI upload) and CI configuration.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer reviews the PR before merging and confirms
+  the `samples-v1` release before it is created.
+- **Verification:** `actionlint` reports no problem with the new condition.
+
 ### 2026-12-24 · Parallel acoustic indices without hangs or leftover processes (F0.4)
 
 - **Pull request / branch:** #95, `fix/parallel-no-hang`.
