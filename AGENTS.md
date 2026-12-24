@@ -27,10 +27,12 @@ Dependencies are managed with Poetry (`pyproject.toml` / `poetry.lock`). Python
 
 ```bash
 poetry install --with dev                 # install package + dev tools
-poetry run pytest                         # full test suite (run from repo root)
+poetry run pytest                         # full test suite (run from repo root); network tests deselected
+poetry run pytest -m network              # only the network tests (download ~375 MB; avoid)
 poetry run pytest tests/test_io.py        # one test file
 poetry run pytest tests/test_eda.py::test_card_summary   # one test
-poetry run pytest --cov=.                 # with coverage (what CI runs)
+poetry run pytest --cov=maui              # with coverage (what CI runs)
+poetry run pylint -E maui                 # the CI lint gate (errors only)
 poetry run pylint maui/io/io.py           # lint (PEP8; PRs are gated by Codacy/CodeRabbit)
 poetry run black maui/io/io.py            # format
 cd docs && make clean-generated-rst clean html   # build Sphinx docs into docs/build/html
@@ -116,8 +118,8 @@ audio file:
   `docs/build/` and `docs/source/generated/` are still tracked in git (until
   task F0.7 removes them): after a local docs build, run
   `git checkout -- docs/build` and delete newly generated `.rst` files so they
-  do not end up in a commit. `tests/test_utils.py` writes to `./output`; delete
-  it after a test run (F0.1 moves it to `tmp_path`).
+  do not end up in a commit. Tests write only to `tmp_path`; CI fails if a test
+  run leaves files in the repository.
 - Most source files use CRLF line endings and there is no `.gitattributes` yet
   (`REPO-05`, normalized in task F1.3). Keep the line endings of the file you
   edit: a script that rewrites a CRLF file in LF turns a small change into a
@@ -180,17 +182,17 @@ AI use. That includes the AI used to build the software their results depend on.
 - Work on feature branches that merge into `development`. Every PR updates
   `AI_USAGE.md` (see above). CI (`.github/workflows/main_pr_from_dev.yml`)
   rejects any PR into `main` whose head isn't `development`.
-- `tests.yml` runs pytest and uploads coverage to Codacy on pushes and PRs to
-  `main`/`development`.
+- `tests.yml` runs on pushes and PRs to `main`/`development`: a `pylint -E maui`
+  job, and pytest on Python 3.9, 3.10, 3.11 and 3.12 (the range `pyproject.toml`
+  declares) with a check that the run leaves the working tree clean. Coverage
+  goes to Codacy from the 3.12 job.
 - To release, bump the version in both `pyproject.toml` and
   `docs/source/conf.py` (`release` and `version`), then merge `development` into
   `main` and create a GitHub tag and release. Publishing the release triggers
   the PyPI publish (`publish_pypi.yml`). The docs build and deploy to GitHub
-  Pages (`documentation.yml`) runs on pushes and pull requests to `main`, so the
-  merge into `main` deploys them, not the release.
+  Pages (`documentation.yml`) builds on PRs into `development` and `main` and
+  deploys only from `main`, so the merge into `main` deploys them, not the
+  release.
 - The docs CI installs dependencies from `docs/requirements.txt`, not Poetry.
   Any new runtime dependency imported at module level must be added there too,
   or the docs build will fail to import `maui`.
-- The workflows pin Python 3.9 with `actions/setup-python@v2`, which no longer
-  finds that version on the runners, so the test job fails before any test runs.
-  Task F0.1 in `review/12-plano.md` fixes this.

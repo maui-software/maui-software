@@ -268,6 +268,10 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   disponível.
 - **Depende de:** `F0.2` (senão o gate `pylint -E` já nasce vermelho com o
   `E0602` do `eda`).
+- **Correção (2026-12-23):** a `F0.2` não bastava. O `pylint -E` acusou mais
+  dois erros: um falso positivo em `utils.py` (`wave.open(..., "wb")` inferido
+  como leitura) e o `LOG-V08` em `spectrogram_plot`. Os dois ficaram com
+  `disable` local e comentário; a `F0.8b` corrige o `LOG-V08` e tira o seu.
 
 ### F0.2 · `maui.eda` importável e relatório PDF funcionando (P)
 
@@ -390,7 +394,8 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 - **F0.8a — `files_metadata`:** `LOG-M01` (grupos nomeados e `groupdict()`);
   `fullmatch` (`LOG-M03`) fica para `F1.6`, porque pode recusar nomes que hoje
   passam. Teste: `test_LOG_M01_tag_order`.
-- **F0.8b — `visualizations`:** `LOG-V08` (valores padrão do `spectrogram_plot`,
+- **F0.8b — `visualizations`:** `LOG-V08` (valores padrão do `spectrogram_plot`;
+  tirar o `pylint: disable=possibly-used-before-assignment` posto na `F0.1`,
   modo `amplitude`, `fig_size` do usuário), `LOG-V12` (`groupby()[col].agg`,
   `stddev` → `std`), `LOG-V30` (ângulo = fração do ano), `LOG-V31` (sem
   categoria "0"). Testes que verificam o conteúdo da figura (nomes dos traços,

@@ -58,6 +58,29 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-23 · CI: test Python 3.9-3.12, gate on pylint errors, keep tests out of the repo (F0.1)
+
+- **Pull request / branch:** #93, `ci/fix-ci-matrix-and-gates`.
+- **Files:** `.github/workflows/tests.yml`,
+  `.github/workflows/documentation.yml`, `pyproject.toml` (pytest configuration
+  only), `.gitignore`, `tests/test_utils.py`, `tests/test_acoustic_indices.py`,
+  `tests/test_audio_samples.py`, two `pylint: disable` comments in
+  `maui/utils/utils.py` and `maui/visualizations/visualizations.py`,
+  `AGENTS.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** CI configuration, test fixes (temporary paths, a
+  global mock removed, a network marker) and documentation of the new CI.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.1) and reviews the PR before merging.
+- **Verification:** locally on Python 3.12, 83 tests pass with the network test
+  deselected and the working tree stays clean; `pylint -E maui` and `actionlint`
+  are clean. Python 3.9 to 3.11 are checked by this PR's CI matrix. While the
+  marker was not yet configured, one local run executed the network test, which
+  downloaded the 359 MB sample into `maui/samples/data`; the files were
+  untracked and were deleted.
+
 ### 2026-12-23 · Review notes: P.2/P.3 done, docs/build tracked, CRLF line endings
 
 - **Pull request / branch:** #92, `docs/review-repo-hygiene-notes`.
