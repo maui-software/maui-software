@@ -58,6 +58,33 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-24 · Download the LEEC sample from the samples-v1 release with pooch (F0.5)
+
+- **Pull request / branch:** #97, `feat/leec-sample-from-release`.
+- **Files:** `maui/samples/audio_samples.py`, `tests/test_audio_samples.py`,
+  `pyproject.toml`, `poetry.lock`, `docs/requirements.txt`, `README.md`,
+  `AGENTS.md`, `.claude/skills/maui-public-api/SKILL.md`, `review/12-plano.md`.
+  Outside the repository: the `samples-v1` GitHub release, created by the agent
+  with the maintainer's approval of its text.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (download through pooch with a hash and a
+  cache), dependency changes, docstrings, tests, and the release text. The
+  citation is the one published by the LEEC dataset authors; the agent compared
+  the sample with that dataset and reported that the sample's file names are not
+  in the dataset's label list, so the release does not claim the dataset's
+  GPL-3.0 license for these files.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task, pointed to the LEEC
+  repository for the citation, approved the release text and its creation, and
+  reviews the PR before merging.
+- **Verification:** locally on Python 3.12, 99 tests pass with the network test
+  deselected and the working tree stays clean; the network test passes against
+  the real release asset (hash checked, 120 files) and a second run uses the
+  cache; the asset downloaded from the public URL has the expected SHA-256; the
+  PyPI workflow run for the `samples-v1` release was skipped. CI results: to be
+  confirmed.
+
 ### 2026-12-24 · CI: publish to PyPI only for version releases
 
 - **Pull request / branch:** #96, `ci/pypi-only-version-tags`.
