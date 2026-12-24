@@ -117,11 +117,11 @@ names the PR as `#<number>`.
     Prettier, markdownlint fixes, `.markdownlint.yaml`) and fixing a shellcheck
     warning (SC2337) in the CI script;
   - addressing CodeRabbit's 18 review comments on #90: the CI check now requires
-    the number on an entry's first line or a release line; the lint hook no
-    longer needs `jq` or `realpath`; the Dependabot exemption is documented;
-    `AGENTS.md` and the audit no longer describe the uncommitted WIP as the
-    current API; and the plan's F0.2, F0.4, F1.11, F2.5, F3.2, F4.6 and F5.5
-    were corrected.
+    the number on a new entry's first line or a release line, inside the Log;
+    the lint hook no longer needs `jq` or `realpath`; the Dependabot exemption
+    is documented; `AGENTS.md` and the audit no longer describe the uncommitted
+    WIP as the current API; and the plan's F0.2, F0.4, F1.11, F2.5, F3.2, F4.6
+    and F5.5 were corrected.
 - **Extent:** substantial for the files listed above, which were AI-written.
   **No library source (`maui/`) or test was changed.**
 - **Human oversight:**
@@ -141,11 +141,12 @@ names the PR as `#<number>`.
   - the reformatted Markdown files render to the same HTML as before the
     formatting (compared file by file);
   - after the review fixes, the CI check was re-run on simulated PRs (a mention
-    outside an entry fails, `#910` does not match `#91`, an entry line and a
-    release line pass); the hook was run on a file outside the repository, a
-    Markdown file and `maui/io/io.py`; `fpdf.image` was probed with a `str` and
-    a `Path` (fpdf 1.7.2), and `ProcessPoolExecutor` shutdown with running tasks
-    was probed on Python 3.12;
+    outside an entry or outside the Log fails, `#910` does not match `#91`, a
+    file without a Log fails, an entry line and a release line pass); the hook
+    was also run with `python3` or `poetry` missing from `PATH`; the hook was
+    run on a file outside the repository, a Markdown file and `maui/io/io.py`;
+    `fpdf.image` was probed with a `str` and a `Path` (fpdf 1.7.2), and
+    `ProcessPoolExecutor` shutdown with running tasks was probed on Python 3.12;
   - policy summaries cite their sources, dated 2026-12-23.
 
 ### 2026-12-23 · Agent configuration for the repository

@@ -293,17 +293,17 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 - **Resolve:** `PAR-01` (um worker morto não trava mais: `ProcessPoolExecutor`
   detecta o `BrokenProcessPool`, o pool é recriado uma vez para os chunks
   pendentes, e o chunk que mata o worker duas vezes vira NaN com aviso),
-  `PAR-02` (em exceção e em `KeyboardInterrupt`:
-  `shutdown(wait=False, cancel_futures=True)` e depois `terminate()` e
-  `join(timeout)` em cada processo de `executor._processes`. O `cancel_futures`
-  só cancela o que ainda não começou, e o `with` espera as tasks em execução,
-  então sozinhos eles travam com uma task pendurada. `_processes` é privado, mas
-  estável do 3.9 ao 3.13; no 3.14 usar `terminate_workers()` quando existir. ✅
-  medido no 3.12: volta em menos de 0,1 s com duas tasks de 30 s rodando e sem
-  processos filhos; a matriz da `F0.1` confere as outras versões), `PAR-07` e
-  `LOG-A06` parciais (um subdiretório por execução com
-  `tempfile.mkdtemp(dir=temp_dir)`, apagado no fim), `LOG-A10`
-  (`n_workers = min(cpu_count, n_chunks)`).
+  `PAR-02` (em exceção e em `KeyboardInterrupt`: primeiro guardar a lista
+  `list(executor._processes.values())`, porque o `shutdown` zera `_processes`;
+  depois `shutdown(wait=False, cancel_futures=True)`; por fim `terminate()` e
+  `join(timeout)` em cada processo guardado. O `cancel_futures` só cancela o que
+  ainda não começou, e o `with` espera as tasks em execução, então sozinhos eles
+  travam com uma task pendurada. `_processes` é privado, mas estável do 3.9 ao
+  3.13; no 3.14 usar `terminate_workers()` quando existir. ✅ medido no 3.12:
+  volta em menos de 0,1 s com duas tasks de 30 s rodando e sem processos filhos;
+  o teste roda em toda a matriz da `F0.1`, do 3.9 ao 3.12), `PAR-07` e `LOG-A06`
+  parciais (um subdiretório por execução com `tempfile.mkdtemp(dir=temp_dir)`,
+  apagado no fim), `LOG-A10` (`n_workers = min(cpu_count, n_chunks)`).
 - **Arquivos:** `maui/acoustic_indices/acoustic_indices.py`,
   `tests/test_acoustic_indices.py`.
 - **Testes:** `test_PAR01_killed_worker_does_not_hang` (um índice que se mata
@@ -384,7 +384,8 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   modo `amplitude`, `fig_size` do usuário), `LOG-V12` (`groupby()[col].agg`,
   `stddev` → `std`), `LOG-V30` (ângulo = fração do ano), `LOG-V31` (sem
   categoria "0"). Testes que verificam o conteúdo da figura (nomes dos traços,
-  `theta` máximo menor que 360, `z` agregado), não só o tipo.
+  `theta` máximo menor que 360, cada tique de mês sobre a barra do dia 1 do mês,
+  `z` agregado), não só o tipo.
 - **Depende de:** `F0.1`.
 
 ### F0.10 · Dependências da 0.2.8 sem versão vulnerável travada (P)

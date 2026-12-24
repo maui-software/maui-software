@@ -131,8 +131,9 @@ Os scripts estão no scratchpad da sessão. Os cenários usaram 4 WAVs pequenos,
   subir **outra instância do app** (servidor e navegador), um problema conhecido
   do PyInstaller.
 - Com o código de hoje (`multiprocessing.Pool`), o app congelado funciona no
-  Linux por acaso, porque o método padrão lá é `fork`. Com o `distributed`, que
-  usa `spawn` em todos os sistemas, o Linux também falha (confirmado acima).
+  Linux por acaso, porque o método padrão lá é `fork` (até o Python 3.13; no
+  3.14 passa a ser `forkserver`). Com o `distributed`, que usa `spawn` em todos
+  os sistemas, o Linux também falha (confirmado acima).
 - **Correção:**
   - `freeze_support()` como primeira linha do `if __name__ == "__main__"`;
   - na UI, rodar os jobs pesados como subprocesso da CLI do maui (`ARQ-12`), o
@@ -153,8 +154,8 @@ Os scripts estão no scratchpad da sessão. Os cenários usaram 4 WAVs pequenos,
 ### PAR-08 · P2 · 🔎 O processo principal é um gargalo e um ponto único de falha
 
 - Todo o resultado volta ao processo principal, que monta tudo em memória:
-  `read_parquet`, `astype` e `concat`. Num servidor, isso ocupa a memória do
-  processo web.
+  `read_csv` (`read_parquet` no WIP), `astype` e `concat`. Num servidor, isso
+  ocupa a memória do processo web.
 - **Correção:**
   - o processo principal só agrega lotes pequenos e grava no store;
   - para a UI, o job inteiro roda num **processo separado** do servidor web
