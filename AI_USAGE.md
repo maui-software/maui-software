@@ -75,7 +75,8 @@ names the PR as `#<number>`.
 - **Verification:** locally on Python 3.12, 95 tests pass with the network test
   deselected and the working tree stays clean; a manual run on the 5 bundled
   LEEC recordings with maad's ACI gives identical results in serial and parallel
-  mode, with no processes or temporary files left. CI results: to be confirmed.
+  mode, with no processes or temporary files left. In CI, `pylint -E` and the
+  tests on Python 3.9, 3.10, 3.11 and 3.12 pass and the docs build.
 
 ### 2026-12-23 · Isolate per-file failures and keep index dtypes in acoustic indices (F0.3)
 
