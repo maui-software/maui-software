@@ -76,7 +76,8 @@ names the PR as `#<number>`.
   (F0.1) and reviews the PR before merging.
 - **Verification:** locally on Python 3.12, 83 tests pass with the network test
   deselected and the working tree stays clean; `pylint -E maui` and `actionlint`
-  are clean. Python 3.9 to 3.11 are checked by this PR's CI matrix. While the
+  are clean. In CI (on ubuntu-24.04), `pylint -E` and the tests on Python 3.9,
+  3.10, 3.11 and 3.12 pass, the tree stays clean and the docs build. While the
   marker was not yet configured, one local run executed the network test, which
   downloaded the 359 MB sample into `maui/samples/data`; the files were
   untracked and were deleted.
