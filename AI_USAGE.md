@@ -76,7 +76,9 @@ names the PR as `#<number>`.
 - **Verification:** locally on Python 3.12, 89 tests pass with the network test
   deselected and the working tree stays clean; the new tests run in serial and
   parallel mode on real synthetic WAV files; `pylint` reports no errors or
-  warnings in the changed module. CI results: to be confirmed.
+  warnings in the changed module. In CI, `pylint -E` and the tests on Python
+  3.9, 3.10, 3.11 and 3.12 pass and the docs build. A Codacy docstring-style
+  issue on the new test helper was fixed.
 
 ### 2026-12-23 · CI: test Python 3.9-3.12, gate on pylint errors, keep tests out of the repo (F0.1)
 

@@ -9,25 +9,7 @@ SAMPLE_RATE = 8000
 
 
 def write_wav(path, seconds, freq=440.0, sample_rate=SAMPLE_RATE):
-    """
-    Write a mono 16-bit PCM sine wave.
-
-    Parameters
-    ----------
-    path : pathlib.Path
-        Where to write the file.
-    seconds : float
-        Duration in seconds.
-    freq : float, optional
-        Frequency of the sine in Hz.
-    sample_rate : int, optional
-        Sampling rate in Hz.
-
-    Returns
-    -------
-    pathlib.Path
-        The path that was written.
-    """
+    """Write a mono 16-bit PCM sine wave (frequency in Hz) and return the path."""
     t = np.arange(int(seconds * sample_rate)) / sample_rate
     samples = (0.3 * np.sin(2 * np.pi * freq * t) * 32767).astype("<i2")
     # pylint: disable=no-member
