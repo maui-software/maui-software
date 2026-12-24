@@ -12,10 +12,14 @@ permissions:
 env:
   POETRY_VERSION: "2.1.2"
 
+# Jobs run on ubuntu-24.04, not ubuntu-latest (26.04): setup-python has no
+# Python 3.9 build for 26.04, and there pipx would run Poetry on the system
+# Python 3.14. Move to ubuntu-latest when 3.9 leaves the matrix (F1.1).
+
 jobs:
   lint:
     name: lint (pylint errors)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -40,7 +44,7 @@ jobs:
 
   test:
     name: test (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
