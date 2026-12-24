@@ -30,7 +30,9 @@
   - kaleido = 0.2.1
   - pyyaml = ^6.0.1
   - matplotlib = ^3.8.3
-  - gdown = ^5.2.0
+  - pooch = >=1.8
+  - platformdirs = >=3
+  - requests = >=2.31
   - pydub = ^0.25.1
   - objgraph = ^3.6.1
   - pyarrow = ^17.0.0

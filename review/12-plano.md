@@ -354,8 +354,10 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   `None`; `print` vira `logging`), `TEST-02` (o teste de rede usa o cache do
   pooch).
 - **Arquivos:** `maui/samples/audio_samples.py`, `maui/samples/__init__.py`,
-  `pyproject.toml`/`poetry.lock` (entram `pooch` e `platformdirs`; sai `gdown`),
-  `docs/requirements.txt`, `tests/test_audio_samples.py`.
+  `pyproject.toml`/`poetry.lock` (entram `pooch` e `platformdirs`; sai `gdown`;
+  **o `requests` também entra aqui (2026-12-24)**, porque só estava instalado
+  via `gdown` e o Xeno-canto o usa direto), `docs/requirements.txt`,
+  `tests/test_audio_samples.py`.
 - **Testes:** `pooch.retrieve` mockado (caminho do cache, hash passado,
   `MAUI_CACHE_DIR` respeitado); zip inválido lança erro; nenhum arquivo aparece
   em `maui/samples/data`. O teste real fica sob `-m network`.

@@ -55,7 +55,7 @@ because those examples will need updating.
 - For real audio, extract `./maui/data/audio_samples/leec_data_test_sample.zip`
   into `tmpdir`, as `tests/test_io.py` does. Paths are relative to the repo
   root.
-- Mock network downloads (`gdown`, Xeno-canto requests).
+- Mock network downloads (`pooch.retrieve`, Xeno-canto requests).
 
 ## 5. New dependency
 

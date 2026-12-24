@@ -15,6 +15,7 @@ test_get_audio_sample_valid_dataset_leec(tmp_path)
 """
 
 import os
+import zipfile
 from unittest.mock import patch, MagicMock
 from pathlib import Path
 
@@ -25,19 +26,101 @@ from maui import samples
 
 
 def test_get_audio_sample_invalid_dataset():
-    """
-    Test `get_audio_sample` with an invalid dataset.
-
-    This test ensures that calling the `get_audio_sample` function with an
-    invalid dataset name raises an Exception.
-
-    Raises
-    ------
-    Exception
-        If the dataset name is invalid.
-    """
-    with pytest.raises(Exception):
+    """An unknown dataset name raises a ValueError that lists the datasets."""
+    with pytest.raises(ValueError, match="available datasets are: leec"):
         samples.get_audio_sample(dataset="invalid_dataset")
+
+
+LEEC_NAMES = [
+    "LEEC40__0__20170110_213100_br.wav",
+    "LEEC42__0__20161201_191500_ma.wav",
+]
+PACKAGE_DATA = Path(samples.__file__).parent / "data"
+
+
+def _fake_retrieve(zip_content):
+    """Return a stand-in for pooch.retrieve that writes `zip_content` to the cache."""
+
+    def retrieve(fname, path, **_):
+        os.makedirs(path, exist_ok=True)
+        zip_path = os.path.join(path, fname)
+        zip_content(zip_path)
+        return zip_path
+
+    return retrieve
+
+
+def _leec_zip(synthetic_wavs):
+    """Return a writer of a zip with two synthetic WAVs named like LEEC files."""
+
+    def write(zip_path):
+        with zipfile.ZipFile(zip_path, "w") as zip_file:
+            for name in LEEC_NAMES:
+                zip_file.write(synthetic_wavs["good_1s"], name)
+
+    return write
+
+
+def test_get_audio_sample_leec_from_cache(synthetic_wavs, tmp_path, monkeypatch):
+    """The LEEC zip comes from the release, is hash-checked and cached in MAUI_CACHE_DIR."""
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("MAUI_CACHE_DIR", str(cache))
+    retrieve = MagicMock(side_effect=_fake_retrieve(_leec_zip(synthetic_wavs)))
+
+    with patch("pooch.retrieve", retrieve):
+        df = samples.get_audio_sample("leec")
+
+    kwargs = retrieve.call_args.kwargs
+    assert kwargs["url"].endswith("/releases/download/samples-v1/leec.zip")
+    assert kwargs["known_hash"] == (
+        "sha256:157be01d9c5d23c114d15d0cfbe18a7cc4dd623fe89b8f62d40a4fc7d4e46f66"
+    )
+    assert kwargs["path"] == str(cache)
+    assert sorted(os.listdir(cache / "leec")) == sorted(LEEC_NAMES)
+    assert len(df) == 2
+    assert set(df["landscape"]) == {"LEEC40", "LEEC42"}
+    assert not PACKAGE_DATA.exists()
+
+
+def test_get_audio_sample_extract_path(synthetic_wavs, tmp_path, monkeypatch):
+    """An explicit extract_path is used, also when it already exists."""
+    monkeypatch.setenv("MAUI_CACHE_DIR", str(tmp_path / "cache"))
+    target = tmp_path / "samples"
+    target.mkdir()
+
+    with patch("pooch.retrieve", side_effect=_fake_retrieve(_leec_zip(synthetic_wavs))):
+        df = samples.get_audio_sample("leec", target)
+
+    assert sorted(os.listdir(target)) == sorted(LEEC_NAMES)
+    assert len(df) == 2
+
+
+def test_get_audio_sample_default_cache_dir(synthetic_wavs, tmp_path, monkeypatch):
+    """Without MAUI_CACHE_DIR, the user cache directory from platformdirs is used."""
+    monkeypatch.delenv("MAUI_CACHE_DIR", raising=False)
+    user_cache = tmp_path / "user_cache"
+    retrieve = MagicMock(side_effect=_fake_retrieve(_leec_zip(synthetic_wavs)))
+
+    with patch("platformdirs.user_cache_dir", return_value=str(user_cache)) as cache_fn:
+        with patch("pooch.retrieve", retrieve):
+            samples.get_audio_sample("leec")
+
+    cache_fn.assert_called_once_with("maui")
+    assert retrieve.call_args.kwargs["path"] == str(user_cache)
+    assert (user_cache / "leec").is_dir()
+
+
+def test_get_audio_sample_invalid_zip_raises(tmp_path, monkeypatch):
+    """A file that is not a zip raises instead of returning None."""
+    monkeypatch.setenv("MAUI_CACHE_DIR", str(tmp_path / "cache"))
+
+    def not_a_zip(zip_path):
+        with open(zip_path, "wb") as handle:
+            handle.write(b"not a zip file")
+
+    with patch("pooch.retrieve", side_effect=_fake_retrieve(not_a_zip)):
+        with pytest.raises(zipfile.BadZipFile):
+            samples.get_audio_sample("leec")
 
 
 @pytest.mark.network
@@ -66,13 +149,15 @@ def test_get_audio_sample_valid_dataset_leec(tmp_path):
     tmp_dir = tmp_path / "maui_samples_leec"
     tmp_dir.mkdir()
 
-    # Call the function with a valid dataset
+    # Downloads into the maui cache (MAUI_CACHE_DIR or the user cache) once;
+    # later runs reuse it after checking the hash.
     df = samples.get_audio_sample("leec", tmp_dir)
 
     # Assertions
     assert isinstance(df, pd.DataFrame)
     assert not df.empty
     assert len(os.listdir(tmp_dir)) == 120
+    assert not PACKAGE_DATA.exists()
 
 
 # Test for get_xc_data

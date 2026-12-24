@@ -20,12 +20,14 @@
 
     Dependencies:
     - os: For handling file and directory paths.
+    - pooch and platformdirs: For downloading the sample data once into a cache.
     - maui.io: For underlying audio information extraction processes.
 
     Examples and additional details are provided in the function docstring,
     guiding users in applying the module to their specific needs.
 """
 
+import logging
 import os
 import zipfile
 import urllib.request
@@ -33,67 +35,76 @@ from pathlib import Path
 import requests
 
 import pandas as pd
-import gdown
+import platformdirs
+import pooch
 from tqdm import tqdm
 
 import maui.io
 
 
-def get_dataset_url(
-    dataset: str,
-) -> str:
-    """
-    Generate a Google Drive URL for the specified dataset.
+logger = logging.getLogger(__name__)
 
-    This function returns a direct download URL for the dataset based on the provided dataset name. 
-    Currently, it supports the "leec" dataset, for which it constructs a URL from a pre-defined
-    Google Drive file ID.
+# Sample datasets hosted as assets of the samples-v1 GitHub release.
+_SAMPLES_URL = (
+    "https://github.com/maui-software/maui-software/releases/download/samples-v1"
+)
+_DATASETS = {
+    "leec": {
+        "file_name": "leec.zip",
+        "sha256": "157be01d9c5d23c114d15d0cfbe18a7cc4dd623fe89b8f62d40a4fc7d4e46f66",
+        "format_name": "LEEC_FILE_FORMAT",
+    },
+}
 
-    Parameters
-    ----------
-    dataset : str
-        The name of the dataset for which the download URL is requested.
-        Currently supported datasets:
-        - "leec": Returns the download URL for the "leec" dataset.
 
-    Returns
-    -------
-    str
-        A string containing the direct download URL from Google Drive for the specified dataset.
-        If the dataset is not supported, an empty URL is returned.
-
-    Examples
-    --------
-    >>> get_dataset_url("leec")
-    'https://drive.google.com/uc?id=1tw7BpPNBeS6Dz0XJOwwYuJOYJgd4XSUE'
-    
-    Notes
-    -----
-    - This function is designed to handle future datasets by mapping their names to specific Google
-      Drive file IDs.
-    - If an unsupported dataset is provided, an empty file ID will result in an invalid URL.
-    """
-    file_id = ""
-    if dataset == "leec":
-        file_id = "1tw7BpPNBeS6Dz0XJOwwYuJOYJgd4XSUE"
-    return f"https://drive.google.com/uc?id={file_id}"
+def _cache_dir() -> str:
+    """Return the maui cache directory: MAUI_CACHE_DIR, or the user cache directory."""
+    return os.environ.get("MAUI_CACHE_DIR") or platformdirs.user_cache_dir("maui")
 
 
 def get_audio_sample(dataset: str, extract_path: str = None) -> pd.DataFrame:
     """
-    Get Leec Audio Samples available in maui.
+    Get an audio sample dataset available in maui.
+
+    The first call downloads the dataset into the maui cache and checks its
+    SHA-256 hash. Later calls reuse the cached file.
 
     Parameters
     ----------
     dataset : str
         Dataset to be loaded. The available datasets are: leec
-    extract_path : str
-        Directory to extract sample files
+    extract_path : str or pathlib.Path, optional
+        Directory to extract the sample files into. By default, a directory named
+        after the dataset inside the maui cache.
 
     Returns
     -------
     df : pandas.DataFrame
         A DataFrame containing information about the audio samples.
+
+    Raises
+    ------
+    ValueError
+        If the dataset is not available, or if the downloaded file does not have
+        the expected hash.
+    zipfile.BadZipFile
+        If the downloaded file is not a valid zip file.
+
+    Notes
+    -----
+    - The cache directory is the ``MAUI_CACHE_DIR`` environment variable when it
+      is set, otherwise the user cache directory of the operating system (for
+      example ``~/.cache/maui`` on Linux).
+    - The "leec" dataset has 120 one-minute recordings (375 MB zipped, 635 MB
+      extracted) from the Spatial Ecology and Conservation Laboratory (LEEC) at
+      São Paulo State University (UNESP), collected in the Long-Term Ecological
+      Research project in the Ecological Corridor of Cantareira-Mantiqueira
+      (LTER-CCM). They are redistributed with LEEC's permission. If you use them,
+      cite Hilasaca, L. H., Gaspar, L. P., Ribeiro, M. C. & Minghim, R. (2021).
+      Soundscape_CCM1_exp01 - A acoustic dataset and root labels to
+      visualization and categorization of ecological acoustic events,
+      https://github.com/LEEClab/soundscape_CCM1_exp01, and the associated paper,
+      https://doi.org/10.1016/j.ecolind.2020.107316.
 
     Examples
     --------
@@ -102,44 +113,33 @@ def get_audio_sample(dataset: str, extract_path: str = None) -> pd.DataFrame:
 
     >>> from maui import samples
     >>> df = samples.get_audio_sample(dataset="leec")
-
-
     """
-    available_datasets = ["leec"]
-    if dataset not in available_datasets:
-        raise Exception("Dataset not available")
+    if dataset not in _DATASETS:
+        raise ValueError(
+            f"Dataset not available: {dataset!r}. "
+            f"The available datasets are: {', '.join(_DATASETS)}"
+        )
+    info = _DATASETS[dataset]
 
-    dataset_format_name = "unknown"
-    if dataset == "leec":
-        dataset_format_name = "LEEC_FILE_FORMAT"
-
-    zip_file_name = f"{dataset}.zip"
-    zip_file_path = os.path.join(os.path.dirname(__file__), "data", zip_file_name)
+    cache_dir = _cache_dir()
     if extract_path is None:
-        extract_path = os.path.join(os.path.dirname(__file__), "data", dataset)
+        extract_path = os.path.join(cache_dir, dataset)
 
-    print(zip_file_path)
-    print(extract_path)
+    zip_file_path = pooch.retrieve(
+        url=f"{_SAMPLES_URL}/{info['file_name']}",
+        known_hash=f"sha256:{info['sha256']}",
+        fname=info["file_name"],
+        path=cache_dir,
+        progressbar=True,
+    )
 
-    file_url = get_dataset_url(dataset)
-
-    os.makedirs(os.path.dirname(zip_file_path), exist_ok=True)
-    gdown.download(file_url, zip_file_path, quiet=False)
-
-    # Check if the file is a valid zip file
-    try:
-        with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
-            zip_ref.testzip()
-            # Extract all files to the specified directory
-            zip_ref.extractall(extract_path)
-        print("Extraction complete.")
-    except zipfile.BadZipFile:
-        print("Error: The downloaded file is not a valid zip file.")
-        return None
+    logger.info("Extracting %s into %s", zip_file_path, extract_path)
+    with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
+        zip_ref.extractall(extract_path)
 
     df = maui.io.get_audio_info(
-        extract_path,
-        format_name=dataset_format_name,
+        str(extract_path),
+        format_name=info["format_name"],
         store_duration=1,
         perc_sample=1,
     )
@@ -289,12 +289,43 @@ def get_xc_data(q: dict, extract_path: str) -> pd.DataFrame:
     """
 
     query_params_list = [
-        "id", "gen", "sp", "ssp", "group", "en", "rec", "cnt",
-        "loc",   "lat",   "lng",  "type",   "sex", "stage",
-        "method", "url", "file", "file-name", "sono", "osci", "lic",
-        "q", "length", "time", "date", "uploaded", "also", "rmk",
-        "bird-seen", "animal-seen", "playback-used", "temperature",
-        "regnr", "auto", "dvc", "mic", "smp",
+        "id",
+        "gen",
+        "sp",
+        "ssp",
+        "group",
+        "en",
+        "rec",
+        "cnt",
+        "loc",
+        "lat",
+        "lng",
+        "type",
+        "sex",
+        "stage",
+        "method",
+        "url",
+        "file",
+        "file-name",
+        "sono",
+        "osci",
+        "lic",
+        "q",
+        "length",
+        "time",
+        "date",
+        "uploaded",
+        "also",
+        "rmk",
+        "bird-seen",
+        "animal-seen",
+        "playback-used",
+        "temperature",
+        "regnr",
+        "auto",
+        "dvc",
+        "mic",
+        "smp",
     ]
 
     extra_keys = set(q.keys()) - set(query_params_list)
