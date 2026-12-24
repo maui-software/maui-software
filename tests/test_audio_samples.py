@@ -15,7 +15,6 @@ test_get_audio_sample_valid_dataset_leec(tmp_path)
 """
 
 import os
-import sys
 from unittest.mock import patch, MagicMock
 from pathlib import Path
 
@@ -23,8 +22,6 @@ import pandas as pd
 import pytest
 
 from maui import samples
-
-sys.modules["tqdm"] = MagicMock()
 
 
 def test_get_audio_sample_invalid_dataset():
@@ -43,6 +40,7 @@ def test_get_audio_sample_invalid_dataset():
         samples.get_audio_sample(dataset="invalid_dataset")
 
 
+@pytest.mark.network
 def test_get_audio_sample_valid_dataset_leec(tmp_path):
     """
     Test `get_audio_sample` with a valid dataset (LEEC).
