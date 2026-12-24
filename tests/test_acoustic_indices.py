@@ -358,3 +358,41 @@ def test_LOG_A03_bool_and_str_index(synthetic_wavs, tmp_path):
     assert not result["is_loud"].iloc[0]
     assert pd.isna(result["is_loud"].iloc[1])
     assert pd.isna(result["label"].iloc[1])
+
+
+def test_LOG_A01_failure_only_chunk_clears_old_values(synthetic_wavs, tmp_path):
+    """A failed file gets NaN even if its chunk has no good file and the column existed."""
+    df = _df(synthetic_wavs, "good_1s", "missing")
+    df["rms"] = [9.0, 9.0]
+
+    with pytest.warns(UserWarning, match="1 of 2"):
+        result = acoustic_indices.calculate_acoustic_indices(
+            df,
+            "file_path",
+            [float_index],
+            mean_and_peak,
+            parallel=False,
+            chunk_size=1,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert result["rms"].iloc[0] == pytest.approx(0.3 / np.sqrt(2), rel=1e-2)
+    assert pd.isna(result["rms"].iloc[1])
+
+
+def test_LOG_A01_all_files_fail(synthetic_wavs, tmp_path):
+    """When every file fails, the rows are kept and no index column is added."""
+    df = _df(synthetic_wavs, "missing", "cut_in_header")
+
+    with pytest.warns(UserWarning, match="2 of 2"):
+        result = acoustic_indices.calculate_acoustic_indices(
+            df,
+            "file_path",
+            [float_index],
+            mean_and_peak,
+            parallel=False,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert list(result.columns) == ["file_path"]
+    assert len(result) == 2

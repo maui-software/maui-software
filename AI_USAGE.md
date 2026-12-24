@@ -78,7 +78,11 @@ names the PR as `#<number>`.
   parallel mode on real synthetic WAV files; `pylint` reports no errors or
   warnings in the changed module. In CI, `pylint -E` and the tests on Python
   3.9, 3.10, 3.11 and 3.12 pass and the docs build. A Codacy docstring-style
-  issue on the new test helper was fixed.
+  issue on the new test helper was fixed. Two CodeRabbit comments were applied:
+  failed rows are NaN even when their whole chunk failed and the index column
+  already existed, and the docstring says which damaged files are reported. A
+  third (nullable `Int64` for integer indices with a failed row) was declined
+  and the float result documented. 91 tests pass after these changes.
 
 ### 2026-12-23 · CI: test Python 3.9-3.12, gate on pylint errors, keep tests out of the repo (F0.1)
 
