@@ -70,7 +70,9 @@ names the PR as `#<number>`.
 - **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** CI configuration, test fixes (temporary paths, a
-  global mock removed, a network marker) and documentation of the new CI.
+  global mock removed, a network marker) and documentation of the new CI. Two
+  CodeRabbit comments were applied: the clean-tree check now also sees ignored
+  files, and the plan moves the `mean` fix into F0.8b.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer approved the task in the development plan
   (F0.1) and reviews the PR before merging.

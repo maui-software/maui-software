@@ -67,15 +67,24 @@ jobs:
           poetry env use "${{ steps.setup-python.outputs.python-path }}"
           poetry install --with dev
 
+      # Ignored files are listed too: an `output/` left by a test is ignored by
+      # .gitignore and would not show up in a plain `git status`.
+      - name: Snapshot the working tree
+        run: git status --porcelain --ignored --untracked-files=all > "$RUNNER_TEMP/before.txt"
+
       # Network tests are deselected by default (pyproject: -m 'not network').
       - name: pytest with coverage
         run: poetry run pytest --cov=maui --cov-report=xml:coverage.xml
 
       - name: Tests leave the working tree clean
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
+          git status --porcelain --ignored --untracked-files=all > "$RUNNER_TEMP/after.txt"
+          # New paths since the snapshot, except bytecode, pytest's cache and coverage files.
+          new=$(comm -13 <(sort "$RUNNER_TEMP/before.txt") <(sort "$RUNNER_TEMP/after.txt") \
+            | grep -vE '(^| |/)(__pycache__|\.pytest_cache)/|(^| |/)\.coverage$|(^| |/)coverage\.xml$' || true)
+          if [ -n "$new" ]; then
             echo "::error::The test run created or changed files in the repository:"
-            git status --porcelain
+            echo "$new"
             exit 1
           fi
 

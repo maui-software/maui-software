@@ -394,13 +394,14 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 - **F0.8a — `files_metadata`:** `LOG-M01` (grupos nomeados e `groupdict()`);
   `fullmatch` (`LOG-M03`) fica para `F1.6`, porque pode recusar nomes que hoje
   passam. Teste: `test_LOG_M01_tag_order`.
-- **F0.8b — `visualizations`:** `LOG-V08` (valores padrão do `spectrogram_plot`;
-  tirar o `pylint: disable=possibly-used-before-assignment` posto na `F0.1`,
-  modo `amplitude`, `fig_size` do usuário), `LOG-V12` (`groupby()[col].agg`,
-  `stddev` → `std`), `LOG-V30` (ângulo = fração do ano), `LOG-V31` (sem
-  categoria "0"). Testes que verificam o conteúdo da figura (nomes dos traços,
-  `theta` máximo menor que 360, cada tique de mês sobre a barra do dia 1 do mês,
-  `z` agregado), não só o tipo.
+- **F0.8b — `visualizations`:** `LOG-V08` (valores padrão do `spectrogram_plot`,
+  modo `amplitude`, `fig_size` do usuário, e o modo `mean`, que hoje passa na
+  checagem mas não define `sxx_disp`; com os três modos tratados, tirar o
+  `pylint: disable=possibly-used-before-assignment` posto na `F0.1`, e um teste
+  por modo), `LOG-V12` (`groupby()[col].agg`, `stddev` → `std`), `LOG-V30`
+  (ângulo = fração do ano), `LOG-V31` (sem categoria "0"). Testes que verificam
+  o conteúdo da figura (nomes dos traços, `theta` máximo menor que 360, cada
+  tique de mês sobre a barra do dia 1 do mês, `z` agregado), não só o tipo.
 - **Depende de:** `F0.1`.
 
 ### F0.10 · Dependências da 0.2.8 sem versão vulnerável travada (P)
@@ -556,7 +557,7 @@ nada se perde.
 - **F1.9a — radar, histograma e violino (P):** `LOG-V01` a `LOG-V05`,
   `PERF-V01`, `UX-01`.
 - **F1.9b — `spectrogram_plot` (P):** `LOG-V08` (o que sobrar de `F0.8b`:
-  `mean`, `complex` com `abs()`, `hoverinfo`).
+  `complex` com `abs()`, `hoverinfo`).
 - **F1.9c — `diel_plot` (M):** `LOG-V10`, `LOG-V11` (`dt.floor`), `LOG-V12` (se
   não entrou na 0.2.8), `LOG-V13` (matriz completa via pivot), `LOG-V14`,
   `PERF-V05`, `UX-01`.
