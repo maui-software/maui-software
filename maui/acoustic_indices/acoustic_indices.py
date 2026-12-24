@@ -29,12 +29,13 @@ Dependencies
 import gc
 import os
 import multiprocessing as mp
+import warnings
 from functools import partial
 
-import numpy as np
 import pandas as pd
 
 from maad import sound
+
 
 def _convert_if_list_string(value):
     """
@@ -129,43 +130,53 @@ def _extract_indices_worker(
     original_dtypes : dict
         A dictionary mapping column names to their original data types in the DataFrame.
 
+    failures : list of tuple of (int, str, str)
+        The files that could not be processed: the row position in the chunk, the
+        file path and the error. Their indices are left as NaN.
+
+    index_names : list of str
+        The names of the indices calculated in this chunk. Empty when every file
+        in the chunk failed.
+
     Notes
     -----
     - This function assumes that the DataFrame `df_chunk` contains a column with file paths
       to the audio files. It processes each file, calculating the required indices and storing
       them in a temporary file.
-    - If the audio file cannot be loaded, the function will print a message and skip the
-      calculation for that file.
+    - If a file cannot be loaded or an index method fails on it, the row keeps NaN
+      indices and the file is reported in `failures`.
     - The `gc.collect()` calls are used to free memory after processing each row and after
       creating the temporary file.
     """
 
-    indices_temp = {}
-
     df, fidx = df_chunk
     df = df.copy()
 
-    for chunk_index, (_, row) in enumerate(df.iterrows()):
-        s, fs = sound.load(row[file_path_col])
+    # One dict of index values per row; a failed file gets an empty dict, so its
+    # indices end up NaN. Building the columns with pandas at the end lets it infer
+    # each column's dtype from all values (LOG-A02, LOG-A03).
+    rows = []
+    failures = []
 
-        if len(s) == 0:
-            print(
-                f"Sound loading failed or the file {row['file_path']} "\
-                "is corrupted. Acoustic indices not calculated."
-            )
-        else:
+    for position, (_, row) in enumerate(df.iterrows()):
+        file_path = row[file_path_col]
+        row_indices = {}
+        try:
+            s, fs = sound.load(file_path)
+            if len(s) == 0:
+                raise ValueError("the file has no audio samples")
             pre_calc_vars = pre_calculation_method(s, fs)
             for method in acoustic_indices_methods:
-                indices_dict = method(pre_calc_vars)
-                for key, value in indices_dict.items():
-                    if key not in indices_temp:
-                        indices_temp[key] = np.empty(len(df), dtype=type(value))
-                        indices_temp[key][:] = np.nan  # Initialize with NaNs
-                    indices_temp[key][
-                        chunk_index
-                    ] = value  # Use chunk_index instead of index
-            del indices_dict
-            gc.collect()
+                row_indices.update(method(pre_calc_vars))
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            # One bad file (truncated, missing, unreadable) must not abort the
+            # whole run (LOG-A01). Its row keeps NaN and the caller warns once.
+            failures.append(
+                (position, str(file_path), f"{type(error).__name__}: {error}")
+            )
+            row_indices = {}
+        rows.append(row_indices)
+        gc.collect()
 
     if not kwargs["parallel"]:
         file_id = kwargs["fid"]
@@ -174,15 +185,17 @@ def _extract_indices_worker(
 
     temp_file_path = os.path.join(temp_dir, f"temp_{file_id}.csv")
 
-    for key, value in indices_temp.items():
-        df[key] = value
+    indices_df = pd.DataFrame(rows, index=df.index)
+    for key in indices_df.columns:
+        df[key] = indices_df[key]
     df.to_csv(temp_file_path, index=False)
     original_dtypes = df.dtypes.to_dict()
+    index_names = list(indices_df.columns)
 
-    del indices_temp
+    del rows, indices_df
     gc.collect()
 
-    return temp_file_path, original_dtypes
+    return temp_file_path, original_dtypes, failures, index_names
 
 
 def calculate_acoustic_indices(
@@ -236,6 +249,20 @@ def calculate_acoustic_indices(
     -------
     pd.DataFrame
         A DataFrame containing the original data along with the calculated acoustic indices.
+        Files that could not be processed keep their row, with NaN indices. An
+        integer or bool index with a NaN becomes a float or object column, as usual
+        in pandas. If no file could be processed, no index is calculated: no index
+        column is added, and index columns already in `df_init` are returned
+        unchanged.
+
+    Warns
+    -----
+    UserWarning
+        When one or more files could not be processed: a missing or unreadable
+        file, a WAV cut inside its header or with no audio samples, or an index
+        method that raised. The message gives the count and the first files with
+        their errors. A WAV cut inside its audio data loads partially without an
+        error, so it is not reported.
 
     Notes
     -----
@@ -254,21 +281,21 @@ def calculate_acoustic_indices(
     >>> from maui import samples, utils, acoustic_indices
     >>> df = samples.get_audio_sample(dataset="leec")
     >>> df["dt"] = pd.to_datetime(df["timestamp_init"]).dt.date
-    >>> def pre_calculation_method(s, fs):   
-    >>>     Sxx_power, tn, fn, ext = maad.sound.spectrogram (s, fs) 
-    >>>     Sxx_noNoise= maad.sound.median_equalizer(Sxx_power, display=False, extent=ext) 
+    >>> def pre_calculation_method(s, fs):
+    >>>     Sxx_power, tn, fn, ext = maad.sound.spectrogram (s, fs)
+    >>>     Sxx_noNoise= maad.sound.median_equalizer(Sxx_power, display=False, extent=ext)
     >>>     Sxx_dB_noNoise = maad.util.power2dB(Sxx_noNoise)
-    >>> 
+    >>>
     >>>     Sxx, tn, fn, ext = maad.sound.spectrogram(s, fs, mode='amplitude')
-    >>>     
+    >>>
     >>>     pre_calc_vars = {'Sxx': Sxx, 'tn':tn , 'fn':fn , 'ext':ext, 'Sxx_dB_noNoise':Sxx_dB_noNoise }
     >>>     return pre_calc_vars
-    >>>         
+    >>>
     >>> def get_aci(pre_calc_vars):
     >>>     aci_xx, aci_per_bin, aci_sum  = maad.features.acoustic_complexity_index(pre_calc_vars['Sxx'])
     >>>     indices = {'aci_xx': aci_xx, 'aci_per_bin':aci_per_bin , 'aci_sum':aci_sum}
     >>>     return indices
-    >>> 
+    >>>
     >>> def get_spectral_events(pre_calc_vars):
     >>>     EVNspFract_per_bin, EVNspMean_per_bin, EVNspCount_per_bin, EVNsp = maad.features.spectral_events(
     >>>                 pre_calc_vars['Sxx_dB_noNoise'],
@@ -276,8 +303,8 @@ def calculate_acoustic_indices(
     >>>                 dB_threshold=6,
     >>>                 rejectDuration=0.1,
     >>>                 display=False,
-    >>>                 extent=pre_calc_vars['ext'])  
-    >>>     
+    >>>                 extent=pre_calc_vars['ext'])
+    >>>
     >>>     indices = {'EVNspFract_per_bin': EVNspFract_per_bin, 'EVNspMean_per_bin':EVNspMean_per_bin , 'EVNspCount_per_bin':EVNspCount_per_bin, 'EVNsp':EVNsp}
     >>>     return indices
     >>> def get_spectral_activity(pre_calc_vars):
@@ -340,16 +367,44 @@ def calculate_acoustic_indices(
 
     # Combine results from temp files
     combined_df = []
-    for file in temp_files:
-        file, dtypes = file
+    failures = []
+    failed_rows = []
+    index_names = {}
+    offset = 0
+    for file, dtypes, chunk_failures, chunk_index_names in temp_files:
+        failures.extend((path, error) for _, path, error in chunk_failures)
+        failed_rows.extend(offset + position for position, _, _ in chunk_failures)
+        index_names.update(dict.fromkeys(chunk_index_names))
         df_temp = pd.read_csv(file)
         df_temp = df_temp.astype(dtypes)
+        offset += len(df_temp)
         combined_df.append(df_temp)
         os.remove(file)
 
     combined_df = pd.concat(combined_df, ignore_index=True)
 
+    # A chunk where every file failed calculates no index columns, so an index
+    # column that df_init already had would keep its old values on those rows.
+    if failed_rows:
+        failed = combined_df.index.isin(failed_rows)
+        for name in index_names:
+            combined_df[name] = combined_df[name].mask(failed)
+
     print("Fixing data types...")
     combined_df = _convert_string_to_list(combined_df)
+
+    if failures:
+        shown = "; ".join(f"{path} ({error})" for path, error in failures[:5])
+        more = f"; and {len(failures) - 5} more" if len(failures) > 5 else ""
+        if index_names:
+            outcome = "have NaN acoustic indices"
+        else:
+            outcome = "no acoustic index was calculated"
+        warnings.warn(
+            f"{len(failures)} of {len(df_init)} files could not be processed and "
+            f"{outcome}: {shown}{more}",
+            UserWarning,
+            stacklevel=2,
+        )
 
     return combined_df

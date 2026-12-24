@@ -296,10 +296,10 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 - **Arquivos:** `maui/acoustic_indices/acoustic_indices.py`,
   `tests/test_acoustic_indices.py`, `tests/conftest.py` (fixture que gera WAVs
   de 1 a 2 s, um deles truncado).
-- **Testes:** `test_LOG_A01_*` (arquivo truncado e arquivo inexistente, nos
-  modos serial e paralelo), `test_LOG_A02_integer_index`,
-  `test_LOG_A03_bool_and_str_index` (strings não truncadas, bool sem `True`
-  falso).
+- **Testes:** `test_LOG_A01_*` (arquivo cortado no cabeçalho, arquivo só com
+  cabeçalho e arquivo inexistente, nos modos serial e paralelo),
+  `test_LOG_A02_integer_index`, `test_LOG_A03_bool_and_str_index` (strings não
+  truncadas, bool sem `True` falso).
 - **Depende de:** `P.1`.
 
 ### F0.4 · Execução paralela sem hang e sem processos órfãos (M)
@@ -633,9 +633,10 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
 
 - **Resolve:** `ARQ-02`, `PERF-A01` (memória O(janela)), `PERF-U01` (sem
   segmentos em disco), `LOG-A08` (canal configurável), `LOG-A09` (taxas
-  misturadas: erro ou `target_sr`), `LOG-U05` (WAV float e 24 bits), `LOG-U06`
-  (política da última janela), `LOG-U07` (`audio.export_segments` opcional, sem
-  colisão de nomes).
+  misturadas: erro ou `target_sr`), `LOG-A12` (WAV cortado no meio dos dados:
+  comparar os quadros do cabeçalho com os lidos), `LOG-U05` (WAV float e 24
+  bits), `LOG-U06` (política da última janela), `LOG-U07`
+  (`audio.export_segments` opcional, sem colisão de nomes).
 - **Arquivos:** `maui/audio/`, `tests/test_audio.py`.
 - **Testes:** PCM 16 e 24 bits, float32, estéreo, FLAC e MP3; `align="clock"`;
   `last="drop" | "pad" | "keep"`; pico de memória (`tracemalloc`) constante para
@@ -652,7 +653,10 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   serializável e o adaptador que embrulha `pre_calculation_method` + lista de
   métodos (para quem já tem código). Os presets completos e validados entram em
   `F3.1`, como o README pede.
-- **Resolve:** base de `ARQ-07`, `UX-07` parcial (funções de módulo).
+- **Resolve:** base de `ARQ-07`, `UX-07` parcial (funções de módulo). Com os
+  nomes dos índices conhecidos antes do cálculo, uma execução em que todos os
+  arquivos falham pode limpar as colunas de índice que já existiam na entrada
+  (hoje elas voltam inalteradas; ver a revisão do CodeRabbit em #94).
 - **Depende de:** `F1.5`.
 
 ### F2.4 · Store de features: Parquet + Zarr + manifest (G, em duas PRs)
@@ -1031,6 +1035,7 @@ correções de visualização (`F1.7` a `F1.10`), o store (`F2.4`) e a pirâmide
 | LOG-A08, A09                                  | F2.2 (A09 também em F2.4)                                           |
 | LOG-A10                                       | F0.4, F2.5b                                                         |
 | LOG-A11                                       | F2.5a, F4.6                                                         |
+| LOG-A12                                       | F2.2                                                                |
 | LOG-U01, U02, U08                             | F4.6 (o código sai; substitutos em F2.1, F2.2, F2.5)                |
 | LOG-U03, U09, PERF-U03                        | F2.1                                                                |
 | LOG-U04                                       | F2.1, F4.2                                                          |

@@ -167,6 +167,21 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
 - **Correção:** isolar a falha por arquivo (try/except), registrar `error` e
   `error_msg` por linha e gravar os resultados de forma incremental (ver
   `ARQ-03`).
+- **Correção da evidência (2026-12-23, F0.3):** medido com scikit-maad e scipy
+  1.15.2 sobre WAVs sintéticos, o comportamento depende de onde o arquivo foi
+  cortado, e a mensagem `Unexpected end of file` não apareceu:
+  - arquivo inexistente: `FileNotFoundError`;
+  - arquivo vazio ou que não é WAV:
+    `ValueError: File format ... not understood`;
+  - cortado dentro do cabeçalho: `struct.error: unpack requires a buffer ...`;
+  - cortado logo depois do cabeçalho: **carrega 0 amostras sem exceção** (só um
+    `RuntimeWarning` do detrend). O teste `len(s) == 0` **não é código morto**:
+    é o que pega esse caso;
+  - cortado no meio dos dados: **carrega o áudio parcial em silêncio**. Ver
+    `LOG-A12`.
+
+  A conclusão do achado continua válida: os três primeiros casos abortavam o
+  cálculo inteiro. A F0.3 trata todos eles (NaN na linha e um aviso no fim).
 
 ### LOG-A02 · P0 · ✅ Índice com valor inteiro quebra o worker
 
@@ -264,6 +279,22 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
   CSVs temporários e chama `_convert_string_to_list`, que devolve os índices por
   bin como listas; tirar essas funções sem trocar o CSV por Parquet deixaria os
   arrays como strings. Os restos de debug também são só do WIP.
+
+### LOG-A12 · P1 · ✅ WAV cortado no meio dos dados gera índices sobre áudio parcial, em silêncio
+
+- **Achado em 2026-12-23**, ao implementar a F0.3 (não estava no relatório
+  original).
+- **Onde:** `maad.sound.load`, chamado no worker de
+  [acoustic_indices.py](../maui/acoustic_indices/acoustic_indices.py).
+- **Evidência:** um WAV de 8000 amostras truncado em 1001 bytes carrega 478
+  amostras, sem exceção e sem aviso. O cabeçalho ainda declara 8000.
+- **Impacto:** a gravação interrompida (bateria, cartão cheio) entra na análise
+  com índices calculados sobre um trecho menor que o declarado, e nada distingue
+  essa linha das outras. Índices que dependem da duração (contagens, ACI
+  acumulado) ficam enviesados.
+- **Correção:** na leitura (`F2.2`), comparar o número de quadros do cabeçalho
+  com o número lido. Por padrão, avisar e marcar a linha (`error`/`error_msg`,
+  como em `LOG-A01`), com uma opção para descartar ou aceitar o trecho.
 
 ---
 
