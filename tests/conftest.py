@@ -24,15 +24,11 @@ def write_wav(path, seconds, freq=440.0, sample_rate=SAMPLE_RATE):
 
 @pytest.fixture(name="synthetic_wavs")
 def synthetic_wavs_fixture(tmp_path):
-    """
-    Synthetic recordings, two valid and three that cannot be processed.
+    """Return synthetic recordings by name: two valid, three that cannot be processed.
 
-    Returns
-    -------
-    dict of str to pathlib.Path
-        ``good_1s`` and ``good_2s`` are valid. ``cut_in_header`` is cut inside
-        the RIFF header (loading raises), ``header_only`` keeps only the 44-byte
-        header (loads with zero samples) and ``missing`` does not exist.
+    ``good_1s`` and ``good_2s`` are valid. ``cut_in_header`` is cut inside the
+    RIFF header (loading raises), ``header_only`` keeps only the 44-byte header
+    (loads with zero samples) and ``missing`` does not exist.
     """
     files = {
         "good_1s": write_wav(tmp_path / "good_1s.wav", 1.0),
