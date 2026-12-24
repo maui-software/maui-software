@@ -58,6 +58,26 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-23 · Isolate per-file failures and keep index dtypes in acoustic indices (F0.3)
+
+- **Pull request / branch:** #94, `fix/acoustic-indices-per-file-errors`.
+- **Files:** `maui/acoustic_indices/acoustic_indices.py`,
+  `tests/test_acoustic_indices.py`, `tests/conftest.py` (new),
+  `review/01-logica.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** bug fixing (per-file error handling, index dtypes),
+  docstrings, test writing (a synthetic WAV fixture and tests on the real code),
+  and analysis: probing how `maad.sound.load` fails on damaged WAVs, which
+  corrected the evidence of audit finding `LOG-A01` and added `LOG-A12`.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.3) and reviews the PR before merging.
+- **Verification:** locally on Python 3.12, 89 tests pass with the network test
+  deselected and the working tree stays clean; the new tests run in serial and
+  parallel mode on real synthetic WAV files; `pylint` reports no errors or
+  warnings in the changed module. CI results: to be confirmed.
+
 ### 2026-12-23 · CI: test Python 3.9-3.12, gate on pylint errors, keep tests out of the repo (F0.1)
 
 - **Pull request / branch:** #93, `ci/fix-ci-matrix-and-gates`.
