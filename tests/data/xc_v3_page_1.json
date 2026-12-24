@@ -1,0 +1,46 @@
+{
+  "numRecordings": "3",
+  "numSpecies": "1",
+  "page": 1,
+  "numPages": 2,
+  "recordings": [
+    {
+      "id": "100001",
+      "gen": "Pitangus",
+      "sp": "sulphuratus",
+      "ssp": "",
+      "grp": "birds",
+      "en": "Great Kiskadee",
+      "cnt": "Brazil",
+      "loc": "Test location",
+      "lat": "-22.9",
+      "lon": "-47.0",
+      "type": "song",
+      "file": "https://xeno-canto.org/100001/download",
+      "file-name": "XC100001-test.mp3",
+      "q": "A",
+      "length": "0:42",
+      "date": "2020-01-01",
+      "time": "06:00"
+    },
+    {
+      "id": "100002",
+      "gen": "Pitangus",
+      "sp": "sulphuratus",
+      "ssp": "",
+      "grp": "birds",
+      "en": "Great Kiskadee",
+      "cnt": "Brazil",
+      "loc": "Test location",
+      "lat": "-22.9",
+      "lon": "-47.0",
+      "type": "song",
+      "file": "https://xeno-canto.org/100002/download",
+      "file-name": "XC100002-test.mp3",
+      "q": "A",
+      "length": "0:42",
+      "date": "2020-01-01",
+      "time": "06:00"
+    }
+  ]
+}

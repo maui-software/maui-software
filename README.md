@@ -57,6 +57,27 @@ df = io.get_audio_info(audio_dir, store_duration=1, perc_sample=0.01)
 df
 ```
 
+# Sample data
+
+`samples.get_audio_sample("leec")` downloads 120 one-minute recordings from
+LEEC (375 MB) the first time and keeps them in a cache: the `MAUI_CACHE_DIR`
+environment variable, or the user cache directory (`~/.cache/maui` on Linux).
+If you use them, cite the LEEC dataset: see the
+[samples-v1 release](https://github.com/maui-software/maui-software/releases/tag/samples-v1).
+
+`samples.get_xc_data(query, extract_path, key=...)` downloads recordings from
+[Xeno-canto](https://xeno-canto.org). Its API (version 3) needs a **personal
+API key**, which registered xeno-canto.org users find on their account page.
+Pass it as `key=` or set the `XENO_CANTO_API_KEY` environment variable:
+
+```python
+from maui import samples
+df = samples.get_xc_data({"gen": "Pitangus", "cnt": "brazil"}, "./xc_data")
+```
+
+The key is personal: do not share it or commit it. maui does not write it to
+logs, warnings, error messages or files.
+
 # Acknowledgements
 
 Special thanks to the spatial ecology and conservation laboratory
