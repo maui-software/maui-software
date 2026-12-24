@@ -225,3 +225,136 @@ def test_calculate_acoustic_indices_parallel(
 
     # Ensure the result contains valid calculated indices
     assert result_df["index1"].iloc[0] == np.mean([1, 2, 3])
+
+
+# --- Per-file failures and index dtypes (F0.3), on real synthetic WAVs --------
+
+
+def mean_and_peak(s, fs):
+    """Pre-calculation for the tests below: the signal and its sampling rate."""
+    return {"s": s, "fs": fs}
+
+
+def float_index(pre_calc):
+    """A float index: the RMS of the signal."""
+    return {"rms": float(np.sqrt(np.mean(pre_calc["s"] ** 2)))}
+
+
+def typed_indices(pre_calc):
+    """An integer, a bool and a string index (LOG-A02, LOG-A03)."""
+    return {
+        "n_samples": int(len(pre_calc["s"])),
+        "is_loud": bool(np.max(np.abs(pre_calc["s"])) > 0.9),
+        "label": "sine wave",
+    }
+
+
+def _df(files, *names, column="file_path"):
+    return pd.DataFrame({column: [str(files[name]) for name in names]})
+
+
+@pytest.mark.parametrize("parallel", [False, True], ids=["serial", "parallel"])
+def test_LOG_A01_bad_files_do_not_abort(synthetic_wavs, tmp_path, parallel):
+    """A broken, empty or missing file gets NaN indices; the rest is computed."""
+    df = _df(
+        synthetic_wavs, "good_1s", "cut_in_header", "header_only", "missing", "good_2s"
+    )
+
+    with pytest.warns(UserWarning, match="3 of 5 files could not be processed"):
+        result = acoustic_indices.calculate_acoustic_indices(
+            df,
+            "file_path",
+            [float_index],
+            mean_and_peak,
+            parallel=parallel,
+            chunk_size=2,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert len(result) == 5
+    assert list(result["file_path"]) == list(df["file_path"])
+    assert result["rms"].notna().tolist() == [True, False, False, False, True]
+    assert result["rms"].iloc[0] == pytest.approx(0.3 / np.sqrt(2), rel=1e-2)
+
+
+def test_LOG_A01_warning_names_files_and_errors(synthetic_wavs, tmp_path):
+    """The warning lists the failed files with their errors."""
+    df = _df(synthetic_wavs, "good_1s", "missing", "header_only")
+
+    with pytest.warns(UserWarning) as record:
+        acoustic_indices.calculate_acoustic_indices(
+            df,
+            "file_path",
+            [float_index],
+            mean_and_peak,
+            parallel=False,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    messages = [str(w.message) for w in record if w.category is UserWarning]
+    assert len(messages) == 1
+    message = messages[0]
+    assert "missing.wav (FileNotFoundError" in message
+    assert "header_only.wav (ValueError: the file has no audio samples)" in message
+
+
+def test_LOG_A04_custom_file_path_column(synthetic_wavs, tmp_path):
+    """A file path column with another name works, also when a file fails."""
+    df = _df(synthetic_wavs, "good_1s", "missing", column="segment_file_path")
+
+    with pytest.warns(UserWarning, match="missing.wav"):
+        result = acoustic_indices.calculate_acoustic_indices(
+            df,
+            "segment_file_path",
+            [float_index],
+            mean_and_peak,
+            parallel=False,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert result["rms"].notna().tolist() == [True, False]
+
+
+def test_LOG_A02_integer_index(synthetic_wavs, tmp_path):
+    """Integer indices work, with and without a failed file in the chunk."""
+    all_good = acoustic_indices.calculate_acoustic_indices(
+        _df(synthetic_wavs, "good_1s", "good_2s"),
+        "file_path",
+        [typed_indices],
+        mean_and_peak,
+        parallel=False,
+        temp_dir=str(tmp_path / "tmp"),
+    )
+    assert pd.api.types.is_integer_dtype(all_good["n_samples"])
+    assert all_good["n_samples"].tolist() == [8000, 16000]
+
+    with pytest.warns(UserWarning):
+        with_failure = acoustic_indices.calculate_acoustic_indices(
+            _df(synthetic_wavs, "good_1s", "missing"),
+            "file_path",
+            [typed_indices],
+            mean_and_peak,
+            parallel=False,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+    assert with_failure["n_samples"].iloc[0] == 8000
+    assert pd.isna(with_failure["n_samples"].iloc[1])
+
+
+def test_LOG_A03_bool_and_str_index(synthetic_wavs, tmp_path):
+    """Strings are not truncated and a missing bool is NaN, not True."""
+    with pytest.warns(UserWarning):
+        result = acoustic_indices.calculate_acoustic_indices(
+            _df(synthetic_wavs, "good_1s", "missing"),
+            "file_path",
+            [typed_indices],
+            mean_and_peak,
+            parallel=False,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert result["label"].iloc[0] == "sine wave"
+    assert not isinstance(result["is_loud"].iloc[0], str)
+    assert not result["is_loud"].iloc[0]
+    assert pd.isna(result["is_loud"].iloc[1])
+    assert pd.isna(result["label"].iloc[1])
