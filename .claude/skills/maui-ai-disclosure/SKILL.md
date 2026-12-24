@@ -14,7 +14,9 @@ are built from. It is only useful if it is complete, so:
 > in the same PR.** A PR with no AI involvement still gets an entry that says
 > "No generative AI was used". The CI check `.github/workflows/ai_usage.yml`
 > (script `.github/scripts/check_ai_usage.sh`) fails the PR when the file is
-> unchanged, or when no added line mentions the PR as `#<number>`.
+> unchanged, or when no new entry under **Log** starts with
+> `- **Pull request / branch:** #<number>` right after its new `###` heading (a
+> development → main PR can add the release line instead).
 
 There are two tasks:
 
