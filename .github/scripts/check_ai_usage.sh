@@ -40,11 +40,17 @@ added=$(git diff -U0 "$range" -- "$file" | awk -v s="$log_start" -v e="$log_end"
   !hunk { next }
   /^\+/ { if (n >= s && n <= e) print substr($0, 2); n++ }')
 # The number must sit where the Log format puts it: the first line of a new
-# entry ("- **Pull request / branch:** #N, ...") or the release line
-# ("Release X.Y.Z (PR #N development → main): ...").
-entry="^- \\*\\*Pull request / branch:\\*\\* #${pr}([^0-9]|$)"
-release="^Release [^ ]+ \\(PR #${pr}([^0-9]|$)"
-if ! grep -Eq "${entry}|${release}" <<<"$added"; then
+# entry, right after its new "### " heading (blank lines in between are fine),
+# or the release line ("Release X.Y.Z (PR #N development → main): ...").
+entry="^- [*][*]Pull request / branch:[*][*] #${pr}([^0-9]|$)"
+release="^Release [^ ]+ [(]PR #${pr}([^0-9]|$)"
+found=$(awk -v entry="$entry" -v release="$release" '
+  $0 ~ release { ok = 1 }
+  /^### / { heading = 1; next }
+  /^[[:space:]]*$/ { next }
+  { if (heading && $0 ~ entry) ok = 1; heading = 0 }
+  END { print ok + 0 }' <<<"$added")
+if [[ "$found" != 1 ]]; then
   echo "::error file=${file}::${file} changed, but no new entry under '## Log' names this pull request. Start the entry with '- **Pull request / branch:** #${pr}, <branch>' (or, for a development -> main PR, add the line 'Release X.Y.Z (PR #${pr} development → main): ...' at the top of the Log). A mention of #${pr} elsewhere does not count."
   exit 1
 fi

@@ -17,9 +17,14 @@ if p.endswith(".py") and os.path.isfile(p) and p.startswith(root + os.sep):
 ' "$root" <<<"$payload")
   [[ -n "$f" ]] || exit 0
 else
-  # Without python3, find the path with a regex, only to decide whether to report the missing tool.
-  [[ $payload =~ \"file_path\"[[:space:]]*:[[:space:]]*\"([^\"]+\.py)\" && ${BASH_REMATCH[1]} == "$root"/* ]] || exit 0
-  echo "python-lint hook: python3 is required; ${BASH_REMATCH[1]} was not linted." >&2
+  # Without python3, find the path with a regex (tool_input.file_path or tool_response.filePath)
+  # and resolve it with cd/pwd -P, only to decide whether to report the missing tool.
+  [[ $payload =~ \"(file_path|filePath)\"[[:space:]]*:[[:space:]]*\"([^\"]+\.py)\" ]] || exit 0
+  p=${BASH_REMATCH[2]}
+  dir=$(cd "$(dirname "$p")" 2>/dev/null && pwd -P) || exit 0
+  rroot=$(cd "$root" 2>/dev/null && pwd -P) || exit 0
+  [[ -f "$p" && "$dir/" == "$rroot"/* ]] || exit 0
+  echo "python-lint hook: python3 is required; $dir/$(basename "$p") was not linted." >&2
   exit 2
 fi
 if ! command -v poetry >/dev/null; then
