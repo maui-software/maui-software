@@ -58,6 +58,22 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-23 · Review notes: P.2/P.3 done, docs/build tracked, CRLF line endings
+
+- **Pull request / branch:** #92, `docs/review-repo-hygiene-notes`.
+- **Files:** `review/05-dependencias-build-ci.md`, `review/12-plano.md`,
+  `AGENTS.md`, `AI_USAGE.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** status notes in the plan, a new audit finding
+  (`REPO-05`, line endings) and an addition to `REPO-01`, and agent guidance in
+  `AGENTS.md`. Documentation only.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer reviews the PR before merging.
+- **Verification:** the file counts come from `git ls-files --eol` and
+  `git ls-files docs/build`; the whole-file diff was observed while implementing
+  #91.
+
 ### 2026-12-23 · Make maui.eda importable and fix the PDF report (F0.2)
 
 - **Pull request / branch:** #91, `fix/eda-import-and-pdf-report`.
