@@ -28,12 +28,14 @@ Note:
 - This module is designed to work with pandas DataFrames and expects a specific
   structure/format for input data.
 """
+import contextlib
 import warnings
 import tempfile
 import time
+from importlib import resources
+
 import pandas as pd
 
-import pkg_resources
 from fpdf import FPDF
 import plotly.express as px
 import plotly.figure_factory as ff
@@ -360,6 +362,51 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
         fig.show()
 
     return fig
+
+
+def histogram_analysis(df, x_axis: str, category_column: str, show_plot: bool = True):
+    """
+    Deprecated alias of :func:`stacked_bar_analysis`.
+
+    .. deprecated:: 0.2.8
+        ``histogram_analysis`` was renamed to :func:`stacked_bar_analysis`.
+        It will be removed in 0.3.0.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        The DataFrame containing the data to plot. Must include the columns
+        specified by `x_axis` and `category_column`.
+    x_axis : str
+        The name of the column in `df` to be used for the x-axis.
+    category_column : str
+        The name of the column in `df` used to segment the bars by color.
+    show_plot : bool, optional
+        If True (default), the generated plot is displayed immediately.
+
+    Returns
+    -------
+    plotly.graph_objs._figure.Figure
+        The same figure that :func:`stacked_bar_analysis` returns.
+
+    Warns
+    -----
+    DeprecationWarning
+        Always, pointing to :func:`stacked_bar_analysis`.
+
+    Examples
+    --------
+    >>> from maui import samples, eda
+    >>> df = samples.get_audio_sample(dataset="leec")
+    >>> fig = eda.stacked_bar_analysis(df, "landscape", "environment")  # use this
+    """
+    warnings.warn(
+        "maui.eda.histogram_analysis is deprecated and will be removed in 0.3.0; "
+        "use maui.eda.stacked_bar_analysis instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return stacked_bar_analysis(df, x_axis, category_column, show_plot=show_plot)
 
 
 # ----------------------------------------------------------------------------
@@ -693,7 +740,7 @@ def export_file_names_summary_pdf_leec(
 
     categories = ['landscape', 'environment']
 
-    with tempfile.TemporaryDirectory() as temp_dir:
+    with tempfile.TemporaryDirectory() as temp_dir, contextlib.ExitStack() as stack:
 
         _, fig = card_summary(df, categories, show_plot=False)
         fig.write_image(f"""{temp_dir}/summary1.png""", height=300, width=1200)
@@ -706,14 +753,14 @@ def export_file_names_summary_pdf_leec(
         )
         fig.write_image(f"""{temp_dir}/summary2.png""")
 
-        fig = histogram_analysis(df, "landscape", "environment", show_plot=False)
+        fig = stacked_bar_analysis(df, "landscape", "environment", show_plot=False)
         fig.write_image(f"""{temp_dir}/landscape1.png""", height=400, width=1200)
         fig = duration_analysis(df, "landscape", "duration", show_plot=False)
         fig.write_image(f"""{temp_dir}/landscape2.png""", height=400, width=1200)
         fig = daily_distribution_analysis(df, "dt", "landscape", show_plot=False)
         fig.write_image(f"""{temp_dir}/landscape3.png""", height=400, width=1200)
 
-        fig = histogram_analysis(df, "environment", "landscape", show_plot=False)
+        fig = stacked_bar_analysis(df, "environment", "landscape", show_plot=False)
         fig.write_image(f"""{temp_dir}/environment1.png""", height=400, width=1200)
         fig = duration_analysis(df, "environment", "duration", show_plot=False)
         fig.write_image(f"""{temp_dir}/environment2.png""", height=400, width=1200)
@@ -735,10 +782,14 @@ def export_file_names_summary_pdf_leec(
         # Add Page
         pdf.add_page()
 
-        letterhead_cover = pkg_resources.resource_filename(
-            "maui", "data/letterhead_cover.png"
+        # fpdf 1.7 only accepts str paths; as_file keeps them valid until the end.
+        data_dir = resources.files("maui") / "data"
+        letterhead_cover = str(
+            stack.enter_context(resources.as_file(data_dir / "letterhead_cover.png"))
         )
-        letterhead = pkg_resources.resource_filename("maui", "data/letterhead.png")
+        letterhead = str(
+            stack.enter_context(resources.as_file(data_dir / "letterhead.png"))
+        )
 
         # Add lettterhead and title
         create_letterhead(pdf, width, letterhead_cover)
@@ -755,7 +806,7 @@ def export_file_names_summary_pdf_leec(
         "The objective is to present an overview of the acoustic """\
         "landscapes and environments of the recordings, as well as their duration. "\
         "Further analysis such as false color spectrograms and acoustic indices "\
-        "summarization can be performed with Maui Sotware analysis and "\
+        "summarization can be performed with Maui Software analysis and "\
         "visualization tools."
         write_to_pdf(pdf, intro_text)
 

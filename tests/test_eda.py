@@ -30,6 +30,10 @@ test_duration_distribution(sample_df)
     Test the `duration_distribution` function with the sample DataFrame.
 """
 
+import importlib
+import sys
+import warnings
+
 import pytest
 import pandas as pd
 import plotly.graph_objs as go
@@ -206,3 +210,57 @@ def test_duration_distribution(sample_df_fixt):
 
     assert isinstance(fig, go.Figure)
     assert fig.layout.title.text == "Duration distribution"
+
+
+def test_import_without_pkg_resources(monkeypatch):
+    """
+    `maui.eda` imports even when `pkg_resources` is unavailable (DEP-01).
+
+    setuptools 81+ no longer ships `pkg_resources`; a `None` entry in
+    `sys.modules` makes any `import pkg_resources` raise `ImportError`.
+    """
+    monkeypatch.setitem(sys.modules, "pkg_resources", None)
+    # Re-importing rebinds the `maui.eda` attribute; restore it afterwards too.
+    monkeypatch.setattr(sys.modules["maui"], "eda", sys.modules["maui"].eda)
+    monkeypatch.delitem(sys.modules, "maui.eda", raising=False)
+    monkeypatch.delitem(sys.modules, "maui.eda.eda", raising=False)
+
+    module = importlib.import_module("maui.eda")
+
+    assert callable(module.export_file_names_summary_pdf_leec)
+
+
+def test_histogram_analysis_alias(sample_df_fixt):
+    """
+    `histogram_analysis` is a deprecated alias of `stacked_bar_analysis` (UI-01).
+    """
+    with pytest.warns(DeprecationWarning, match="stacked_bar_analysis"):
+        fig = eda.histogram_analysis(
+            sample_df_fixt, "landscape", "environment", show_plot=False
+        )
+
+    expected = eda.stacked_bar_analysis(
+        sample_df_fixt, "landscape", "environment", show_plot=False
+    )
+    assert fig.to_json() == expected.to_json()
+
+
+def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
+    """
+    The LEEC PDF report is written without errors (LOG-E01, DEP-01).
+
+    Before 0.2.8 it raised `NameError` (call to the renamed
+    `histogram_analysis`) and needed `pkg_resources`.
+    """
+    out = tmp_path / "report.pdf"
+
+    with warnings.catch_warnings():
+        # The report must not go through the deprecated alias.
+        warnings.filterwarnings(
+            "error", message=".*histogram_analysis.*", category=DeprecationWarning
+        )
+        eda.export_file_names_summary_pdf_leec(
+            sample_df_fixt, str(out), analysis_title="Test"
+        )
+
+    assert out.read_bytes().startswith(b"%PDF")
