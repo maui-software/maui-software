@@ -8,3 +8,16 @@ docs/build
 
 # ignoring jupyter notebooks checkpoints
 .ipynb_checkpoints/
+
+# outputs of tests and of local runs (REPO-03)
+output/
+temp_dir/
+tmp_maui_ac_files/
+maui/samples/data/
+.coverage
+coverage.xml
+
+# build artifacts (dist/ and docs/source/generated/ are still tracked until F0.7 / F1.12)
+*.egg-info/
+dist/
+docs/source/generated/

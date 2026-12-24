@@ -1,46 +1,93 @@
-name: Unity Tests
+name: Tests
 
 on:
   push:
-    branches: [ "main", "development" ]
+    branches: [main, development]
   pull_request:
-    branches: [ "main", "development" ]
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+env:
+  POETRY_VERSION: "2.1.2"
 
 jobs:
-  build:
-    permissions:
-      contents: read
-      pull-requests: write
-
+  lint:
+    name: lint (pylint errors)
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v2
-
-      - name: Set up Python 3.9
-        uses: actions/setup-python@v2
-        with:
-           python-version: "3.9"
+      - uses: actions/checkout@v7
 
       - name: Install Poetry
-        run: |
-          curl -sSL https://install.python-poetry.org | python3 -
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      - name: Set up Python
+        id: setup-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: poetry
 
       - name: Install dependencies
         run: |
+          poetry env use "${{ steps.setup-python.outputs.python-path }}"
           poetry install --with dev
 
-      - name: Test with pytest and calculate coverage
-        run: |
-          poetry run pytest --cov-report "xml:coverage.xml" --cov=.
-          
-      - name: Upload coverage report to Codacy
-        run: |
+      # Errors only for now (pylint -E); the full style gate comes with ruff (F1.3).
+      - name: pylint -E
+        run: poetry run pylint -E maui
 
-          export CODACY_API_TOKEN=${{secrets.CODACY_API_TOKEN}}
-          export CODACY_ORGANIZATION_PROVIDER=gh
-          export CODACY_USERNAME=maui-software
-          export CODACY_PROJECT_NAME=maui-software
-          bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r coverage.xml
+  test:
+    name: test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
 
+      - name: Install Poetry
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      - name: Set up Python
+        id: setup-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: poetry
+
+      - name: Install dependencies
+        run: |
+          poetry env use "${{ steps.setup-python.outputs.python-path }}"
+          poetry install --with dev
+
+      # Network tests are deselected by default (pyproject: -m 'not network').
+      - name: pytest with coverage
+        run: poetry run pytest --cov=maui --cov-report=xml:coverage.xml
+
+      - name: Tests leave the working tree clean
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::The test run created or changed files in the repository:"
+            git status --porcelain
+            exit 1
+          fi
+
+      # Pull requests from forks get no secrets; skip the upload there.
+      - name: Check for the Codacy token
+        id: codacy
+        if: matrix.python-version == '3.12'
+        env:
+          TOKEN: ${{ secrets.CODACY_API_TOKEN }}
+        run: echo "present=$([ -n "$TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload coverage to Codacy
+        if: steps.codacy.outputs.present == 'true'
+        env:
+          CODACY_API_TOKEN: ${{ secrets.CODACY_API_TOKEN }}
+          CODACY_ORGANIZATION_PROVIDER: gh
+          CODACY_USERNAME: maui-software
+          CODACY_PROJECT_NAME: maui-software
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r coverage.xml

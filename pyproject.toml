@@ -41,6 +41,15 @@ ghp-import = "^2.1.0"
 pytest = "^8.2.1"
 pytest-cov = "^5.0.0"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Tests marked "network" download data; they are skipped unless asked for:
+#   poetry run pytest -m network
+addopts = "-m 'not network'"
+markers = [
+    "network: downloads data from the internet (deselected by default)",
+]
+
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"

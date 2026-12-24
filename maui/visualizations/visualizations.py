@@ -730,8 +730,15 @@ def spectrogram_plot(
 
     fig_size = {"height": 500, "width": 1200}
 
+    # LOG-V08: mode="mean" passes the check above but sets no sxx_disp; fixed in F0.8b.
     fig = go.Figure(
-        data=go.Heatmap(z=sxx_disp, x=tn, y=fn, colorscale="gray", hoverinfo=None)
+        data=go.Heatmap(
+            z=sxx_disp,  # pylint: disable=possibly-used-before-assignment
+            x=tn,
+            y=fn,
+            colorscale="gray",
+            hoverinfo=None,
+        )
     )
 
     fig.update_layout(

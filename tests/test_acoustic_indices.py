@@ -16,6 +16,7 @@ test_calculate_acoustic_indices_parallel(tmp_path)
     Test `calculate_acoustic_indices` with parallel execution.
 """
 
+import os
 from unittest import mock
 import pytest
 import pandas as pd
@@ -91,6 +92,7 @@ def test_calculate_acoustic_indices(
     mock_to_csv,
     mock_makedirs,
     sample_dataframe_fixt,
+    tmp_path,
 ):
     """
     Test the `calculate_acoustic_indices` function to ensure it correctly calculates
@@ -134,14 +136,14 @@ def test_calculate_acoustic_indices(
         pre_calculation_method=pre_calc_method,
         parallel=False,
         chunk_size=1,
-        temp_dir="./temp_dir",
+        temp_dir=str(tmp_path),
     )
 
     print("result_df: ", result_df)
     print("sample_dataframe: ", sample_dataframe_fixt)
 
     # Ensure the directory is created
-    mock_makedirs.assert_called_with("./temp_dir", exist_ok=True)
+    mock_makedirs.assert_called_with(str(tmp_path), exist_ok=True)
 
     # Verify if 'index1' is in the resulting DataFrame
     assert "index1" in result_df.columns
@@ -154,10 +156,7 @@ def test_calculate_acoustic_indices(
     assert all(result_df["file_path"] == sample_dataframe_fixt["file_path"])
 
     # Verify that os.remove was called with the correct paths
-    expected_temp_files = [
-        "./temp_dir/temp_0.csv"
-    ]  # Adjust this if your temp files have different names
-    mock_remove.assert_called_with(expected_temp_files[0])
+    mock_remove.assert_called_with(os.path.join(str(tmp_path), "temp_0.csv"))
 
 
 @mock.patch("os.makedirs")
@@ -172,6 +171,7 @@ def test_calculate_acoustic_indices_parallel(
     mock_to_csv,
     mock_makedirs,
     sample_dataframe_fixt,
+    tmp_path,
 ):
     """
     Test the `calculate_acoustic_indices` function in parallel mode to ensure that it
@@ -213,11 +213,11 @@ def test_calculate_acoustic_indices_parallel(
         pre_calculation_method=pre_calc_method,
         parallel=True,  # Test in parallel mode
         chunk_size=1,
-        temp_dir="./temp_dir",
+        temp_dir=str(tmp_path),
     )
 
     # Ensure the directory is created
-    mock_makedirs.assert_called_with("./temp_dir", exist_ok=True)
+    mock_makedirs.assert_called_with(str(tmp_path), exist_ok=True)
 
     # Verify if 'index1' is in the resulting DataFrame
     assert "index1" in result_df.columns
