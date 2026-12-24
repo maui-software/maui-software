@@ -16,7 +16,12 @@ test_calculate_acoustic_indices_parallel(tmp_path)
     Test `calculate_acoustic_indices` with parallel execution.
 """
 
+import multiprocessing as mp
 import os
+import signal
+import threading
+import time
+from concurrent.futures import as_completed
 from unittest import mock
 import pytest
 import pandas as pd
@@ -155,8 +160,10 @@ def test_calculate_acoustic_indices(
     # Verify that the 'file_path' column is preserved and has correct values
     assert all(result_df["file_path"] == sample_dataframe_fixt["file_path"])
 
-    # Verify that os.remove was called with the correct paths
-    mock_remove.assert_called_with(os.path.join(str(tmp_path), "temp_0.csv"))
+    # The temporary file is in this run's own directory inside temp_dir
+    removed = mock_remove.call_args[0][0]
+    assert os.path.basename(removed) == "temp_0.csv"
+    assert os.path.dirname(os.path.dirname(removed)) == str(tmp_path)
 
 
 @mock.patch("os.makedirs")
@@ -396,3 +403,116 @@ def test_LOG_A01_all_files_fail(synthetic_wavs, tmp_path):
 
     assert list(result.columns) == ["file_path"]
     assert len(result) == 2
+
+
+# --- Parallel execution without hangs or leftover processes (F0.4) ------------
+
+ONE_SECOND = 8000  # samples in the 1 s synthetic WAVs
+
+
+def killing_index(pre_calc):
+    """Kill the worker process on files longer than 1 s (a simulated OOM kill)."""
+    n_samples = len(pre_calc["s"])
+    if n_samples > ONE_SECOND:
+        if mp.current_process().name == "MainProcess":
+            raise RuntimeError("killing_index must only run in a worker process")
+        os.kill(os.getpid(), signal.SIGKILL)
+    return {"n_samples": n_samples}
+
+
+def slow_index(pre_calc):
+    """Take 60 s on files longer than 1 s."""
+    n_samples = len(pre_calc["s"])
+    if n_samples > ONE_SECOND:
+        time.sleep(60)
+    return {"n_samples": n_samples}
+
+
+BARRIER = threading.Barrier(2, timeout=30)
+
+
+def barrier_index(pre_calc):
+    """Wait until two runs are both inside their calculation."""
+    BARRIER.wait()
+    return {"n_samples": len(pre_calc["s"])}
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGKILL"), reason="needs POSIX signals")
+def test_PAR01_killed_worker_does_not_hang(synthetic_wavs, tmp_path):
+    """A worker killed by the OS loses only its own file, and the call returns."""
+    df = _df(synthetic_wavs, "good_1s", "good_2s", "good_1s", "good_1s")
+
+    start = time.monotonic()
+    with pytest.warns(UserWarning, match="1 of 4 .*worker process died"):
+        result = acoustic_indices.calculate_acoustic_indices(
+            df,
+            "file_path",
+            [killing_index],
+            mean_and_peak,
+            parallel=True,
+            chunk_size=2,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert time.monotonic() - start < 60
+    assert result["n_samples"].iloc[[0, 2, 3]].tolist() == [ONE_SECOND] * 3
+    assert pd.isna(result["n_samples"].iloc[1])
+    assert not mp.active_children()
+    assert not os.listdir(tmp_path / "tmp")
+
+
+@pytest.mark.parametrize("error", [RuntimeError, KeyboardInterrupt])
+def test_PAR02_no_leftover_children(synthetic_wavs, tmp_path, error):
+    """An error or Ctrl-C stops the running tasks at once and leaves no process."""
+
+    def interrupted(futures):
+        iterator = as_completed(futures)
+        yield next(iterator)  # the 1 s file; the 2 s file is still sleeping
+        raise error("simulated")
+
+    df = _df(synthetic_wavs, "good_1s", "good_2s")
+
+    start = time.monotonic()
+    with mock.patch(
+        "maui.acoustic_indices.acoustic_indices.as_completed", interrupted
+    ), pytest.raises(error):
+        acoustic_indices.calculate_acoustic_indices(
+            df,
+            "file_path",
+            [slow_index],
+            mean_and_peak,
+            parallel=True,
+            chunk_size=1,
+            temp_dir=str(tmp_path / "tmp"),
+        )
+
+    assert time.monotonic() - start < 5
+    assert not mp.active_children()
+    assert not os.listdir(tmp_path / "tmp")
+
+
+def test_LOG_A06_concurrent_runs_isolated(synthetic_wavs, tmp_path):
+    """Two runs at the same time in the same temp_dir keep their own results."""
+    temp_dir = str(tmp_path / "tmp")
+    results = {}
+
+    def run(name):
+        results[name] = acoustic_indices.calculate_acoustic_indices(
+            _df(synthetic_wavs, name),
+            "file_path",
+            [barrier_index],
+            mean_and_peak,
+            parallel=False,
+            temp_dir=temp_dir,
+        )
+
+    threads = [threading.Thread(target=run, args=(n,)) for n in ("good_1s", "good_2s")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+
+    assert results["good_1s"]["n_samples"].tolist() == [ONE_SECOND]
+    assert results["good_2s"]["n_samples"].tolist() == [2 * ONE_SECOND]
+    assert results["good_2s"]["file_path"].tolist() == [str(synthetic_wavs["good_2s"])]
+    assert not os.listdir(temp_dir)
