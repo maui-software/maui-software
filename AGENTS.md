@@ -1,0 +1,187 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents (Claude Code and others) when
+working with code in this repository.
+
+> **Required on every merge: update `AI_USAGE.md`.** This is research software,
+> and papers that use it must declare AI use. Every pull request into
+> `development` or `main` adds an entry to `AI_USAGE.md` in the same PR: which
+> AI tools and models were used, where, for what, to what extent, and how humans
+> reviewed the result. Write "No generative AI was used" when that is the case.
+> Do not open a PR for review, or merge one, without that entry. The procedure
+> is in `.claude/skills/maui-ai-disclosure/SKILL.md`, which is plain Markdown
+> that any agent can follow. See the "AI usage declaration" section below.
+
+## Project
+
+`maui-software` (imported as `maui`) is a Python library for eco-acoustics: it
+loads sets of field audio recordings, extracts metadata from their file names,
+computes acoustic indices (via `scikit-maad`), and produces
+exploratory/analytical visualizations (mostly Plotly). It is published to PyPI
+as `maui-software`.
+
+## Commands
+
+Dependencies are managed with Poetry (`pyproject.toml` / `poetry.lock`). Python
+`>=3.9,<3.13`.
+
+```bash
+poetry install --with dev                 # install package + dev tools
+poetry run pytest                         # full test suite (run from repo root)
+poetry run pytest tests/test_io.py        # one test file
+poetry run pytest tests/test_eda.py::test_card_summary   # one test
+poetry run pytest --cov=.                 # with coverage (what CI runs)
+poetry run pylint maui/io/io.py           # lint (PEP8; PRs are gated by Codacy/CodeRabbit)
+poetry run black maui/io/io.py            # format
+cd docs && make clean-generated-rst clean html   # build Sphinx docs into docs/build/html
+```
+
+Add dependencies with `poetry add <pkg>` (or `--group dev`), then `poetry lock`.
+
+Tests must be run from the repository root: they reference the bundled sample by
+relative path (`./maui/data/audio_samples/leec_data_test_sample.zip`, about 20
+MB, stored in plain git, not Git LFS).
+
+## Architecture
+
+The public API is organized as subpackages, each with a single implementation
+module and an `__init__.py` that re-exports the public functions:
+
+| Subpackage              | Implementation                             | Role                                                                                                        |
+| ----------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `maui.files_metadata`   | `files_metadata.py` + `files_formats.yaml` | Parse metadata out of audio file names                                                                      |
+| `maui.io`               | `io.py`                                    | Scan a file/dir of `.wav` → metadata DataFrame; `store_df` (csv/pickle)                                     |
+| `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC via Google Drive/`gdown`; Xeno-canto via API)                                |
+| `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |
+| `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
+| `maui.eda`              | `eda.py`                                   | Exploratory plots over file metadata and the LEEC PDF report                                                |
+| `maui.visualizations`   | `visualizations.py`                        | Plots over acoustic indices (radar, histogram, violin, diel, polar bar, parallel coordinates, spectrograms) |
+
+**Public API registration:** a function is public only if it is imported and
+listed in `__all__` in its subpackage `__init__.py`. The `__init__.py` docstring
+also contains the Sphinx `autosummary` list that generates the API docs, so
+new/renamed public functions must be added in both places. Private helpers are
+prefixed with `_`.
+
+**Data flow.** Everything passes around a pandas DataFrame with one row per
+audio file:
+
+1. `io.get_audio_info(path, format_name)` globs `*.wav` and, for each file,
+   calls `files_metadata.extract_metadata` to turn the file name into columns.
+   It adds `file_path` and optionally `duration`.
+2. `acoustic_indices.calculate_acoustic_indices(df, file_path_col, acoustic_indices_methods, pre_calculation_method, parallel)`
+   is user-pluggable. `pre_calculation_method(s, fs)` runs once per file
+   (typically computing spectrograms) and each method in
+   `acoustic_indices_methods` takes its output and returns a `dict` of index
+   name → value. Values may be arrays (per-frequency-bin indices). The DataFrame
+   is split into chunks, each chunk is written to a temporary CSV file in
+   `temp_dir`, and the results are read back into one pandas DataFrame.
+   `_convert_string_to_list` turns the per-bin arrays, stored as strings in the
+   CSV, back into lists. The uncommitted `use_dask` work (Parquet temporary
+   files, dask DataFrames) lives on branch `wip-dask`. It is not part of the API
+   and will not be published (`review/12-plano.md`).
+3. `visualizations` / `eda` functions take the DataFrame plus column names. Most
+   accept `show_plot`/`display` and return the Plotly figure, which lets tests
+   run headless.
+
+**File-name metadata formats** are declared in
+`maui/files_metadata/files_formats.yaml`:
+
+- `file_name_format` is a template whose tag names are replaced by each tag's
+  regex `format`.
+- Users can pass their own YAML via `format_file_path`. `verify_yaml_format`
+  validates its structure.
+- `LEEC_FILE_FORMAT` is special-cased in code to build `timestamp_init` from
+  `date` + `time`. Other formats need a `date_time_func` callback.
+
+**False-color spectrogram pipeline:**
+
+- `utils.false_color_spectrogram_prepare_dataset` checks that recordings are
+  contiguous (no overlaps, no gaps) and longer than the chosen `unit`. It then
+  segments them into fixed-length `.wav` pieces (`unit` = `scale_02` …
+  `scale_60`, the segment length in seconds) and calls
+  `calculate_acoustic_indices` on the segments.
+- `visualizations.false_color_spectrogram_plot` maps three per-bin indices to
+  the R/G/B channels.
+
+## Conventions
+
+- NumPy-style docstrings, which the docs build renders with `numpydoc`. Each
+  module starts with a long module docstring.
+- Tests live in `tests/test_<module>.py` and use pytest fixtures,
+  `tmpdir`/`tmp_path`, and `unittest.mock`. For example, they patch
+  `plotly.graph_objects.Figure.show` and mock network downloads.
+- `tests-local/`, `docs/build/` and `tmp_maui_ac_files/` are local/scratch
+  outputs, so don't treat them as source. `dist/` holds old built wheels.
+- Keep code minimal, but numpydoc docstrings and tests for public functions are
+  required. They are the user documentation and the CI gate, not
+  over-engineering.
+
+## AI usage declaration (`AI_USAGE.md`)
+
+maui-software is used in academic research. Journals (JOSS, Elsevier, Springer
+Nature, IEEE, ...) and funders (the CNPq Portaria nº 2.664/2026 requires
+declaring AI use at any stage of a research project) require authors to disclose
+AI use. That includes the AI used to build the software their results depend on.
+`AI_USAGE.md` is the record those statements are built from.
+
+- **Before opening or merging a PR into `development` or `main`:**
+  - add a Log entry for the PR to `AI_USAGE.md`, whose first line names the PR
+    as `#<number>`, and update the Current summary and the Tools inventory when
+    they change;
+  - the CI workflow `ai_usage.yml` fails the PR without that entry. Run it
+    locally with `bash .github/scripts/check_ai_usage.sh development <number>`;
+  - commit it in the same PR;
+  - include PRs with no AI use. Their entry says so explicitly;
+  - the only exception is Dependabot's version-bump PRs, which the check skips
+    (the bot cannot edit the file and uses no generative AI). If you add commits
+    to one, add an entry.
+- **Record the exact model name and ID** (for example
+  `Claude Opus 5.5 (claude-opus-5-5)`), the interface, the files or areas, the
+  nature of the help (code, tests, docs, review, analysis, text), the extent
+  (`none` / `minor` / `substantial` / `majority`) and how the output was
+  verified.
+- **Ask the human** about AI use you did not witness. Write `to be confirmed`
+  rather than guessing.
+- **Keep the `Co-Authored-By` trailer** on AI-assisted commits. It is the
+  evidence the record is checked against.
+- **Never put e-mails, keys or prompts containing private data** in the file.
+- **For a paper, thesis or grant report:** draft the statement from
+  `AI_USAGE.md` with the same skill (task B and `references/`). Always check the
+  venue's current policy first.
+- **Releases:** `maui-release` checks that every PR merged since the last tag
+  has an entry (Dependabot PRs excepted).
+
+## Claude Code setup (`.claude/`)
+
+- A `PostToolUse` hook (`.claude/hooks/python-lint.sh`) runs `black` on every
+  `.py` file Claude writes or edits, then feeds the full `pylint` output back
+  into context. Fix what it reports in the code you touched.
+- Project skills:
+  - `maui-public-api` is the checklist for adding, renaming or removing a public
+    function.
+  - `maui-release` covers the release steps.
+  - `maui-ai-disclosure` updates `AI_USAGE.md` for each merge and writes AI
+    statements for publications (required on every PR).
+- The ponytail plugin (`ponytail@ponytail`) is enabled in
+  `.claude/settings.json`.
+
+## Branches and releases
+
+- Work on feature branches that merge into `development`. Every PR updates
+  `AI_USAGE.md` (see above). CI (`.github/workflows/main_pr_from_dev.yml`)
+  rejects any PR into `main` whose head isn't `development`.
+- `tests.yml` runs pytest and uploads coverage to Codacy on pushes and PRs to
+  `main`/`development`.
+- To release, bump the version in both `pyproject.toml` and
+  `docs/source/conf.py` (`release` and `version`), then merge `development` into
+  `main` and create a GitHub tag and release. Publishing the release triggers
+  the PyPI publish (`publish_pypi.yml`). The docs build and deploy to GitHub
+  Pages (`documentation.yml`) runs on pushes and pull requests to `main`, so the
+  merge into `main` deploys them, not the release.
+- The docs CI installs dependencies from `docs/requirements.txt`, not Poetry.
+  Any new runtime dependency imported at module level must be added there too,
+  or the docs build will fail to import `maui`.
+- The workflows pin Python 3.9 with `actions/setup-python@v2`, which no longer
+  finds that version on the runners, so the test job fails before any test runs.
+  Task F0.1 in `review/12-plano.md` fixes this.
