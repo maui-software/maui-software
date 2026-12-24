@@ -4,6 +4,9 @@ on:
     types: [published]
 jobs:
   pypi:
+    # Only version releases (v0.2.8, ...) publish the package. Other releases,
+    # such as samples-v1 that hosts the LEEC sample data, must not.
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

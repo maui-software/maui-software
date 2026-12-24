@@ -336,7 +336,12 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 
 - **Pré-requisito externo (com confirmação):** baixar o zip do Drive para uma
   pasta temporária (375 MB, no disco de sistema), calcular o SHA-256 e criar o
-  release `samples-v1` com o zip.
+  release `samples-v1` com o zip, sem marcá-lo como _Latest_
+  (`gh release create --latest=false`).
+- **Correção (2026-12-24):** o `publish_pypi.yml` disparava em qualquer release
+  publicado, então criar o `samples-v1` rodaria a publicação no PyPI. Antes do
+  release, o job passa a rodar só para tags `v*` (PR #96), e a tag `samples-v1`
+  aponta para um commit que já tem essa condição.
 - **Texto do release (pergunta 6; não há licença formal):** "Recordings provided
   by the Spatial Ecology and Conservation Laboratory (LEEC) at São Paulo State
   University (UNESP), redistributed with their permission for use with
