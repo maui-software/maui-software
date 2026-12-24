@@ -306,18 +306,21 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 
 - **Resolve:** `PAR-01` (um worker morto não trava mais: `ProcessPoolExecutor`
   detecta o `BrokenProcessPool`, o pool é recriado uma vez para os chunks
-  pendentes, e o chunk que mata o worker duas vezes vira NaN com aviso),
-  `PAR-02` (em exceção e em `KeyboardInterrupt`: primeiro guardar a lista
-  `list(executor._processes.values())`, porque o `shutdown` zera `_processes`;
-  depois `shutdown(wait=False, cancel_futures=True)`; por fim `terminate()` e
-  `join(timeout)` em cada processo guardado. O `cancel_futures` só cancela o que
-  ainda não começou, e o `with` espera as tasks em execução, então sozinhos eles
-  travam com uma task pendurada. `_processes` é privado, mas estável do 3.9 ao
-  3.13; no 3.14 usar `terminate_workers()` quando existir. ✅ medido no 3.12:
-  volta em menos de 0,1 s com duas tasks de 30 s rodando e sem processos filhos;
-  o teste roda em toda a matriz da `F0.1`, do 3.9 ao 3.12), `PAR-07` e `LOG-A06`
-  parciais (um subdiretório por execução com `tempfile.mkdtemp(dir=temp_dir)`,
-  apagado no fim), `LOG-A10` (`n_workers = min(cpu_count, n_chunks)`).
+  pendentes, e o chunk que mata o worker duas vezes vira NaN com aviso;
+  **implementado (2026-12-24):** depois da segunda quebra, cada arquivo restante
+  roda sozinho, e só o arquivo que mata o processo fica com NaN, em vez do chunk
+  inteiro), `PAR-02` (em exceção e em `KeyboardInterrupt`: primeiro guardar a
+  lista `list(executor._processes.values())`, porque o `shutdown` zera
+  `_processes`; depois `shutdown(wait=False, cancel_futures=True)`; por fim
+  `terminate()` e `join(timeout)` em cada processo guardado. O `cancel_futures`
+  só cancela o que ainda não começou, e o `with` espera as tasks em execução,
+  então sozinhos eles travam com uma task pendurada. `_processes` é privado, mas
+  estável do 3.9 ao 3.13; no 3.14 usar `terminate_workers()` quando existir. ✅
+  medido no 3.12: volta em menos de 0,1 s com duas tasks de 30 s rodando e sem
+  processos filhos; o teste roda em toda a matriz da `F0.1`, do 3.9 ao 3.12),
+  `PAR-07` e `LOG-A06` parciais (um subdiretório por execução com
+  `tempfile.mkdtemp(dir=temp_dir)`, apagado no fim), `LOG-A10`
+  (`n_workers = min(cpu_count, n_chunks)`).
 - **Arquivos:** `maui/acoustic_indices/acoustic_indices.py`,
   `tests/test_acoustic_indices.py`.
 - **Testes:** `test_PAR01_killed_worker_does_not_hang` (um índice que se mata
