@@ -384,7 +384,7 @@ def test_LOG_A01_all_files_fail(synthetic_wavs, tmp_path):
     """When every file fails, the rows are kept and no index column is added."""
     df = _df(synthetic_wavs, "missing", "cut_in_header")
 
-    with pytest.warns(UserWarning, match="2 of 2"):
+    with pytest.warns(UserWarning, match="2 of 2 .* no acoustic index was calculated"):
         result = acoustic_indices.calculate_acoustic_indices(
             df,
             "file_path",

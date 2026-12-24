@@ -251,7 +251,9 @@ def calculate_acoustic_indices(
         A DataFrame containing the original data along with the calculated acoustic indices.
         Files that could not be processed keep their row, with NaN indices. An
         integer or bool index with a NaN becomes a float or object column, as usual
-        in pandas. If no file could be processed, no index column is added.
+        in pandas. If no file could be processed, no index is calculated: no index
+        column is added, and index columns already in `df_init` are returned
+        unchanged.
 
     Warns
     -----
@@ -394,9 +396,13 @@ def calculate_acoustic_indices(
     if failures:
         shown = "; ".join(f"{path} ({error})" for path, error in failures[:5])
         more = f"; and {len(failures) - 5} more" if len(failures) > 5 else ""
+        if index_names:
+            outcome = "have NaN acoustic indices"
+        else:
+            outcome = "no acoustic index was calculated"
         warnings.warn(
             f"{len(failures)} of {len(df_init)} files could not be processed and "
-            f"have NaN acoustic indices: {shown}{more}",
+            f"{outcome}: {shown}{more}",
             UserWarning,
             stacklevel=2,
         )
