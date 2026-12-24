@@ -58,6 +58,25 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-24 · Parallel acoustic indices without hangs or leftover processes (F0.4)
+
+- **Pull request / branch:** #95, `fix/parallel-no-hang`.
+- **Files:** `maui/acoustic_indices/acoustic_indices.py`,
+  `tests/test_acoustic_indices.py`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** bug fixing (process pool that survives a killed
+  worker, shutdown that leaves no processes, one temporary directory per run),
+  docstrings and test writing (a worker killed with SIGKILL, an error and a
+  Ctrl-C during a long task, concurrent runs).
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.4) and reviews the PR before merging.
+- **Verification:** locally on Python 3.12, 95 tests pass with the network test
+  deselected and the working tree stays clean; a manual run on the 5 bundled
+  LEEC recordings with maad's ACI gives identical results in serial and parallel
+  mode, with no processes or temporary files left. CI results: to be confirmed.
+
 ### 2026-12-23 · Isolate per-file failures and keep index dtypes in acoustic indices (F0.3)
 
 - **Pull request / branch:** #94, `fix/acoustic-indices-per-file-errors`.
