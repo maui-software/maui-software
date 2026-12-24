@@ -61,12 +61,15 @@ names the PR as `#<number>`.
 ### 2026-12-23 · Make maui.eda importable and fix the PDF report (F0.2)
 
 - **Pull request / branch:** #91, `fix/eda-import-and-pdf-report`.
-- **Files:** `maui/eda/eda.py`, `maui/eda/__init__.py`, `tests/test_eda.py`.
+- **Files:** `maui/eda/eda.py`, `maui/eda/__init__.py`, `tests/test_eda.py`;
+  also `.github/scripts/check_ai_usage.sh` and the `maui-ai-disclosure` skill.
 - **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** bug fixing (`importlib.resources` in place of
   `pkg_resources`, the `NameError` in the PDF report), a deprecated alias with
-  its numpydoc docstring, and three new tests.
+  its numpydoc docstring, and three new tests. Also a fix to the AI usage check
+  merged in #90: awk compared the first line number of each diff hunk as text
+  (`"61" <= "226"` is false), so valid entries were rejected.
 - **Extent:** majority for the changed lines. This is the first AI-written
   change to the library code (`maui/`).
 - **Human oversight:** the maintainer approved the task in the development plan
@@ -77,7 +80,10 @@ names the PR as `#<number>`.
   - the full suite passes locally (83 tests, the network test deselected);
   - `fpdf.image` was probed with a `str` and a `Path` (fpdf 1.7.2) before
     choosing `str(path)`;
-  - the Sphinx build generates the `maui.eda.histogram_analysis` page.
+  - the Sphinx build generates the `maui.eda.histogram_analysis` page;
+  - the check fix was tested on this PR and on simulated PRs with a Log longer
+    than 300 lines (valid entries pass; a mention outside the Log, a PR line
+    without a new heading, a renumbered old entry and `#910` fail).
 
 ### 2026-12-23 · PyInstaller + dask.distributed spike report (R.1)
 

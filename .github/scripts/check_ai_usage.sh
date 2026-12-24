@@ -33,10 +33,11 @@ if [[ -z "${log_start:-}" ]]; then
 fi
 
 # Added lines that fall inside the Log section, as "<new line number>\t<text>".
-# New-file line numbers come from the -U0 hunk headers ("@@ -a,b +c,d @@").
+# New-file line numbers come from the -U0 hunk headers ("@@ -a,b +c,d @@");
+# "+ 0" makes them numbers, or awk would compare "61" <= "226" as strings.
 # Read into a variable so grep -q cannot cut a pipe short.
 added=$(git diff -U0 "$range" -- "$file" | awk -v s="$log_start" -v e="$log_end" '
-  /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); hunk = 1; next }
+  /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; hunk = 1; next }
   !hunk { next }
   /^\+/ { if (n >= s && n <= e) print n "\t" substr($0, 2); n++ }')
 # The number must sit where the Log format puts it: the first line of a new
