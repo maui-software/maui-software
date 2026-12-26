@@ -42,6 +42,29 @@ jobs:
       - name: pylint -E
         run: poetry run pylint -E maui
 
+  # The same build checks as publish_pypi.yml, on every PR, so a broken package
+  # shows up before a release (CI-07).
+  package:
+    name: package (build, twine check, clean install)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Poetry
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      # 3.12: its venv has no setuptools, so a pkg_resources import fails (DEP-01).
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: poetry build
+
+      - name: Check the wheel and install it in a clean venv
+        run: bash .github/scripts/smoke_test_wheel.sh dist
+
   test:
     name: test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-24.04

@@ -8,6 +8,13 @@ readme = "README.md"
 packages = [
     { include = "maui" }
 ]
+# Kept in git for the tests, the docs and the README, but not shipped (REPO-02):
+# the package only needs files_formats.yaml and the PDF report letterheads.
+exclude = [
+    "maui/data/audio_samples",
+    "maui/data/logo",
+    "**/.ipynb_checkpoints",
+]
 
 
 [tool.poetry.dependencies]

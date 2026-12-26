@@ -401,6 +401,11 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   dos artefatos.
 - **Testes:** um job de CI que roda o mesmo smoke test em todo PR (pegaria o
   `DEP-01`); conferir a listagem do wheel.
+- **Feito (2026-12-25, #99):** o wheel caiu de 20,3 MB para 0,05 MB. O smoke
+  test (`.github/scripts/smoke_test_wheel.sh`), rodado na 0.2.7 publicada, falha
+  com `No module named 'pkg_resources'`, como esperado. Fica para depois: o
+  Trusted Publishing (precisa de configuração na PyPI) e o
+  `docs/source/generated/` (`F1.12`).
 - **Depende de:** `F0.1`.
 
 ### F0.8 · (se aprovado, pergunta 2) P0 silenciosos baratos na API atual (P + P)

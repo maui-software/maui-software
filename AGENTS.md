@@ -114,12 +114,15 @@ audio file:
   `tmpdir`/`tmp_path`, and `unittest.mock`. For example, they patch
   `plotly.graph_objects.Figure.show` and mock network downloads.
 - `tests-local/`, `docs/build/` and `tmp_maui_ac_files/` are local/scratch
-  outputs, so don't treat them as source. `dist/` holds old built wheels.
-  `docs/build/` and `docs/source/generated/` are still tracked in git (until
-  task F0.7 removes them): after a local docs build, run
-  `git checkout -- docs/build` and delete newly generated `.rst` files so they
-  do not end up in a commit. Tests write only to `tmp_path`; CI fails if a test
-  run leaves files in the repository.
+  outputs, so don't treat them as source. `dist/` holds built wheels (ignored by
+  git). `docs/source/generated/` is still tracked in git (until task F1.12
+  removes it): after a local docs build, delete newly generated `.rst` files so
+  they do not end up in a commit. Tests write only to `tmp_path`; CI fails if a
+  test run leaves files in the repository.
+- The wheel ships only the code, `files_formats.yaml` and the PDF letterheads
+  (`exclude` in `pyproject.toml`). A new data file the code reads at run time
+  must be kept out of that list and added to the required files in
+  `.github/scripts/smoke_test_wheel.sh`.
 - Most source files use CRLF line endings and there is no `.gitattributes` yet
   (`REPO-05`, normalized in task F1.3). Keep the line endings of the file you
   edit: a script that rewrites a CRLF file in LF turns a small change into a
@@ -183,16 +186,19 @@ AI use. That includes the AI used to build the software their results depend on.
   `AI_USAGE.md` (see above). CI (`.github/workflows/main_pr_from_dev.yml`)
   rejects any PR into `main` whose head isn't `development`.
 - `tests.yml` runs on pushes and PRs to `main`/`development`: a `pylint -E maui`
-  job, and pytest on Python 3.9, 3.10, 3.11 and 3.12 (the range `pyproject.toml`
+  job, a `package` job (build, `twine check`, wheel contents, install in a clean
+  venv and import every subpackage, `.github/scripts/smoke_test_wheel.sh`), and
+  pytest on Python 3.9, 3.10, 3.11 and 3.12 (the range `pyproject.toml`
   declares) with a check that the run leaves the working tree clean. Coverage
   goes to Codacy from the 3.12 job.
 - To release, bump the version in both `pyproject.toml` and
   `docs/source/conf.py` (`release` and `version`), then merge `development` into
-  `main` and create a GitHub tag and release. Publishing the release triggers
-  the PyPI publish (`publish_pypi.yml`). The docs build and deploy to GitHub
-  Pages (`documentation.yml`) builds on PRs into `development` and `main` and
-  deploys only from `main`, so the merge into `main` deploys them, not the
-  release.
+  `main` and create a GitHub tag `vX.Y.Z` and release. Publishing the release
+  triggers the PyPI publish (`publish_pypi.yml`), which runs only for `v*` tags,
+  fails if the tag does not match both versions, and runs the same package
+  checks before uploading. The docs build and deploy to GitHub Pages
+  (`documentation.yml`) builds on PRs into `development` and `main` and deploys
+  only from `main`, so the merge into `main` deploys them, not the release.
 - The docs CI installs dependencies from `docs/requirements.txt`, not Poetry.
   Any new runtime dependency imported at module level must be added there too,
   or the docs build will fail to import `maui`.
