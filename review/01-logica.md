@@ -435,6 +435,12 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
   5. `complex` aplica `amplitude2dB` sobre um número complexo, o que exige um
      `abs()` antes.
   6. `hoverinfo=None` não desativa nada.
+- **Correção da premissa (F0.8b):** o `maad.sound.spectrogram` só tem os modos
+  `psd`, `amplitude` e `complex`. O modo `mean` nunca funcionou e não há o que
+  "tratar": a F0.8b tira `mean` da lista e passa a recusá-lo na checagem. No
+  item 5, o efeito visível era pequeno: a parte real de `20·log10(z)` é
+  `20·log10|z|`, e foi ela que chegou ao gráfico; o `abs()` tira o número
+  complexo do caminho e o corte de `db_range`, que comparava complexos.
 
 ### LOG-V09 · P2 · 🔎 `spectrogram_plot` sem recorte temporal
 

@@ -56,6 +56,7 @@ import wave
 from unittest import mock
 
 import pytest
+from maad import sound, util
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
@@ -1172,3 +1173,151 @@ def test_color_col_missing_raises(sample_df_fixt):
             color_col="missing_col",
             show_plot=False,
         )
+
+
+# --- F0.8b: spectrogram modes, aggregation, polar angles ----------------------
+
+
+def _maad_spectrogram(file_path, mode):
+    """The spectrogram maad computes with spectrogram_plot's defaults."""
+    s, fs = sound.load(str(file_path))
+    sxx, _, _, _ = sound.spectrogram(s, fs, nperseg=1024, mode=mode, window="hann")
+    return sxx
+
+
+def test_LOG_V08_default_mode_is_psd(sample_wav_file_fixt):
+    """Without a mode, the plot shows the PSD in dB, at the default size."""
+    fig = visualizations.spectrogram_plot(str(sample_wav_file_fixt), show_plot=False)
+
+    expected = util.power2dB(_maad_spectrogram(sample_wav_file_fixt, "psd"))
+    np.testing.assert_allclose(np.asarray(fig.data[0].z), expected)
+    assert (fig.layout.height, fig.layout.width) == (500, 1200)
+
+
+def test_LOG_V08_amplitude_mode(sample_wav_file_fixt):
+    """The documented amplitude mode is accepted and shows the amplitude in dB."""
+    fig = visualizations.spectrogram_plot(
+        str(sample_wav_file_fixt), mode="amplitude", show_plot=False
+    )
+
+    expected = util.amplitude2dB(_maad_spectrogram(sample_wav_file_fixt, "amplitude"))
+    np.testing.assert_allclose(np.asarray(fig.data[0].z), expected)
+
+
+def test_LOG_V08_complex_mode_is_real(sample_wav_file_fixt):
+    """The complex mode shows the dB of the magnitude, a real array."""
+    fig = visualizations.spectrogram_plot(
+        str(sample_wav_file_fixt), mode="complex", show_plot=False
+    )
+
+    z = np.asarray(fig.data[0].z)
+    expected = util.amplitude2dB(
+        np.abs(_maad_spectrogram(sample_wav_file_fixt, "complex"))
+    )
+    assert np.isrealobj(z)
+    np.testing.assert_allclose(z, expected)
+
+
+def test_LOG_V08_mean_mode_rejected(sample_wav_file_fixt):
+    """The mean mode, which scikit-maad does not have, fails at the check."""
+    with pytest.raises(AssertionError, match="'mean' is not in"):
+        visualizations.spectrogram_plot(
+            str(sample_wav_file_fixt), mode="mean", show_plot=False
+        )
+
+
+def test_LOG_V08_fig_size_is_used(sample_wav_file_fixt):
+    """The size given by the user is not overwritten."""
+    fig = visualizations.spectrogram_plot(
+        str(sample_wav_file_fixt),
+        fig_size={"height": 300, "width": 400},
+        show_plot=False,
+    )
+
+    assert (fig.layout.height, fig.layout.width) == (300, 400)
+
+
+@pytest.mark.parametrize(
+    "agg_type, pandas_name",
+    [
+        ("mean", "mean"),
+        ("median", "median"),
+        ("stddev", "std"),
+        ("var", "var"),
+        ("max", "max"),
+        ("min", "min"),
+    ],
+)
+def test_LOG_V12_aggregation(agg_type, pandas_name):
+    """Every aggregation works and aggregates only the requested column."""
+    df = pd.DataFrame(
+        {
+            "date": ["2024-01-01"] * 3 + ["2024-01-02"] * 2,
+            "time": ["09:00"] * 5,
+            "value": [1.0, 2.0, 4.0, 3.0, 5.0],
+            "other": [10, 20, 30, 40, 50],
+        }
+    )
+
+    df_agg = visualizations.visualizations._aggregate_dataframe(  # pylint: disable=protected-access
+        df, ["date", "time"], "value", agg_type
+    )
+
+    expected = df.groupby(["date", "time"])["value"].agg(pandas_name).tolist()
+    assert list(df_agg.columns) == ["date", "time", "metric"]
+    np.testing.assert_allclose(df_agg["metric"], expected)
+
+
+def test_LOG_V12_diel_plot_stddev():
+    """diel_plot with agg_type='stddev' plots the standard deviation."""
+    df = pd.DataFrame(
+        {
+            "date": ["2024-01-01", "2024-01-01", "2024-01-02", "2024-01-02"],
+            "time": ["09:00", "09:00", "10:00", "10:00"],
+            "length": [10, 20, 30, 30],
+            "value": [1.0, 3.0, 2.0, 6.0],
+        }
+    )
+
+    fig = visualizations.diel_plot(
+        df, "date", "time", "length", 40, "value", agg_type="stddev", show_plot=False
+    )
+
+    np.testing.assert_allclose(
+        np.asarray(fig.data[0].z), [np.std([1, 3], ddof=1), np.std([2, 6], ddof=1)]
+    )
+
+
+def _polar_df():
+    """A non-leap year with two categories, one of them missing on many days."""
+    days = pd.date_range(start="2023-01-01", end="2023-12-31", freq="D")
+    rows = [{"date": day, "category": "A"} for day in days]
+    rows += [{"date": day, "category": "B"} for day in days[::7]]
+    return pd.DataFrame(rows)
+
+
+def test_LOG_V30_angles_are_fractions_of_the_year():
+    """Every day gets its own angle below 360, and month ticks sit on day 1 of each month."""
+    fig = visualizations.polar_bar_plot(
+        _polar_df(), "date", "category", show_plot=False
+    )
+
+    trace_a = next(trace for trace in fig.data if trace.name == "A")
+    theta = np.asarray(trace_a.theta, dtype=float)
+    assert len(np.unique(theta)) == 365
+    assert theta.min() == 0
+    assert theta.max() < 360
+
+    month_starts = pd.date_range(start="2023-01-01", periods=12, freq="MS").dayofyear
+    angle_of_day = dict(zip(range(1, 366), theta))
+    expected_ticks = [angle_of_day[day] for day in month_starts]
+    np.testing.assert_allclose(fig.layout.polar.angularaxis.tickvals, expected_ticks)
+
+
+def test_LOG_V31_no_phantom_category():
+    """Days without data do not add a category "0"."""
+    fig = visualizations.polar_bar_plot(
+        _polar_df(), "date", "category", show_plot=False
+    )
+
+    assert sorted(trace.name for trace in fig.data) == ["A", "B"]
