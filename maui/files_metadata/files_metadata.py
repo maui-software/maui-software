@@ -42,6 +42,7 @@ from importlib import resources
 
 import yaml
 
+
 def verify_yaml_format(data):
     """
     Verify if the provided YAML data follows a specific format.
@@ -117,9 +118,10 @@ def get_format_config(format_name, format_file_path):
     # Load data from .yaml
     if format_file_path is None:
         data = yaml.safe_load(
-                    resources.files("maui.files_metadata")
-                    .joinpath("files_formats.yaml").read_text(encoding="utf-8")
-                )
+            resources.files("maui.files_metadata")
+            .joinpath("files_formats.yaml")
+            .read_text(encoding="utf-8")
+        )
     else:
         with open(format_file_path, "r", encoding="utf-8") as file:
             data = yaml.safe_load(file)
@@ -140,6 +142,51 @@ def get_format_config(format_name, format_file_path):
 
 
 # ---------------------------------------------------
+
+
+def _build_regex(pattern, metadata_dict):
+    """
+    Build the regex of a file name template, with one named group per tag.
+
+    Each tag in the template is replaced by its ``format`` regex, wrapped in a
+    named group, in a single pass: a tag name is never replaced inside another
+    tag's name or inside a regex already inserted (part of LOG-M02). Longer tag
+    names are tried first.
+
+    Parameters
+    ----------
+    pattern : str
+        The ``file_name_format`` template, such as
+        ``landscape__channel__date_time_environment``.
+    metadata_dict : dict
+        The ``metadata_tag_info`` of the format: tag name to tag info.
+
+    Returns
+    -------
+    regex : str
+        The regex for the whole file name.
+    group_tags : dict of str to str
+        The tag of each named group. Group names are generated (``t0``,
+        ``t1``, ...) because tag names need not be valid group names.
+    """
+    tags = sorted(metadata_dict, key=len, reverse=True)
+    group_of = {tag: f"t{i}" for i, tag in enumerate(tags)}
+    used = set()
+
+    def substitute(match):
+        tag = match.group(0)
+        tag_format = metadata_dict[tag]["format"]
+        if tag in used:
+            # A group name can only be defined once; a repeated tag still has
+            # to match its format.
+            return f"(?:{tag_format})"
+        used.add(tag)
+        return f"(?P<{group_of[tag]}>{tag_format})"
+
+    alternatives = "|".join(re.escape(tag) for tag in tags)
+    regex = re.sub(alternatives, substitute, pattern) if tags else pattern
+    group_tags = {group_of[tag]: tag for tag in used}
+    return regex, group_tags
 
 
 def extract_metadata(string, format_name, date_time_func=None, format_file_path=None):
@@ -176,19 +223,21 @@ def extract_metadata(string, format_name, date_time_func=None, format_file_path=
     pattern = file_format_config["file_name_format"]
     metadata_dict = file_format_config["metadata_tag_info"]
 
-    # Fill pattern with metadata format placeholders
-    pattern_filled = pattern
-    for key in metadata_dict.keys():
-        pattern_filled = pattern_filled.replace(key, metadata_dict[key]["format"])
+    # Fill the pattern with each tag's format, as a named group
+    pattern_filled, group_tags = _build_regex(pattern, metadata_dict)
 
     # Compile regex pattern and match against input string
     regex = re.compile(pattern_filled)
     result = regex.match(string)
 
-    # If match is found, extract metadata values and return as a dictionary
+    # If match is found, extract metadata values and return as a dictionary.
+    # Values are taken by group name, not by position, so the order of the tags
+    # in the YAML does not have to follow the template (LOG-M01).
     if result:
-        values = result.groups()
-        values = dict(zip(metadata_dict.keys(), values))
+        found = {
+            group_tags[group]: value for group, value in result.groupdict().items()
+        }
+        values = {tag: found[tag] for tag in metadata_dict if tag in found}
 
         # If the format is "LEEC_FILE_FORMAT", handle specific date and time format
         if format_name == "LEEC_FILE_FORMAT":

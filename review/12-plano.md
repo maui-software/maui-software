@@ -412,7 +412,12 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 
 - **F0.8a — `files_metadata`:** `LOG-M01` (grupos nomeados e `groupdict()`);
   `fullmatch` (`LOG-M03`) fica para `F1.6`, porque pode recusar nomes que hoje
-  passam. Teste: `test_LOG_M01_tag_order`.
+  passam. Teste: `test_LOG_M01_tag_order`. **Feito (2026-12-25):** para usar
+  grupos nomeados, o regex passou a ser montado numa passada só, com as tags
+  mais longas primeiro, o que já resolve duas partes do `LOG-M02` (tag dentro do
+  nome de outra, como `date` em `date_end`, e tag curta dentro de um regex
+  inserido, como `d` em `\d`). Ficam para a `F1.6` o `re.escape` dos literais do
+  template e a sintaxe com placeholders.
 - **F0.8b — `visualizations`:** `LOG-V08` (valores padrão do `spectrogram_plot`,
   modo `amplitude`, `fig_size` do usuário, e o modo `mean`, que hoje passa na
   checagem mas não define `sxx_disp`; com os três modos tratados, tirar o
