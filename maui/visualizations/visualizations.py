@@ -32,7 +32,6 @@ import re
 
 from dateutil import parser
 import pandas as pd
-from pandas.api.types import CategoricalDtype
 import numpy as np
 import matplotlib as plt
 import plotly.express as px
@@ -634,7 +633,7 @@ def indices_violin_plot(
 
 def spectrogram_plot(
     file_path: str,
-    mode: str = None,
+    mode: str = "psd",
     window: str = "hann",
     nperseg: int = 1024,
     noverlap: int = None,
@@ -653,7 +652,9 @@ def spectrogram_plot(
     file_path : str
         The path to the audio file.
     mode : str, optional
-        The spectrogram mode ('psd', 'mean', 'complex'). Default is None.
+        The spectrogram mode: 'psd' (power spectral density, in dB), 'amplitude'
+        (in dB) or 'complex' (the magnitude of the complex STFT, in dB). Default is
+        'psd'.
     window : str, optional
         The window function to be used for the spectrogram calculation. Default is 'hann'.
     nperseg : int, optional
@@ -663,7 +664,8 @@ def spectrogram_plot(
     verbose : bool, optional
         Whether to display verbose information during computation. Default is False.
     fig_size : dict, optional
-        A dictionary specifying the height and width of the plot. Default is None.
+        A dictionary specifying the height and width of the plot. Default is None,
+        which gives a height of 500 and a width of 1200.
     show_plot : bool, optional
         Whether to display the plot. Default is True.
 
@@ -691,13 +693,14 @@ def spectrogram_plot(
     -----
     - The 'mode' parameter specifies the type of spectrogram to be computed:
       Power Spectral Density ('psd'), Amplitude Spectrogram ('amplitude'),
-      or Complex Spectrogram ('complex').
+      or Complex Spectrogram ('complex'). The 'mean' mode was listed before but
+      never worked: scikit-maad has no such mode.
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 
     # 0. Validations
     # 0.1. available modes
-    mode_options = ["psd", "mean", "complex"]
+    mode_options = ["psd", "amplitude", "complex"]
     assert mode in mode_options, f"'{mode}' is not in {mode_options}"
 
     # 0.2. Verify if fig_size is correctly defined (has two keys, height and width)
@@ -723,15 +726,21 @@ def spectrogram_plot(
 
     if mode == "psd":
         sxx_disp = util.power2dB(sxx)
-    if mode == "amplitude":
+    elif mode == "amplitude":
         sxx_disp = util.amplitude2dB(sxx)
-    if mode == "complex":
-        sxx_disp = util.amplitude2dB(sxx)
+    else:  # complex: the dB of its magnitude, as dB of a complex number is complex
+        sxx_disp = util.amplitude2dB(np.abs(sxx))
 
-    fig_size = {"height": 500, "width": 1200}
+    if fig_size is None:
+        fig_size = {"height": 500, "width": 1200}
 
     fig = go.Figure(
-        data=go.Heatmap(z=sxx_disp, x=tn, y=fn, colorscale="gray", hoverinfo=None)
+        data=go.Heatmap(
+            z=sxx_disp,
+            x=tn,
+            y=fn,
+            colorscale="gray",
+        )
     )
 
     fig.update_layout(
@@ -841,21 +850,20 @@ def _aggregate_dataframe(
         If the `agg_type` is not one of the supported options.
     """
 
-    if agg_type == "mean":
-        df_agg = df.groupby(gb_cols).mean(grouped_col).reset_index()
-    elif agg_type == "median":
-        df_agg = df.groupby(gb_cols).median(grouped_col).reset_index()
-    elif agg_type == "stddev":
-        df_agg = df.groupby(gb_cols).std(grouped_col).reset_index()
-    elif agg_type == "var":
-        df_agg = df.groupby(gb_cols).var(grouped_col).reset_index()
-    elif agg_type == "max":
-        df_agg = df.groupby(gb_cols).max(grouped_col).reset_index()
-    elif agg_type == "min":
-        df_agg = df.groupby(gb_cols).min(grouped_col).reset_index()
-    else:
-        agg_options = ["mean", "median", "stddev", "var", "max", "min"]
-        raise AttributeError(f"'{agg_type}' is not in {agg_options}.")
+    # Only grouped_col is aggregated. The column name used to be passed as the
+    # first positional argument: ddof for std and var (a TypeError), numeric_only
+    # for the others, which then aggregated every numeric column (LOG-V12).
+    agg_functions = {
+        "mean": "mean",
+        "median": "median",
+        "stddev": "std",
+        "var": "var",
+        "max": "max",
+        "min": "min",
+    }
+    if agg_type not in agg_functions:
+        raise AttributeError(f"'{agg_type}' is not in {list(agg_functions)}.")
+    df_agg = df.groupby(gb_cols)[grouped_col].agg(agg_functions[agg_type]).reset_index()
 
     df_agg = df_agg.rename(columns={grouped_col: "metric"})
 
@@ -1336,6 +1344,11 @@ def false_color_spectrogram_plot(
 # ----------------------------------------------------------------------------------------
 
 
+def _day_of_year_to_angle(day_of_year):
+    """Return the angle in degrees of a day of the year (1 to 366) on a polar axis."""
+    return (day_of_year - 1) / 366 * 360
+
+
 def polar_bar_plot(
     df: pd.DataFrame,
     date_time_col: str,
@@ -1432,24 +1445,23 @@ def polar_bar_plot(
 
     # 1.2. Create a 'day_of_year' column
 
-    df["day_of_year"] = df[date_time_col].dt.dayofyear
+    df["day_of_year"] = df[date_time_col].dt.day_of_year
 
-    # 2. Get all days of the year (1 to 365 or 366) for a full year
-    all_days = pd.DataFrame(
-        {"day_of_year": np.arange(1, 367)}
-    )  # 1-366 to include leap years
-
-    # 3. Aggregate dataframe by day of year and categories
-    df_agg = (
+    # 2. Aggregate dataframe by day of year and categories. Days without data get
+    # no bar; they used to be merged in with every column filled with 0, which
+    # added a category "0" to the plot (LOG-V31).
+    df_full = (
         df.groupby(["day_of_year", categories_col]).size().reset_index(name="count")
     )
-
-    # 4. Merge with all days of the year to include missing days (fill with zero where no data)
-    df_full = pd.merge(all_days, df_agg, on="day_of_year", how="left").fillna(0)
     df_full = df_full.sort_values(by="day_of_year")
 
+    # 3. The angle is the fraction of the year: day 1 at 0 degrees, day 366 just
+    # before 360. The day of the year itself, read as degrees, put days 361 to 366
+    # on top of days 1 to 6 (LOG-V30).
+    df_full["angle"] = _day_of_year_to_angle(df_full["day_of_year"])
+
     # 5. Create a new column for the day of the month
-    df_full["date"] = pd.to_datetime(df_full["day_of_year"], format="%j")
+    df_full["date"] = pd.to_datetime(df_full["day_of_year"].astype(str), format="%j")
     df_full["day_of_month"] = df_full["date"].dt.day
 
     # 6. Calculate percentages if needed
@@ -1462,16 +1474,13 @@ def polar_bar_plot(
     else:
         r_value = "count"  # Use the 'count' column for the plot
 
-    cmap = maui.utils.get_blu_grn_palette()
-    cmap = [plt.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
-
     # 7. Create polar plot
     fig = px.bar_polar(
         df_full,
         r=r_value,
-        theta="day_of_year",
+        theta="angle",
         color=categories_col,
-        color_discrete_sequence=cmap,
+        color_discrete_sequence=px.colors.qualitative.Plotly,
         hover_data={"day_of_year": True, "day_of_month": True, "count": True},
     )
 
@@ -1501,7 +1510,14 @@ def polar_bar_plot(
                 ],
             },
             "angularaxis": {
-                "tickvals": [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335],
+                # First day of each month (in a non-leap year), as an angle
+                "tickvals": list(
+                    _day_of_year_to_angle(
+                        np.array(
+                            [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
+                        )
+                    )
+                ),
                 "ticktext": [
                     "Jan",
                     "Feb",
@@ -1584,10 +1600,9 @@ def parallel_coordinates_plot(
     assert color_col in df.columns, f"'{color_col}' is not in {df.columns}."
 
     # Handle categorical coloring
-    if (
-        isinstance(df[color_col].dtype, CategoricalDtype)
-        or df[color_col].dtype == object
-    ):
+    # Anything that is not a number is a category. Checking for the object dtype
+    # missed strings in pandas 3, whose dtype is str (LOG-V41).
+    if not pd.api.types.is_numeric_dtype(df[color_col]):
         df["_color_code"] = df[color_col].astype("category").cat.codes
         categories = list(df[color_col].astype("category").cat.categories)
         palette = qualitative.Plotly

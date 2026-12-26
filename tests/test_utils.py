@@ -48,7 +48,7 @@ def sample_audio_files(tmpdir):
 
 
 # Test for overlap check (_check_overlaps tested through false_color_spectrogram_prepare_dataset)
-def test_false_color_spectrogram_prepare_dataset_with_overlap():
+def test_false_color_spectrogram_prepare_dataset_with_overlap(tmp_path):
     """
     Test the `false_color_spectrogram_prepare_dataset` function for detecting
     overlapping audio files.
@@ -73,11 +73,11 @@ def test_false_color_spectrogram_prepare_dataset_with_overlap():
             datetime_col="start_time",
             duration_col="duration",
             file_path_col="file_path",
-            output_dir="output",
+            output_dir=str(tmp_path / "output"),
         )
 
 
-def test_false_color_spectrogram_prepare_dataset_with_time_gaps():
+def test_false_color_spectrogram_prepare_dataset_with_time_gaps(tmp_path):
     """
     Test the `false_color_spectrogram_prepare_dataset` function for detecting
     time gaps between audio files.
@@ -104,12 +104,12 @@ def test_false_color_spectrogram_prepare_dataset_with_time_gaps():
             datetime_col="start_time",
             duration_col="duration",
             file_path_col="file_path",
-            output_dir="output",
+            output_dir=str(tmp_path / "output"),
         )
 
 
 # Test for unit conversion (_unit_conversion tested via false_color_spectrogram_prepare_dataset)
-def test_false_color_spectrogram_prepare_dataset_unit_conversion():
+def test_false_color_spectrogram_prepare_dataset_unit_conversion(tmp_path):
     """
     Test the `false_color_spectrogram_prepare_dataset` function for unit =
     conversion when processing audio files.
@@ -134,13 +134,13 @@ def test_false_color_spectrogram_prepare_dataset_unit_conversion():
             df,
             datetime_col="start_time",
             file_path_col="file_path",
-            output_dir="output",
+            output_dir=str(tmp_path / "output"),
             unit="scale_24",
         )
 
 
 # Test for audio duration calculation
-def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(tmpdir):
+def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(tmpdir, tmp_path):
     """
     Test the automatic calculation of audio duration in the
     `false_color_spectrogram_prepare_dataset` function.
@@ -164,7 +164,7 @@ def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(tmpd
         df,
         datetime_col="timestamp_init",
         file_path_col="file_path",
-        output_dir="output",
+        output_dir=str(tmp_path / "output"),
         calculate_acoustic_indices=False,
     )
 
@@ -178,7 +178,7 @@ def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(tmpd
 
 
 # Test for segmenting audio files
-def test_segment_audio_files(tmpdir):
+def test_segment_audio_files(tmpdir, tmp_path):
     """
     Test the `segment_audio_files` function for correctly segmenting
     audio files based on a minimum duration.
@@ -200,7 +200,7 @@ def test_segment_audio_files(tmpdir):
     output_df = segment_audio_files(
         df,
         min_duration=1800,  # 30 minutes
-        output_dir="output",
+        output_dir=str(tmp_path / "output"),
         file_path_col="file_path",
         datetime_col="timestamp_init",
     )
@@ -212,7 +212,7 @@ def test_segment_audio_files(tmpdir):
 
 
 # Test for segmenting audio with invalid file (public method testing exception handling)
-def test_segment_audio_files_with_invalid_file():
+def test_segment_audio_files_with_invalid_file(tmp_path):
     """
     Test the `segment_audio_files` function for handling invalid audio files.
 
@@ -231,7 +231,7 @@ def test_segment_audio_files_with_invalid_file():
     output_df = segment_audio_files(
         df,
         min_duration=1800,  # 30 minutes
-        output_dir="output",
+        output_dir=str(tmp_path / "output"),
         file_path_col="file_path",
         datetime_col="start_time",
     )
@@ -242,7 +242,7 @@ def test_segment_audio_files_with_invalid_file():
 
 
 # Test for false_color_spectrogram_prepare_dataset with valid data and no overlaps or gaps
-def test_false_color_spectrogram_prepare_dataset_no_overlap_no_gaps(tmpdir):
+def test_false_color_spectrogram_prepare_dataset_no_overlap_no_gaps(tmpdir, tmp_path):
     """
     Test the `false_color_spectrogram_prepare_dataset` function with valid audio
     files that have no overlaps or time gaps.
@@ -266,7 +266,7 @@ def test_false_color_spectrogram_prepare_dataset_no_overlap_no_gaps(tmpdir):
         df,
         datetime_col="timestamp_init",
         file_path_col="file_path",
-        output_dir="output",
+        output_dir=str(tmp_path / "output"),
         calculate_acoustic_indices=False,
     )
 
@@ -293,7 +293,7 @@ def test_false_color_spectrogram_no_files():
 
 
 # Test for segment_audio_files with an empty DataFrame (edge case)
-def test_segment_audio_files_no_files():
+def test_segment_audio_files_no_files(tmp_path):
     """
     Test the `segment_audio_files` function with an empty DataFrame (edge case).
 
@@ -306,7 +306,7 @@ def test_segment_audio_files_no_files():
     output_df = segment_audio_files(
         df,
         min_duration=1800,
-        output_dir="output",
+        output_dir=str(tmp_path / "output"),
         file_path_col="file_path",
         datetime_col="start_time",
     )

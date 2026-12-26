@@ -2,31 +2,57 @@ name: Publish to PyPI.org
 on:
   release:
     types: [published]
+
+permissions:
+  contents: read
+
+env:
+  POETRY_VERSION: "2.1.2"
+
 jobs:
   pypi:
-    runs-on: ubuntu-latest
+    # Only version releases (v0.2.8, ...) publish the package. Other releases,
+    # such as samples-v1 that hosts the LEEC sample data, must not.
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-
-      - name: Set up Python
-        uses: actions/setup-python@v2
-        with:
-          python-version: '3.9'
+      - uses: actions/checkout@v7
 
       - name: Install Poetry
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      # 3.12: its venv has no setuptools, so a pkg_resources import fails (DEP-01).
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: The tag matches the version in pyproject.toml and docs/source/conf.py
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          curl -sSL https://install.python-poetry.org | python3 -
+          version="$(poetry version --short)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Release tag $TAG does not match pyproject.toml version $version (expected v$version)"
+            exit 1
+          fi
+          # Compare the values as text: in a regex, the dots of $version would
+          # match any character (0.2.7 would accept 0.217).
+          for name in release version; do
+            value="$(sed -nE "s/^$name = ['\"]([^'\"]*)['\"].*/\1/p" docs/source/conf.py)"
+            if [ "$value" != "$version" ]; then
+              echo "::error::docs/source/conf.py: $name is '$value', not $version"
+              exit 1
+            fi
+          done
 
-      - name: Configure Poetry authentication
-        run: |
-          poetry config pypi-token.pypi ${{ secrets.PYPI_API_TOKEN }}
+      - name: Build
+        run: poetry build
 
-      - name: Build package
-        run: poetry build --verbose
+      - name: Check the wheel and install it in a clean venv
+        run: bash .github/scripts/smoke_test_wheel.sh dist
 
-      - name: List built packages
-        run: ls -l dist/
-
-      - name: Publish package
-        run: poetry publish --verbose -n
+      - name: Publish to PyPI
+        env:
+          POETRY_PYPI_TOKEN_PYPI: ${{ secrets.PYPI_API_TOKEN }}
+        run: poetry publish --no-interaction

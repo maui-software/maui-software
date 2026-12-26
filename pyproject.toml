@@ -1,12 +1,19 @@
 [tool.poetry]
 name = "maui-software"
-version = "0.2.7"
+version = "0.2.8"
 description = "Eco-acoustics data visualization and analysis"
 authors = ["Caio Ferreira Bernardo <caio.bernardo@usp.br>"]
 readme = "README.md"
 
 packages = [
     { include = "maui" }
+]
+# Kept in git for the tests, the docs and the README, but not shipped (REPO-02):
+# the package only needs files_formats.yaml and the PDF report letterheads.
+exclude = [
+    "maui/data/audio_samples",
+    "maui/data/logo",
+    "**/.ipynb_checkpoints",
 ]
 
 
@@ -22,11 +29,13 @@ numpy = ">= 1.21"
 kaleido = "0.2.1"
 pyyaml = "^6.0.1"
 matplotlib = "^3.8.3"
-gdown = "^5.2.0"
 pydub = "^0.25.1"
 objgraph = "^3.6.1"
-pyarrow = "^17.0.0"
+pyarrow = ">=17"
 fastparquet = "^2024.5.0"
+pooch = ">=1.8"
+platformdirs = ">=3"
+requests = ">=2.31"
 
 
 [tool.poetry.group.dev.dependencies]
@@ -40,6 +49,15 @@ numpydoc = "^1.7.0"
 ghp-import = "^2.1.0"
 pytest = "^8.2.1"
 pytest-cov = "^5.0.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Tests marked "network" download data; they are skipped unless asked for:
+#   poetry run pytest -m network
+addopts = "-m 'not network'"
+markers = [
+    "network: downloads data from the internet (deselected by default)",
+]
 
 [build-system]
 requires = ["poetry-core"]

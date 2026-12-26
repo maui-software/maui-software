@@ -1,46 +1,129 @@
-name: Unity Tests
+name: Tests
 
 on:
   push:
-    branches: [ "main", "development" ]
+    branches: [main, development]
   pull_request:
-    branches: [ "main", "development" ]
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+env:
+  POETRY_VERSION: "2.1.2"
+
+# Jobs run on ubuntu-24.04, not ubuntu-latest (26.04): setup-python has no
+# Python 3.9 build for 26.04, and there pipx would run Poetry on the system
+# Python 3.14. Move to ubuntu-latest when 3.9 leaves the matrix (F1.1).
 
 jobs:
-  build:
-    permissions:
-      contents: read
-      pull-requests: write
-
-    runs-on: ubuntu-latest
-
+  lint:
+    name: lint (pylint errors)
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v2
-
-      - name: Set up Python 3.9
-        uses: actions/setup-python@v2
-        with:
-           python-version: "3.9"
+      - uses: actions/checkout@v7
 
       - name: Install Poetry
-        run: |
-          curl -sSL https://install.python-poetry.org | python3 -
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      - name: Set up Python
+        id: setup-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: poetry
 
       - name: Install dependencies
         run: |
+          poetry env use "${{ steps.setup-python.outputs.python-path }}"
           poetry install --with dev
 
-      - name: Test with pytest and calculate coverage
-        run: |
-          poetry run pytest --cov-report "xml:coverage.xml" --cov=.
-          
-      - name: Upload coverage report to Codacy
-        run: |
+      # Errors only for now (pylint -E); the full style gate comes with ruff (F1.3).
+      - name: pylint -E
+        run: poetry run pylint -E maui
 
-          export CODACY_API_TOKEN=${{secrets.CODACY_API_TOKEN}}
-          export CODACY_ORGANIZATION_PROVIDER=gh
-          export CODACY_USERNAME=maui-software
-          export CODACY_PROJECT_NAME=maui-software
-          bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r coverage.xml
+  # The same build checks as publish_pypi.yml, on every PR, so a broken package
+  # shows up before a release (CI-07).
+  package:
+    name: package (build, twine check, clean install)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
 
+      - name: Install Poetry
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      # 3.12: its venv has no setuptools, so a pkg_resources import fails (DEP-01).
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: poetry build
+
+      - name: Check the wheel and install it in a clean venv
+        run: bash .github/scripts/smoke_test_wheel.sh dist
+
+  test:
+    name: test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Poetry
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      - name: Set up Python
+        id: setup-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: poetry
+
+      - name: Install dependencies
+        run: |
+          poetry env use "${{ steps.setup-python.outputs.python-path }}"
+          poetry install --with dev
+
+      # Ignored files are listed too: an `output/` left by a test is ignored by
+      # .gitignore and would not show up in a plain `git status`.
+      - name: Snapshot the working tree
+        run: git status --porcelain --ignored --untracked-files=all > "$RUNNER_TEMP/before.txt"
+
+      # Network tests are deselected by default (pyproject: -m 'not network').
+      - name: pytest with coverage
+        run: poetry run pytest --cov=maui --cov-report=xml:coverage.xml
+
+      - name: Tests leave the working tree clean
+        run: |
+          git status --porcelain --ignored --untracked-files=all > "$RUNNER_TEMP/after.txt"
+          # New paths since the snapshot, except bytecode, pytest's cache and coverage files.
+          new=$(comm -13 <(sort "$RUNNER_TEMP/before.txt") <(sort "$RUNNER_TEMP/after.txt") \
+            | grep -vE '(^| |/)(__pycache__|\.pytest_cache)/|(^| |/)\.coverage$|(^| |/)coverage\.xml$' || true)
+          if [ -n "$new" ]; then
+            echo "::error::The test run created or changed files in the repository:"
+            echo "$new"
+            exit 1
+          fi
+
+      # Pull requests from forks get no secrets; skip the upload there.
+      - name: Check for the Codacy token
+        id: codacy
+        if: matrix.python-version == '3.12'
+        env:
+          TOKEN: ${{ secrets.CODACY_API_TOKEN }}
+        run: echo "present=$([ -n "$TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload coverage to Codacy
+        if: steps.codacy.outputs.present == 'true'
+        env:
+          CODACY_API_TOKEN: ${{ secrets.CODACY_API_TOKEN }}
+          CODACY_ORGANIZATION_PROVIDER: gh
+          CODACY_USERNAME: maui-software
+          CODACY_PROJECT_NAME: maui-software
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r coverage.xml

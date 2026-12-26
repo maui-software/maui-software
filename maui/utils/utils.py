@@ -209,6 +209,8 @@ def segment_audio_files(
                 with wave.open(audio_path, "rb") as wave_file:
                     wave_file.setpos(start_frame)
                     segment_frames = wave_file.readframes(num_frames_to_read)
+                    # pylint: disable=no-member
+                    # wave.open(..., "wb") returns a Wave_write; pylint infers Wave_read.
                     with wave.open(segment_path, "wb") as segment_wave_file:
                         segment_wave_file.setnchannels(wave_file.getnchannels())
                         segment_wave_file.setsampwidth(wave_file.getsampwidth())

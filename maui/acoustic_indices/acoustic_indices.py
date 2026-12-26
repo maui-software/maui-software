@@ -23,18 +23,24 @@ Dependencies
 - gc
 - functools.partial
 - multiprocessing as mp
+- concurrent.futures
 
 """
 
 import gc
 import os
 import multiprocessing as mp
+import shutil
+import tempfile
+import warnings
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from functools import partial
 
-import numpy as np
 import pandas as pd
 
 from maad import sound
+
 
 def _convert_if_list_string(value):
     """
@@ -83,8 +89,7 @@ def _extract_indices_worker(
     acoustic_indices_methods,
     pre_calculation_method,
     temp_dir,
-    **kwargs,
-) -> str:
+) -> tuple:
     """
     Helper function to extract acoustic indices from audio files and save them
     temporarily in a CSV file.
@@ -96,9 +101,10 @@ def _extract_indices_worker(
 
     Parameters
     ----------
-    df_chunk : tuple of (pd.DataFrame, int)
-        A tuple containing a chunk of the DataFrame and its corresponding index.
-        The DataFrame must have at least the column specified by `file_path_col`.
+    df_chunk : tuple of (pd.DataFrame, str)
+        A chunk of the DataFrame and an identifier, unique within the run, that
+        names its temporary file. The DataFrame must have at least the column
+        specified by `file_path_col`.
 
     file_path_col : str
         The name of the column in the DataFrame that contains the file paths to the audio files.
@@ -116,11 +122,6 @@ def _extract_indices_worker(
     temp_dir : str
         The directory path where the temporary CSV file will be saved.
 
-    **kwargs : dict, optional
-        Additional keyword arguments:
-        - parallel (bool): If True, the function is running in parallel mode.
-        - fid (str): A file identifier used when not running in parallel mode.
-
     Returns
     -------
     temp_file_path : str
@@ -129,60 +130,179 @@ def _extract_indices_worker(
     original_dtypes : dict
         A dictionary mapping column names to their original data types in the DataFrame.
 
+    failures : list of tuple of (int, str, str)
+        The files that could not be processed: the row position in the chunk, the
+        file path and the error. Their indices are left as NaN.
+
+    index_names : list of str
+        The names of the indices calculated in this chunk. Empty when every file
+        in the chunk failed.
+
     Notes
     -----
     - This function assumes that the DataFrame `df_chunk` contains a column with file paths
       to the audio files. It processes each file, calculating the required indices and storing
       them in a temporary file.
-    - If the audio file cannot be loaded, the function will print a message and skip the
-      calculation for that file.
+    - If a file cannot be loaded or an index method fails on it, the row keeps NaN
+      indices and the file is reported in `failures`.
     - The `gc.collect()` calls are used to free memory after processing each row and after
       creating the temporary file.
     """
 
-    indices_temp = {}
-
     df, fidx = df_chunk
     df = df.copy()
 
-    for chunk_index, (_, row) in enumerate(df.iterrows()):
-        s, fs = sound.load(row[file_path_col])
+    # One dict of index values per row; a failed file gets an empty dict, so its
+    # indices end up NaN. Building the columns with pandas at the end lets it infer
+    # each column's dtype from all values (LOG-A02, LOG-A03).
+    rows = []
+    failures = []
 
-        if len(s) == 0:
-            print(
-                f"Sound loading failed or the file {row['file_path']} "\
-                "is corrupted. Acoustic indices not calculated."
-            )
-        else:
+    for position, (_, row) in enumerate(df.iterrows()):
+        file_path = row[file_path_col]
+        row_indices = {}
+        try:
+            s, fs = sound.load(file_path)
+            if len(s) == 0:
+                raise ValueError("the file has no audio samples")
             pre_calc_vars = pre_calculation_method(s, fs)
             for method in acoustic_indices_methods:
-                indices_dict = method(pre_calc_vars)
-                for key, value in indices_dict.items():
-                    if key not in indices_temp:
-                        indices_temp[key] = np.empty(len(df), dtype=type(value))
-                        indices_temp[key][:] = np.nan  # Initialize with NaNs
-                    indices_temp[key][
-                        chunk_index
-                    ] = value  # Use chunk_index instead of index
-            del indices_dict
-            gc.collect()
+                row_indices.update(method(pre_calc_vars))
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            # One bad file (truncated, missing, unreadable) must not abort the
+            # whole run (LOG-A01). Its row keeps NaN and the caller warns once.
+            failures.append(
+                (position, str(file_path), f"{type(error).__name__}: {error}")
+            )
+            row_indices = {}
+        rows.append(row_indices)
+        gc.collect()
 
-    if not kwargs["parallel"]:
-        file_id = kwargs["fid"]
-    else:
-        file_id = f"{mp.current_process().pid}_{fidx}"
+    temp_file_path = os.path.join(temp_dir, f"temp_{fidx}.csv")
 
-    temp_file_path = os.path.join(temp_dir, f"temp_{file_id}.csv")
-
-    for key, value in indices_temp.items():
-        df[key] = value
+    indices_df = pd.DataFrame(rows, index=df.index)
+    for key in indices_df.columns:
+        df[key] = indices_df[key]
     df.to_csv(temp_file_path, index=False)
     original_dtypes = df.dtypes.to_dict()
+    index_names = list(indices_df.columns)
 
-    del indices_temp
+    del rows, indices_df
     gc.collect()
 
-    return temp_file_path, original_dtypes
+    return temp_file_path, original_dtypes, failures, index_names
+
+
+WORKER_DIED = "worker process died (out of memory?)"
+
+
+def _failed_chunk_result(df_chunk, temp_dir, file_path_col, error):
+    """Return a worker result for a chunk whose worker process died."""
+    df, fidx = df_chunk
+    temp_file_path = os.path.join(temp_dir, f"temp_{fidx}.csv")
+    df.to_csv(temp_file_path, index=False)
+    failures = [
+        (position, str(path), error) for position, path in enumerate(df[file_path_col])
+    ]
+    return temp_file_path, df.dtypes.to_dict(), failures, []
+
+
+def _terminate_executor(executor, timeout=5):
+    """Stop a process pool now, also killing the tasks that are still running."""
+    # shutdown() empties executor._processes, so keep the processes first.
+    # shutdown(cancel_futures=True) only cancels tasks that have not started.
+    processes = list((getattr(executor, "_processes", None) or {}).values())
+    executor.shutdown(wait=False, cancel_futures=True)
+    for process in processes:
+        if process.is_alive():
+            process.terminate()
+    for process in processes:
+        process.join(timeout)
+
+
+def _run_in_pool(worker, tasks, n_workers):
+    """
+    Run `worker` on each task in a process pool.
+
+    Returns
+    -------
+    dict of int to object
+        The result of each task that finished, by its position in `tasks`. The
+        tasks missing from it were lost because a worker process died, which
+        breaks the whole pool.
+    """
+    executor = ProcessPoolExecutor(max_workers=n_workers)
+    done = {}
+    broken = True
+    try:
+        futures = {}
+        try:
+            for position, task in enumerate(tasks):
+                futures[executor.submit(worker, task)] = position
+        except BrokenProcessPool:
+            pass
+        for future in as_completed(futures):
+            try:
+                done[futures[future]] = future.result()
+            except BrokenProcessPool:
+                pass
+        broken = len(done) < len(tasks)
+    finally:
+        # On an error or Ctrl-C (and after a worker died), stop everything now
+        # instead of waiting for the running tasks (PAR-02).
+        if broken:
+            _terminate_executor(executor)
+        else:
+            executor.shutdown(wait=True)
+    return done
+
+
+def _run_chunks_in_parallel(worker, df_chunks, n_workers, temp_dir, file_path_col):
+    """
+    Process the chunks in a process pool that survives a dying worker (PAR-01).
+
+    A worker killed by the operating system (out of memory, for example) breaks
+    the pool and loses the chunks that had not finished. They are run once more
+    in a new pool. If a worker dies again, each file left is run alone, so only
+    the file that kills its worker is lost: its row gets NaN indices.
+
+    Returns
+    -------
+    list of list of tuple
+        The worker results of each chunk, in chunk order.
+    """
+    results = [None] * len(df_chunks)
+    pending = list(range(len(df_chunks)))
+
+    for _ in range(2):
+        if not pending:
+            break
+        tasks = [df_chunks[i] for i in pending]
+        done = _run_in_pool(worker, tasks, min(n_workers, len(tasks)))
+        for position, result in done.items():
+            results[pending[position]] = [result]
+        pending = [i for position, i in enumerate(pending) if position not in done]
+
+    for i in pending:
+        results[i] = _run_files_alone(worker, df_chunks[i], temp_dir, file_path_col)
+
+    return results
+
+
+def _run_files_alone(worker, df_chunk, temp_dir, file_path_col):
+    """Run each file of a chunk in its own process; a file that kills it gets NaN."""
+    df, fidx = df_chunk
+    results = []
+    for row in range(len(df)):
+        task = (df.iloc[row : row + 1], f"{fidx}_{row}")
+        done = _run_in_pool(worker, [task], 1)
+        if done:
+            results.append(done[0])
+        else:
+            results.append(
+                _failed_chunk_result(task, temp_dir, file_path_col, WORKER_DIED)
+            )
+    return results
 
 
 def calculate_acoustic_indices(
@@ -229,21 +349,43 @@ def calculate_acoustic_indices(
         based on the number of CPU cores available.
 
     temp_dir : str, optional
-        The directory path where the temporary CSV files will be saved.
-        The default is './tmp_maui_ac_files/'.
+        The directory where the temporary CSV files are saved, in a subdirectory
+        of its own for each run that is removed at the end, so concurrent runs can
+        share it. The default is './tmp_maui_ac_files/'.
 
     Returns
     -------
     pd.DataFrame
         A DataFrame containing the original data along with the calculated acoustic indices.
+        Files that could not be processed keep their row, with NaN indices. An
+        integer or bool index with a NaN becomes a float or object column, as usual
+        in pandas. If no file could be processed, no index is calculated: no index
+        column is added, and index columns already in `df_init` are returned
+        unchanged.
+
+    Warns
+    -----
+    UserWarning
+        When one or more files could not be processed: a missing or unreadable
+        file, a WAV cut inside its header or with no audio samples, or an index
+        method that raised. The message gives the count and the first files with
+        their errors. A WAV cut inside its audio data loads partially without an
+        error, so it is not reported.
 
     Notes
     -----
     - The method first divides the DataFrame into smaller chunks, each of which is
       processed separately to calculate the acoustic indices. The results are saved
       as temporary CSV files.
-    - If `parallel` is True, multiple processes are used to calculate the indices concurrently.
-      Otherwise, the calculation is done sequentially.
+    - If `parallel` is True, a process pool with up to one process per CPU (and no more
+      than the number of chunks) calculates the chunks concurrently. Otherwise, the
+      calculation is done sequentially.
+    - If a worker process dies (killed by the system for lack of memory, for example),
+      the unfinished chunks are run again in a new pool. If a worker dies again, the
+      remaining files are run one at a time, and the file whose process dies gets NaN
+      indices and is listed in the warning.
+    - On an error or a KeyboardInterrupt, the worker processes are stopped at once and
+      the temporary files are removed.
     - The method combines the results from all chunks into a single DataFrame, restores the original
       data types, and removes the temporary files.
     - The `_convert_string_to_list` function is applied to the final DataFrame to ensure that the
@@ -254,21 +396,21 @@ def calculate_acoustic_indices(
     >>> from maui import samples, utils, acoustic_indices
     >>> df = samples.get_audio_sample(dataset="leec")
     >>> df["dt"] = pd.to_datetime(df["timestamp_init"]).dt.date
-    >>> def pre_calculation_method(s, fs):   
-    >>>     Sxx_power, tn, fn, ext = maad.sound.spectrogram (s, fs) 
-    >>>     Sxx_noNoise= maad.sound.median_equalizer(Sxx_power, display=False, extent=ext) 
+    >>> def pre_calculation_method(s, fs):
+    >>>     Sxx_power, tn, fn, ext = maad.sound.spectrogram (s, fs)
+    >>>     Sxx_noNoise= maad.sound.median_equalizer(Sxx_power, display=False, extent=ext)
     >>>     Sxx_dB_noNoise = maad.util.power2dB(Sxx_noNoise)
-    >>> 
+    >>>
     >>>     Sxx, tn, fn, ext = maad.sound.spectrogram(s, fs, mode='amplitude')
-    >>>     
+    >>>
     >>>     pre_calc_vars = {'Sxx': Sxx, 'tn':tn , 'fn':fn , 'ext':ext, 'Sxx_dB_noNoise':Sxx_dB_noNoise }
     >>>     return pre_calc_vars
-    >>>         
+    >>>
     >>> def get_aci(pre_calc_vars):
     >>>     aci_xx, aci_per_bin, aci_sum  = maad.features.acoustic_complexity_index(pre_calc_vars['Sxx'])
     >>>     indices = {'aci_xx': aci_xx, 'aci_per_bin':aci_per_bin , 'aci_sum':aci_sum}
     >>>     return indices
-    >>> 
+    >>>
     >>> def get_spectral_events(pre_calc_vars):
     >>>     EVNspFract_per_bin, EVNspMean_per_bin, EVNspCount_per_bin, EVNsp = maad.features.spectral_events(
     >>>                 pre_calc_vars['Sxx_dB_noNoise'],
@@ -276,8 +418,8 @@ def calculate_acoustic_indices(
     >>>                 dB_threshold=6,
     >>>                 rejectDuration=0.1,
     >>>                 display=False,
-    >>>                 extent=pre_calc_vars['ext'])  
-    >>>     
+    >>>                 extent=pre_calc_vars['ext'])
+    >>>
     >>>     indices = {'EVNspFract_per_bin': EVNspFract_per_bin, 'EVNspMean_per_bin':EVNspMean_per_bin , 'EVNspCount_per_bin':EVNspCount_per_bin, 'EVNsp':EVNsp}
     >>>     return indices
     >>> def get_spectral_activity(pre_calc_vars):
@@ -290,6 +432,9 @@ def calculate_acoustic_indices(
     """
 
     os.makedirs(temp_dir, exist_ok=True)
+    # One directory per run, so concurrent runs in the same temp_dir do not
+    # overwrite each other's files (LOG-A06, PAR-07).
+    run_dir = tempfile.mkdtemp(prefix="run_", dir=temp_dir)
 
     num_processes = mp.cpu_count()
 
@@ -297,59 +442,77 @@ def calculate_acoustic_indices(
         chunk_size = min(len(df_init) // num_processes + 1, 20)
 
     df_chunks = [
-        df_init.iloc[i : i + chunk_size] for i in range(0, len(df_init), chunk_size)
+        (df_init.iloc[i : i + chunk_size], str(idx))
+        for idx, i in enumerate(range(0, len(df_init), chunk_size))
     ]
-    df_chunks = [(df, idx) for idx, df in enumerate(df_chunks)]
+
+    worker = partial(
+        _extract_indices_worker,
+        file_path_col=file_path_col,
+        acoustic_indices_methods=acoustic_indices_methods,
+        pre_calculation_method=pre_calculation_method,
+        temp_dir=run_dir,
+    )
 
     print("Calculating acoustic indices...")
 
-    if parallel:
-
-        pool = mp.Pool(processes=num_processes)
-        worker = partial(
-            _extract_indices_worker,
-            file_path_col=file_path_col,
-            acoustic_indices_methods=acoustic_indices_methods,
-            pre_calculation_method=pre_calculation_method,
-            temp_dir=temp_dir,
-            parallel=parallel,
-        )
-
-        temp_files = pool.map(worker, df_chunks)
-
-        print("Joinning threads...")
-
-        pool.close()
-        pool.join()
-    else:
-        temp_files = []
-        for it, df_it in enumerate(df_chunks):
-            result = _extract_indices_worker(
-                df_it,
-                file_path_col,
-                acoustic_indices_methods,
-                pre_calculation_method,
-                temp_dir,
-                parallel=parallel,
-                fid=it,
+    try:
+        if parallel:
+            # No more processes than chunks (LOG-A10).
+            n_workers = min(num_processes, len(df_chunks))
+            chunk_results = _run_chunks_in_parallel(
+                worker, df_chunks, n_workers, run_dir, file_path_col
             )
+        else:
+            chunk_results = [[worker(df_chunk)] for df_chunk in df_chunks]
 
-            temp_files.append(result)
+        print("Preparing final dataframe and removing temporary files...")
 
-    print("Preparing final dataframe and removing temporary files...")
-
-    # Combine results from temp files
-    combined_df = []
-    for file in temp_files:
-        file, dtypes = file
-        df_temp = pd.read_csv(file)
-        df_temp = df_temp.astype(dtypes)
-        combined_df.append(df_temp)
-        os.remove(file)
+        # Combine results from temp files
+        combined_df = []
+        failures = []
+        failed_rows = []
+        index_names = {}
+        offset = 0
+        for results in chunk_results:
+            for file, dtypes, chunk_failures, chunk_index_names in results:
+                failures.extend((path, error) for _, path, error in chunk_failures)
+                failed_rows.extend(
+                    offset + position for position, _, _ in chunk_failures
+                )
+                index_names.update(dict.fromkeys(chunk_index_names))
+                df_temp = pd.read_csv(file)
+                df_temp = df_temp.astype(dtypes)
+                offset += len(df_temp)
+                combined_df.append(df_temp)
+                os.remove(file)
+    finally:
+        shutil.rmtree(run_dir, ignore_errors=True)
 
     combined_df = pd.concat(combined_df, ignore_index=True)
 
+    # A chunk where every file failed calculates no index columns, so an index
+    # column that df_init already had would keep its old values on those rows.
+    if failed_rows:
+        failed = combined_df.index.isin(failed_rows)
+        for name in index_names:
+            combined_df[name] = combined_df[name].mask(failed)
+
     print("Fixing data types...")
     combined_df = _convert_string_to_list(combined_df)
+
+    if failures:
+        shown = "; ".join(f"{path} ({error})" for path, error in failures[:5])
+        more = f"; and {len(failures) - 5} more" if len(failures) > 5 else ""
+        if index_names:
+            outcome = "have NaN acoustic indices"
+        else:
+            outcome = "no acoustic index was calculated"
+        warnings.warn(
+            f"{len(failures)} of {len(df_init)} files could not be processed and "
+            f"{outcome}: {shown}{more}",
+            UserWarning,
+            stacklevel=2,
+        )
 
     return combined_df

@@ -53,10 +53,12 @@ Dependencies
 * kaleido = 0.2.1
 * pyyaml = ^6.0.1
 * matplotlib = ^3.8.3
-* gdown = ^5.2.0
+* pooch = >=1.8
+* platformdirs = >=3
+* requests = >=2.31
 * pydub = ^0.25.1
 * objgraph = ^3.6.1
-* pyarrow = ^17.0.0
+* pyarrow = >=17
 * fastparquet = ^2024.5.0
 
 
@@ -71,12 +73,18 @@ Installation
 Quick Start
 ===========
 
-To use ``maui-software``, one must have a single audio file or, preferencially, a set of audio files and load them as follows::
+To use ``maui-software``, one must have a single audio file or, preferably, a set of audio files and load them as follows::
 
    from maui import io
    audio_dir = 'PATH_TO_DIRECTORY'
-   df = io.get_audio_info(audio_dir, store_duration=1, perc_sample=0.01)
+   df = io.get_audio_info(audio_dir, format_name="LEEC_FILE_FORMAT", store_duration=True)
    df
+
+``format_name`` names the file name format that maui reads the metadata from.
+``LEEC_FILE_FORMAT`` (for example ``LEEC40__0__20170110_213900_br.wav``) comes
+with maui; for other names, describe the format in a YAML file and pass it as
+``format_file_path``. ``perc_sample`` (between 0 and 1) loads a random fraction
+of the files.
 
 Acknowledgements
 ================
