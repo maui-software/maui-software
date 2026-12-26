@@ -4,7 +4,9 @@
 #   - the wheel has the data files the code needs, and no test data, logos,
 #     notebook checkpoints or bytecode, and stays under 1 MB;
 #   - the wheel installs in a clean virtual environment (no setuptools, so no
-#     pkg_resources) and every subpackage imports from it (DEP-01).
+#     pkg_resources) and every subpackage imports from it (DEP-01);
+#   - pip resolves a pyarrow with the fix for GHSA-rgxp-2hwp-jwgg (DEP-13), so a
+#     new version cap cannot pin users to a vulnerable one.
 #
 # Usage: bash .github/scripts/smoke_test_wheel.sh [dist directory]
 # Run it with Python 3.12 or later, whose venv has no setuptools.
@@ -88,4 +90,12 @@ for name in modules:
         getattr(module, public)
     print(f"import {name}: ok")
 print(f"maui imported from {maui.__file__}")
+
+from importlib.metadata import version
+
+pyarrow_version = version("pyarrow")
+release = tuple(int(part) for part in pyarrow_version.split(".")[:3])
+if release < (23, 0, 1):
+    raise SystemExit(f"::error::pip installed pyarrow {pyarrow_version}; 23.0.1 or later fixes GHSA-rgxp-2hwp-jwgg")
+print(f"pyarrow {pyarrow_version}: ok")
 EOF

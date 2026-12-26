@@ -35,7 +35,7 @@
   - requests = >=2.31
   - pydub = ^0.25.1
   - objgraph = ^3.6.1
-  - pyarrow = ^17.0.0
+  - pyarrow = >=17
   - fastparquet = ^2024.5.0
   - pypalettes = ^0.1.3
 
@@ -44,6 +44,12 @@
 ```bash
 $ pip install maui-software
 ```
+
+We recommend Python 3.11 or later. On Python 3.9 and 3.10, the latest Pillow
+releases (installed through matplotlib) do not include the fixes for several
+published security advisories, four of them critical, and on Python 3.9 the
+latest pyarrow does not include the fix for GHSA-rgxp-2hwp-jwgg. maui still
+supports those versions in 0.2.x.
 
 # Quick Start
 

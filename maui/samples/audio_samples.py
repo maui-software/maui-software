@@ -376,7 +376,9 @@ def _download_xc_files(df: pd.DataFrame, extract_path: str) -> pd.DataFrame:
             path_list.append(None)
             downloaded_list.append(False)
 
-    df["local_file_path"] = path_list
+    # object dtype keeps None for a failed download; pandas 3 would infer a string
+    # column and turn it into NaN.
+    df["local_file_path"] = pd.Series(path_list, index=df.index, dtype=object)
     df["file_downloaded"] = downloaded_list
 
     return df

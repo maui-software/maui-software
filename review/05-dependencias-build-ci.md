@@ -237,6 +237,12 @@ e Windows.
 - **`fillna` e downcasting:** mudaram de comportamento, com efeito em
   `polar_bar_plot`.
 - **`DataFrame.applymap`:** foi removido (usado nos notebooks locais).
+- **Achado na F0.10:** a inferência de string transforma o `None` de uma lista
+  em `NaN`. O `local_file_path` do `get_xc_data` deixava de ser `None` para um
+  download que falhou; a F0.10 cria a coluna com dtype `object`.
+- **Avisos do pandas 4 corrigidos na F0.10:** `Series.dt.dayofyear` (use
+  `day_of_year`) e `to_datetime` com inteiros e `format` (converter para texto
+  antes), ambos no `polar_bar_plot`.
 - **Correção:** CI com matriz pandas 2.2 e pandas 3.x. Rodar os testes com
   `pd.options.future.infer_string = True` já no pandas 2.2.
 
