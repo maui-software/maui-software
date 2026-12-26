@@ -58,6 +58,28 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-25 · Lean wheel and package checks before publishing (F0.7)
+
+- **Pull request / branch:** #99, `build/lean-wheel-and-publish-checks`.
+- **Files:** `pyproject.toml` (`exclude`), `.gitignore`,
+  `.github/scripts/smoke_test_wheel.sh` (new), `.github/workflows/tests.yml`,
+  `.github/workflows/publish_pypi.yml`, `AGENTS.md`,
+  `.claude/skills/maui-release/SKILL.md`, `review/12-plano.md`; `dist/`,
+  `docs/build/`, `.pyc` files and a notebook checkpoint removed from the git
+  index (kept on disk).
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** build configuration, CI configuration, a shell
+  script, and documentation of the release checks.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.7) and reviews the PR before merging.
+- **Verification:** locally, the wheel built from this branch is 0.05 MB and
+  passes the smoke test; the same import check fails on the published 0.2.7
+  (`pkg_resources`), as intended; 104 tests pass; `actionlint` and `shellcheck`
+  are clean. The publish workflow can only run on a release, so its first real
+  run will be 0.2.8. CI results: to be confirmed.
+
 ### 2026-12-25 · Xeno-canto API v3 with the user's key (F0.6)
 
 - **Pull request / branch:** #98, `feat/xeno-canto-api-v3`.
