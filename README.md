@@ -67,7 +67,8 @@ If you use them, cite the LEEC dataset: see the
 
 `samples.get_xc_data(query, extract_path, key=...)` downloads recordings from
 [Xeno-canto](https://xeno-canto.org). Its API (version 3) needs a **personal
-API key**, which registered xeno-canto.org users find on their account page.
+API key**, which registered xeno-canto.org users find on their
+[account page](https://xeno-canto.org/account).
 Pass it as `key=` or set the `XENO_CANTO_API_KEY` environment variable:
 
 ```python

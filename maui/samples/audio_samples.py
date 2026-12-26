@@ -170,7 +170,8 @@ def _xc_key(key):
     if not key:
         raise XenoCantoKeyError(
             "The Xeno-canto API (v3) needs a personal API key. Registered "
-            "xeno-canto.org users find theirs on their account page. Pass it as "
+            "xeno-canto.org users find theirs on their account page, "
+            "https://xeno-canto.org/account. Pass it as "
             f"get_xc_data(..., key=...) or set the {XC_KEY_ENV} environment "
             "variable. The key is personal: do not share it or commit it. maui "
             "does not write it to logs, messages or files."
@@ -386,7 +387,7 @@ def get_xc_data(q: dict, extract_path: str, key: str = None) -> pd.DataFrame:
     Retrieves and downloads Xeno-canto data based on a set of query parameters.
 
     The Xeno-canto API (version 3) needs a personal API key, which registered
-    xeno-canto.org users find on their account page.
+    xeno-canto.org users find on their account page, https://xeno-canto.org/account.
 
     Parameters
     ----------
