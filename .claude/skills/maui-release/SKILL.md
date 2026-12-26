@@ -8,7 +8,11 @@ description: Prepare a new maui-software release (version bump, development → 
 Two workflows ship a release, on different triggers:
 
 - `publish_pypi.yml` builds with Poetry and uploads to PyPI. It runs when the
-  GitHub release is published.
+  GitHub release is published, only for `v*` tags. Before uploading it fails if
+  the tag is not `v` + the version in `pyproject.toml` and `docs/source/conf.py`,
+  and runs `.github/scripts/smoke_test_wheel.sh` (`twine check`, wheel
+  contents, clean install and imports). The `package` job of `tests.yml` runs
+  the same checks on every PR, so they should already pass.
 - `documentation.yml` builds the Sphinx docs and pushes them to GitHub Pages. It
   runs on pushes and pull requests to `main` (and by hand, `workflow_dispatch`),
   not on the release. Merging `development` into `main` builds and deploys the
