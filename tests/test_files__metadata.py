@@ -530,7 +530,7 @@ def test_LOG_M01_leec_format_saved_by_a_tool(tmp_path):
 
 
 def test_LOG_M02_tag_not_replaced_inside_a_regex(tmp_path):
-    """A short tag such as d is not replaced inside an inserted regex such as \\d."""
+    r"""A short tag such as d is not replaced inside an inserted regex such as \d."""
     path = _write_formats(tmp_path, "site_d", {"site": r"(\d{3})", "d": "([a-z]+)"})
 
     metadata = files_metadata.extract_metadata(

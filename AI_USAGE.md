@@ -72,7 +72,8 @@ names the PR as `#<number>`.
   (F0.8a) and reviews the PR before merging.
 - **Verification:** the four new tests fail on the previous code and pass with
   the fix; locally on Python 3.12, 108 tests pass with the network test
-  deselected. CI results: to be confirmed.
+  deselected. In CI, `pylint -E`, the package checks and the tests on Python
+  3.9, 3.10, 3.11 and 3.12 pass, and a Codacy docstring finding was fixed.
 
 ### 2026-12-25 · CI: compare the docs version as text in the publish check
 
