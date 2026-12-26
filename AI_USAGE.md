@@ -82,7 +82,9 @@ names the PR as `#<number>`.
   quoting of values with spaces, the error format for an invalid key (HTTP 401)
   and an unknown tag (HTTP 400), and two file downloads. The recorded responses
   are checked by the script not to contain the key. Locally on Python 3.12, 104
-  tests pass with the network test deselected. CI results: to be confirmed.
+  tests pass with the network test deselected. In CI, `pylint -E` and the tests
+  on Python 3.9, 3.10, 3.11 and 3.12 pass, the docs build, and Codacy's
+  docstring findings were fixed.
 
 ### 2026-12-24 · Download the LEEC sample from the samples-v1 release with pooch (F0.5)
 
