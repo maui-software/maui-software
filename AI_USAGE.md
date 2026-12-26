@@ -58,6 +58,32 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-25 · Xeno-canto API v3 with the user's key (F0.6)
+
+- **Pull request / branch:** #98, `feat/xeno-canto-api-v3`.
+- **Files:** `maui/samples/audio_samples.py`, `maui/samples/__init__.py`,
+  `tests/test_audio_samples.py`, `tests/data/record_xc_v3.py` (new),
+  `tests/data/xc_v3_*.json` (new), `README.md`,
+  `review/05-dependencias-build-ci.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (API v3 client with pagination, retries and key
+  redaction), docstrings, README text, tests with mocked responses, and the
+  script that records real responses. The Xeno-canto documentation page blocks
+  automated access, so the agent based the request and response format on two
+  open-source v3 clients (scikit-maad's `maad.util.xeno_canto` and
+  `bghani/xcapi`).
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task, ran the recording
+  script with a personal API key (the key never reached the agent or the
+  repository) and reviews the PR before merging.
+- **Verification:** the maintainer's run against the real API confirmed the
+  pagination fields (213 recordings in 3 pages of 100, all collected by maui),
+  quoting of values with spaces, the error format for an invalid key (HTTP 401)
+  and an unknown tag (HTTP 400), and two file downloads. The recorded responses
+  are checked by the script not to contain the key. Locally on Python 3.12, 104
+  tests pass with the network test deselected. CI results: to be confirmed.
+
 ### 2026-12-24 · Download the LEEC sample from the samples-v1 release with pooch (F0.5)
 
 - **Pull request / branch:** #97, `feat/leec-sample-from-release`.
