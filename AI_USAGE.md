@@ -58,6 +58,24 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-25 · Fix spectrogram defaults, aggregation and polar angles (F0.8b)
+
+- **Pull request / branch:** #102, `fix/visualizations-quick-fixes`.
+- **Files:** `maui/visualizations/visualizations.py`,
+  `tests/test_visualizations.py`, `review/01-logica.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** bug fixing (`spectrogram_plot` modes and size,
+  `_aggregate_dataframe`, `polar_bar_plot` angles and categories), docstrings,
+  tests, and a premise correction in the review notes.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.8b) and authorized the agent to merge the Phase 0 pull requests without a
+  review of each one.
+- **Verification:** the spectrogram values are compared with scikit-maad's own
+  output; 13 of the new tests fail on the previous code and all pass with the
+  fix; locally on Python 3.12, 122 tests pass with the network test deselected.
+
 ### 2026-12-25 · Match file name tags by name, not by position (F0.8a)
 
 - **Pull request / branch:** #101, `fix/metadata-named-groups`.

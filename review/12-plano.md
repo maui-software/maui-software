@@ -422,10 +422,12 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   modo `amplitude`, `fig_size` do usuário, e o modo `mean`, que hoje passa na
   checagem mas não define `sxx_disp`; com os três modos tratados, tirar o
   `pylint: disable=possibly-used-before-assignment` posto na `F0.1`, e um teste
-  por modo), `LOG-V12` (`groupby()[col].agg`, `stddev` → `std`), `LOG-V30`
-  (ângulo = fração do ano), `LOG-V31` (sem categoria "0"). Testes que verificam
-  o conteúdo da figura (nomes dos traços, `theta` máximo menor que 360, cada
-  tique de mês sobre a barra do dia 1 do mês, `z` agregado), não só o tipo.
+  por modo; na implementação, o scikit-maad não tem modo `mean`, então ele saiu
+  da lista e é recusado, e os modos são `psd`, `amplitude` e `complex`),
+  `LOG-V12` (`groupby()[col].agg`, `stddev` → `std`), `LOG-V30` (ângulo = fração
+  do ano), `LOG-V31` (sem categoria "0"). Testes que verificam o conteúdo da
+  figura (nomes dos traços, `theta` máximo menor que 360, cada tique de mês
+  sobre a barra do dia 1 do mês, `z` agregado), não só o tipo.
 - **Depende de:** `F0.1`.
 
 ### F0.10 · Dependências da 0.2.8 sem versão vulnerável travada (P)
