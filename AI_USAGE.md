@@ -58,6 +58,25 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-26 · Prepare 0.2.8: changelog, quick start and version (F0.9)
+
+- **Pull request / branch:** #104, `release/prep-0.2.8`.
+- **Files:** `CHANGELOG.md` (new), `README.md`, `docs/source/index.rst`,
+  `docs/source/conf.py`, `pyproject.toml`, `AI_USAGE.md` (this entry and the
+  entries for #85 and #86).
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** release notes, documentation text, version bump, and
+  the record entries for #85 and #86, written from the maintainer's statement of
+  2026-12-23.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.9) and authorized the agent to merge the Phase 0 pull requests and publish
+  0.2.8 without a review of each step.
+- **Verification:** the new quick start was run on the bundled LEEC sample; the
+  changelog was checked against the merged pull requests and the public API diff
+  from v0.2.7; tests, `poetry check --lock` and the docs build pass.
+
 ### 2026-12-25 · Uncap pyarrow, update the lock and run on pandas 3 (F0.10)
 
 - **Pull request / branch:** #103, `fix/deps-0.2.8`.
@@ -459,6 +478,31 @@ names the PR as `#<number>`.
   relevant, so no "AI usage disclosure" section will be added to it (`DOC-11`
   closed as not applicable). A future paper that reuses this text must declare
   this use.
+
+### 2025-08-22 · change visualization name from histogram to stacked bar
+
+- **Pull request / branch:** #86, `change-histogram-name`.
+- **Files:** `maui/eda/eda.py`, `maui/eda/__init__.py`, `tests/test_eda.py`.
+- **Tools:** none for the code. CodeRabbit (AI code review bot) reviewed the PR.
+- **Nature of assistance:** code review comments only.
+- **Extent:** none for the code (maintainer's statement of 2026-12-23: apart
+  from the uses listed in this file, everything before that date was written by
+  hand; see "History before this record").
+- **Human oversight:** written and merged by the maintainer.
+- **Note:** merged after the v0.2.7 tag, so it first ships in 0.2.8. Entry added
+  on 2026-12-26 for the 0.2.8 release check.
+
+### 2025-08-22 · fix polar bar plot legend colors
+
+- **Pull request / branch:** #85, `fix-polar-bar-plot`.
+- **Files:** `maui/visualizations/visualizations.py`.
+- **Tools:** none for the code. CodeRabbit (AI code review bot) reviewed the PR.
+- **Nature of assistance:** code review comments only.
+- **Extent:** none for the code (maintainer's statement of 2026-12-23, as for
+  #86).
+- **Human oversight:** written and merged by the maintainer.
+- **Note:** merged after the v0.2.7 tag, so it first ships in 0.2.8. Entry added
+  on 2026-12-26 for the 0.2.8 release check.
 
 ### 2025-07-16 · CodeRabbit docstrings for `parallel-coordinates-plot` (commit `6ccdf2c`)
 
