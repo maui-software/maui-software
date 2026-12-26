@@ -1,0 +1,88 @@
+# Changelog
+
+All notable changes to maui-software are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project uses [Semantic Versioning](https://semver.org/). While the version is
+0.x, a release with incompatible changes raises the minor version.
+
+Releases before 0.2.8 have no notes; see the
+[GitHub releases](https://github.com/maui-software/maui-software/releases).
+
+## [0.2.8] - 2026-12-26
+
+A hotfix release: 0.2.7 does not import on a clean Python 3.12 environment, and
+several functions fail with their default arguments.
+
+### Breaking
+
+- `samples.get_xc_data` uses the Xeno-canto API version 3, because version 2 no
+  longer works. Version 3 needs a personal API key, found on the
+  [xeno-canto.org account page](https://xeno-canto.org/account): pass it as
+  `key=` or set the `XENO_CANTO_API_KEY` environment variable. Queries use the
+  API's tags (for example `{"gen": "Pitangus", "cnt": "brazil"}`); the old list
+  of accepted query keys is gone, and the API rejects unknown tags.
+- `samples.get_audio_sample("leec")` downloads the sample once into a cache
+  (`MAUI_CACHE_DIR`, or the user cache directory such as `~/.cache/maui`) and
+  checks its SHA-256 hash, instead of downloading it from Google Drive into the
+  installed package. It raises `ValueError` for an unknown dataset.
+- `visualizations.spectrogram_plot` rejects `mode="mean"`. scikit-maad has no
+  such mode, so it never worked. The modes are `psd` (the new default),
+  `amplitude` and `complex`.
+
+### Added
+
+- `eda.stacked_bar_analysis`, the new name of `eda.histogram_analysis`.
+- `samples.XenoCantoKeyError`, raised when no Xeno-canto key is given or the API
+  rejects it, and `samples.XenoCantoError`, raised for other API errors. The key
+  never appears in logs, warnings or error messages.
+
+### Deprecated
+
+- `eda.histogram_analysis`: use `eda.stacked_bar_analysis`. The old name still
+  works and emits a `DeprecationWarning`.
+
+### Fixed
+
+- `import maui.eda` no longer needs `setuptools` (`pkg_resources`), so maui
+  imports on a clean Python 3.12 environment. The LEEC PDF report
+  (`eda.export_file_names_summary_pdf_leec`) works again.
+- `acoustic_indices.calculate_acoustic_indices`:
+  - a file that cannot be read gets a row of missing values and a warning,
+    instead of stopping the whole run;
+  - the index columns keep their numeric types;
+  - with `parallel=True`, a worker that dies (for example out of memory) no
+    longer hangs the run or leaves processes behind, and two runs at the same
+    time do not share temporary files.
+- File name metadata: tags are matched by name, so a format whose tags are not
+  in the template's order, or whose regex contains another tag's name, gets the
+  right values.
+- `visualizations.spectrogram_plot` runs with its default arguments, accepts the
+  documented `amplitude` mode and keeps the `fig_size` it is given.
+- `visualizations.diel_plot` with `agg_type="stddev"` or `"var"` works, and
+  every aggregation uses only the plotted column.
+- `visualizations.polar_bar_plot`: the angle of each day is its fraction of the
+  year (the day of the year used to be read as degrees, so days 361 to 366
+  overlapped days 1 to 6), the month ticks are on the first day of each month,
+  days without data no longer add a category "0", and the categories use
+  plotly's qualitative palette.
+- `visualizations.parallel_coordinates_plot` colors a text column by category
+  with pandas 3, whose strings are no longer of the `object` type.
+- `samples.get_xc_data` returns `None` in `local_file_path` for a failed
+  download with pandas 3 too.
+
+### Removed
+
+- The `gdown` dependency.
+- Test data, logos, notebook checkpoints and bytecode from the wheel, which went
+  from 20 MB to under 0.1 MB.
+
+### Security
+
+- `pyarrow` is no longer capped below 18, so pip can install a version with the
+  fix for GHSA-rgxp-2hwp-jwgg (23.0.1 or later).
+- We recommend Python 3.11 or later. On Python 3.9 and 3.10, the latest Pillow
+  releases (installed through matplotlib) do not include the fixes for several
+  published security advisories, four of them critical. On Python 3.9, the
+  latest pyarrow does not include the fix above.
+
+[0.2.8]: https://github.com/maui-software/maui-software/compare/v0.2.7...v0.2.8
