@@ -37,7 +37,6 @@
   - objgraph = ^3.6.1
   - pyarrow = >=17
   - fastparquet = ^2024.5.0
-  - pypalettes = ^0.1.3
 
 # Installation
 
@@ -53,15 +52,21 @@ supports those versions in 0.2.x.
 
 # Quick Start
 
-To use `maui-software`, one must have a single audio file or, preferencially, a set of audio files and load them as follows:
+To use `maui-software`, one must have a single audio file or, preferably, a set of audio files and load them as follows:
 
 ```python
 from maui import io
 audio_dir = 'PATH_TO_DIRECTORY'
-df = io.get_audio_info(audio_dir, store_duration=1, perc_sample=0.01)
+df = io.get_audio_info(audio_dir, format_name="LEEC_FILE_FORMAT", store_duration=True)
 
 df
 ```
+
+`format_name` names the file name format that maui reads the metadata from.
+`LEEC_FILE_FORMAT` (for example `LEEC40__0__20170110_213900_br.wav`) comes with
+maui; for other names, describe the format in a YAML file and pass it as
+`format_file_path`. `perc_sample` (between 0 and 1) loads a random fraction of
+the files.
 
 # Sample data
 
