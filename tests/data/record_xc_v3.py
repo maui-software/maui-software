@@ -1,13 +1,15 @@
-"""Record Xeno-canto API v3 responses for the tests, and check the API by hand.
+"""Record Xeno-canto API v3 responses for the tests, and check the API by hand."""
 
-Needs a personal key in the environment (it is never printed or saved):
-
-    XENO_CANTO_API_KEY=... poetry run python tests/data/record_xc_v3.py
-
-It checks the query syntax, pagination, quoting and error format against the
-real API, downloads two files into a temporary directory, and writes trimmed
-responses to tests/data/xc_v3_*.json (two recordings on page 1, one on page 2).
-"""
+# Needs a personal key in the environment; the script never prints or saves it.
+# Read it without echo, so it stays out of the screen and the shell history:
+#
+#     read -rs XENO_CANTO_API_KEY && export XENO_CANTO_API_KEY
+#     poetry run python tests/data/record_xc_v3.py
+#
+# It checks the query syntax, pagination, quoting and error format against the
+# real API, downloads two files into a temporary directory, and writes trimmed
+# responses to tests/data/xc_v3_*.json (two recordings on page 1, one on
+# page 2).
 
 # A maintenance script: it calls maui's private Xeno-canto helpers on purpose.
 # pylint: disable=protected-access

@@ -178,6 +178,7 @@ class FakeResponse:
     """A minimal stand-in for requests.Response."""
 
     def __init__(self, status_code=200, data=None, content=b"audio"):
+        """Store the status code, the JSON body (None for none) and the content."""
         self.status_code = status_code
         self.data = data
         self.content = content
@@ -198,9 +199,11 @@ class FakeResponse:
         yield self.content
 
     def __enter__(self):
+        """Return the response, as requests does in a with block."""
         return self
 
     def __exit__(self, *exc_info):
+        """Do not suppress exceptions."""
         return False
 
 
