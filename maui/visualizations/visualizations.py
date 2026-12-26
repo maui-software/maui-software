@@ -32,7 +32,6 @@ import re
 
 from dateutil import parser
 import pandas as pd
-from pandas.api.types import CategoricalDtype
 import numpy as np
 import matplotlib as plt
 import plotly.express as px
@@ -1446,7 +1445,7 @@ def polar_bar_plot(
 
     # 1.2. Create a 'day_of_year' column
 
-    df["day_of_year"] = df[date_time_col].dt.dayofyear
+    df["day_of_year"] = df[date_time_col].dt.day_of_year
 
     # 2. Aggregate dataframe by day of year and categories. Days without data get
     # no bar; they used to be merged in with every column filled with 0, which
@@ -1462,7 +1461,7 @@ def polar_bar_plot(
     df_full["angle"] = _day_of_year_to_angle(df_full["day_of_year"])
 
     # 5. Create a new column for the day of the month
-    df_full["date"] = pd.to_datetime(df_full["day_of_year"], format="%j")
+    df_full["date"] = pd.to_datetime(df_full["day_of_year"].astype(str), format="%j")
     df_full["day_of_month"] = df_full["date"].dt.day
 
     # 6. Calculate percentages if needed
@@ -1601,10 +1600,9 @@ def parallel_coordinates_plot(
     assert color_col in df.columns, f"'{color_col}' is not in {df.columns}."
 
     # Handle categorical coloring
-    if (
-        isinstance(df[color_col].dtype, CategoricalDtype)
-        or df[color_col].dtype == object
-    ):
+    # Anything that is not a number is a category. Checking for the object dtype
+    # missed strings in pandas 3, whose dtype is str (LOG-V41).
+    if not pd.api.types.is_numeric_dtype(df[color_col]):
         df["_color_code"] = df[color_col].astype("category").cat.codes
         categories = list(df[color_col].astype("category").cat.categories)
         palette = qualitative.Plotly

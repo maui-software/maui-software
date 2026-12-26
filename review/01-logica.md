@@ -628,6 +628,9 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
   ramo categórico não é usado e strings são passadas como cor numérica. Ver
   `DEP-10`.
 - **Correção:** `pd.api.types.is_numeric_dtype` para decidir.
+- **Feito na F0.10:** o lock atualizado instala o pandas 3.1.2 no Python 3.11 e
+  no 3.12, e a falha apareceu na CI (`cmax` recebia uma string). Confirmado; a
+  correção acima entrou na 0.2.8. A `LOG-V42` continua na `F1.7`.
 
 ### LOG-V42 · P2 · 🔎 Cores com NaN e booleanos
 

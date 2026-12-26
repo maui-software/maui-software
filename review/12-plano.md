@@ -444,6 +444,14 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   test de `F0.7`).
 - **Depende de:** `F0.5` (que remove o `gdown` e a cadeia dele do lock) e
   `F0.7`.
+- **Nota da implementação:** a premissa de que a CI continuaria no pandas 2 até
+  a `F1.7` não vale. O `poetry update` resolve o pandas 3.1.2 no Python 3.11 e
+  no 3.12 (o 2.3.3 no 3.9 e no 3.10), e a faixa `pandas>=1.5` já leva o pandas 3
+  a quem instala a 0.2.7 nesses Pythons. A F0.10 inclui então a `LOG-V41`
+  (`is_numeric_dtype`), o `None` do `get_xc_data` e os dois avisos do pandas 4
+  no `polar_bar_plot` (`DEP-10`). O smoke test confere que o pip resolve um
+  `pyarrow` 23.0.1 ou mais novo. No lock, o 3.10 fica com o pyarrow 21 e o
+  Pillow 11.3, porque o Poetry agrupa o 3.9 e o 3.10; isso só afeta a CI.
 
 ### F0.9 · Release 0.2.8 (P)
 
@@ -562,7 +570,8 @@ necessidade.
 
 ### F1.7 · pandas 3 (P)
 
-- **Resolve:** `DEP-10`, `LOG-V41` (`is_numeric_dtype`), `LOG-V42`.
+- **Resolve:** `DEP-10`, `LOG-V41` (`is_numeric_dtype`, feito na `F0.10`),
+  `LOG-V42`.
 - **Testes:** a matriz roda pandas 2.2 e 3.x; no 2.2, com
   `future.infer_string = True`.
 - **Depende de:** `F1.2`.

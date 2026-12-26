@@ -1308,7 +1308,7 @@ def test_LOG_V30_angles_are_fractions_of_the_year():
     assert theta.min() == 0
     assert theta.max() < 360
 
-    month_starts = pd.date_range(start="2023-01-01", periods=12, freq="MS").dayofyear
+    month_starts = pd.date_range(start="2023-01-01", periods=12, freq="MS").day_of_year
     angle_of_day = dict(zip(range(1, 366), theta))
     expected_ticks = [angle_of_day[day] for day in month_starts]
     np.testing.assert_allclose(fig.layout.polar.angularaxis.tickvals, expected_ticks)
@@ -1321,3 +1321,39 @@ def test_LOG_V31_no_phantom_category():
     )
 
     assert sorted(trace.name for trace in fig.data) == ["A", "B"]
+
+
+@pytest.mark.parametrize("dtype", ["object", "string", "category"])
+def test_LOG_V41_text_colors_are_categories(dtype):
+    """Text colors get one code per category whatever the pandas string dtype."""
+    df = pd.DataFrame(
+        {
+            "index1": [0.1, 0.2, 0.3, 0.4],
+            "index2": [1.0, 2.0, 3.0, 4.0],
+            "group": pd.Series(["b", "a", "b", "c"], dtype=dtype),
+        }
+    )
+
+    fig = visualizations.parallel_coordinates_plot(
+        df, ["index1", "index2"], color_col="group", show_plot=False
+    )
+
+    assert list(fig.data[0].line.color) == [1, 0, 1, 2]
+    assert (fig.data[0].line.cmin, fig.data[0].line.cmax) == (0, 2)
+
+
+def test_LOG_V41_numeric_categories_are_categories():
+    """A categorical column of numbers is colored by category, not as a number."""
+    df = pd.DataFrame(
+        {
+            "index1": [0.1, 0.2, 0.3],
+            "index2": [1.0, 2.0, 3.0],
+            "site": pd.Categorical([30, 10, 30]),
+        }
+    )
+
+    fig = visualizations.parallel_coordinates_plot(
+        df, ["index1", "index2"], color_col="site", show_plot=False
+    )
+
+    assert list(fig.data[0].line.color) == [1, 0, 1]
