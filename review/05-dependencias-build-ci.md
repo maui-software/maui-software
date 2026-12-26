@@ -96,6 +96,15 @@ e Windows.
   - ⚠️ a documentação da v3 não pôde ser lida (o site bloqueia acesso
     automatizado). Conferir manualmente a sintaxe da query (a v3 parece exigir
     tags, como `cnt:`) e os campos de paginação.
+  - **Verificado em 2026-12-25 (F0.6, #98)** pelo mantenedor, com a própria
+    chave e `tests/data/record_xc_v3.py`: endpoint
+    `https://xeno-canto.org/api/3/recordings` com `query`, `page` e `key`; a
+    resposta traz `numRecordings`, `numSpecies`, `page`, `numPages` e
+    `recordings`, com 100 gravações por página; valores com espaço vão entre
+    aspas (`cnt:"united kingdom"`); a v3 só aceita tags, e uma tag desconhecida
+    devolve HTTP 400 com `{"error": "client_error", "message": ...}`; chave
+    inválida devolve HTTP 401 no mesmo formato, apontando para
+    `https://xeno-canto.org/account`.
 - **Decidido: manter, com a chave de cada usuário.** A lib deve deixar isso
   claro e não criar armadilhas:
   - `samples.xeno_canto(query, key=None)`: sem `key`, a função lê

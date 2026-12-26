@@ -1,0 +1,4 @@
+{
+  "error": "client_error",
+  "message": "Missing or invalid 'key' parameter. Visit https://xeno-canto.org/account to retrieve your API key."
+}

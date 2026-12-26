@@ -14,6 +14,8 @@ test_get_audio_sample_valid_dataset_leec(tmp_path)
     Test `get_audio_sample` with a valid dataset (LEEC).
 """
 
+import json
+import logging
 import os
 import zipfile
 from unittest.mock import patch, MagicMock
@@ -21,6 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+import requests
 
 from maui import samples
 
@@ -160,200 +163,227 @@ def test_get_audio_sample_valid_dataset_leec(tmp_path):
     assert not PACKAGE_DATA.exists()
 
 
-# Test for get_xc_data
-@patch("requests.get")
-@patch("urllib.request.urlretrieve")
-@patch("os.path.exists", return_value=False)
-@patch("os.makedirs")
-def test_get_xc_data_success(
-    mock_makedirs, mock_exists, mock_urlretrieve, mock_requests_get
-):
-    """
-    Test the `get_xc_data` function for a successful API request and file download.
+# --- Xeno-canto API v3 (F0.6) -------------------------------------------------
 
-    This test checks the case where the API request is successful, and the files
-    are downloaded and saved to the specified directory. The test mocks the API
-    response and the file download function to simulate a successful response
-    from the Xeno-canto API.
+XC_DATA = Path(__file__).parent / "data"
+FAKE_KEY = "test-key-0123456789"
 
-    Parameters
-    ----------
-    mock_makedirs : MagicMock
-        Mock for the `os.makedirs` function to simulate directory creation.
-    mock_exists : MagicMock
-        Mock for the `os.path.exists` function to simulate the file existence check.
-    mock_urlretrieve : MagicMock
-        Mock for the `urllib.request.urlretrieve` function to simulate file download.
-    mock_requests_get : MagicMock
-        Mock for the `requests.get` function to simulate the API request.
 
-    Raises
-    ------
-    AssertionError
-        If the DataFrame does not contain the expected columns or values.
+def _xc_json(name):
+    with open(XC_DATA / f"xc_v3_{name}.json", encoding="utf-8") as handle:
+        return json.load(handle)
 
-    Notes
-    -----
-    - The test mocks the response from the Xeno-canto API and simulates the download
-    of audio files.
-    - After calling `get_xc_data`, it checks that the DataFrame contains the expected
-    columns and values.
-    """
-    # Mock the API response for _get_xc_dataset
-    mock_response = MagicMock()
-    mock_response.status_code = 200
-    mock_response.json.return_value = {
-        "recordings": [
-            {
-                "id": "1",
-                "file-name": "sample.mp3",
-                "file": "http://example.com/sample.mp3",
-            }
-        ]
+
+class FakeResponse:
+    """A minimal stand-in for requests.Response."""
+
+    def __init__(self, status_code=200, data=None, content=b"audio"):
+        """Store the status code, the JSON body (None for none) and the content."""
+        self.status_code = status_code
+        self.data = data
+        self.content = content
+
+    def json(self):
+        """Return the JSON body, or raise ValueError if there is none."""
+        if self.data is None:
+            raise ValueError("no JSON")
+        return self.data
+
+    def raise_for_status(self):
+        """Raise requests.HTTPError for a 4xx or 5xx status."""
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"HTTP {self.status_code}")
+
+    def iter_content(self, chunk_size=1):  # pylint: disable=unused-argument
+        """Yield the body in one block."""
+        yield self.content
+
+    def __enter__(self):
+        """Return the response, as requests does in a with block."""
+        return self
+
+    def __exit__(self, *exc_info):
+        """Do not suppress exceptions."""
+        return False
+
+
+def _fake_xc(api_responses, file_response=None):
+    """Return a requests.get stand-in: API pages from `api_responses`, then files."""
+    api_responses = list(api_responses)
+
+    def get(url, timeout=None, stream=False, **_):
+        assert timeout is not None
+        if url == XC_API_URL:
+            response = api_responses.pop(0)
+            if isinstance(response, Exception):
+                raise response
+            return response
+        assert stream
+        return file_response or FakeResponse()
+
+    return get
+
+
+XC_API_URL = "https://xeno-canto.org/api/3/recordings"
+
+
+@pytest.fixture(name="xc_env")
+def xc_env_fixture(monkeypatch):
+    """No key in the environment, and no waiting between retries."""
+    monkeypatch.delenv("XENO_CANTO_API_KEY", raising=False)
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+
+
+def test_xc_all_pages_downloaded(xc_env, tmp_path):  # pylint: disable=unused-argument
+    """Every page of results is fetched from API v3 and every file downloaded."""
+    pages = [
+        FakeResponse(data=_xc_json("page_1")),
+        FakeResponse(data=_xc_json("page_2")),
+    ]
+    get = MagicMock(side_effect=_fake_xc(pages))
+
+    with patch("requests.get", get):
+        df = samples.get_xc_data(
+            {"gen": "Pitangus", "cnt": "brazil"}, tmp_path, key=FAKE_KEY
+        )
+
+    expected = _xc_json("page_1")["recordings"] + _xc_json("page_2")["recordings"]
+    assert df["id"].tolist() == [rec["id"] for rec in expected]
+    assert df["file_downloaded"].all()
+    assert sorted(os.listdir(tmp_path)) == sorted(rec["file-name"] for rec in expected)
+
+    api_calls = [c for c in get.call_args_list if c.args[0] == XC_API_URL]
+    assert [c.kwargs["params"]["page"] for c in api_calls] == [1, 2]
+    assert api_calls[0].kwargs["params"]["query"] == "gen:Pitangus cnt:brazil"
+    assert api_calls[0].kwargs["params"]["key"] == FAKE_KEY
+    assert not any("/api/2/" in c.args[0] for c in get.call_args_list)
+
+
+def test_xc_values_with_spaces_are_quoted(
+    xc_env, tmp_path
+):  # pylint: disable=unused-argument
+    """A value with spaces is quoted in the query, as Xeno-canto requires."""
+    page = _xc_json("page_2")
+    page["numPages"] = 1
+    get = MagicMock(side_effect=_fake_xc([FakeResponse(data=page)]))
+
+    with patch("requests.get", get):
+        samples.get_xc_data({"cnt": "united kingdom", "q": "A"}, tmp_path, key=FAKE_KEY)
+
+    assert get.call_args_list[0].kwargs["params"]["query"] == 'cnt:"united kingdom" q:A'
+
+
+def test_xc_missing_key(xc_env, tmp_path):  # pylint: disable=unused-argument
+    """Without a key, a ValueError explains where to get one; nothing is requested."""
+    with patch("requests.get") as get:
+        with pytest.raises(samples.XenoCantoKeyError, match="XENO_CANTO_API_KEY"):
+            samples.get_xc_data({"cnt": "brazil"}, tmp_path)
+
+    assert issubclass(samples.XenoCantoKeyError, ValueError)
+    get.assert_not_called()
+
+
+def test_xc_key_from_environment(
+    xc_env, tmp_path, monkeypatch
+):  # pylint: disable=unused-argument
+    """The key is read from XENO_CANTO_API_KEY when it is not passed."""
+    monkeypatch.setenv("XENO_CANTO_API_KEY", FAKE_KEY)
+    page = _xc_json("page_2")
+    page["numPages"] = 1
+    get = MagicMock(side_effect=_fake_xc([FakeResponse(data=page)]))
+
+    with patch("requests.get", get):
+        samples.get_xc_data({"cnt": "brazil"}, tmp_path)
+
+    assert get.call_args_list[0].kwargs["params"]["key"] == FAKE_KEY
+
+
+def test_xc_api_error(xc_env, tmp_path):  # pylint: disable=unused-argument
+    """An API error is raised with Xeno-canto's message, without retrying."""
+    get = MagicMock(side_effect=_fake_xc([FakeResponse(400, _xc_json("error"))]))
+
+    with patch("requests.get", get):
+        with pytest.raises(samples.XenoCantoError) as error:
+            samples.get_xc_data({"cnt": "brazil"}, tmp_path, key=FAKE_KEY)
+
+    assert _xc_json("error")["message"] in str(error.value)
+    assert FAKE_KEY not in str(error.value)
+    assert get.call_count == 1
+
+
+def test_xc_key_never_leaks(
+    xc_env, tmp_path, caplog
+):  # pylint: disable=unused-argument
+    """The key is not in the error, its traceback context, or the logs."""
+    url = f"{XC_API_URL}?query=cnt%3Abrazil&page=1&key={FAKE_KEY}"
+
+    def failing_get(*args, **kwargs):
+        # urllib3 logs the full request URL at DEBUG level.
+        logging.getLogger("urllib3.connectionpool").debug('"GET %s HTTP/1.1" 503', url)
+        raise requests.ConnectionError(f"Max retries exceeded with url: {url}")
+
+    caplog.set_level(logging.DEBUG)
+    with patch("requests.get", side_effect=failing_get) as get:
+        with pytest.raises(samples.XenoCantoError) as error:
+            samples.get_xc_data({"cnt": "brazil"}, tmp_path, key=FAKE_KEY)
+
+    assert get.call_count == 3
+    assert FAKE_KEY not in str(error.value)
+    assert error.value.__suppress_context__
+    assert "key=***" in caplog.text
+    assert FAKE_KEY not in caplog.text
+
+
+def test_xc_transient_failure_is_retried(
+    xc_env, tmp_path
+):  # pylint: disable=unused-argument
+    """A 503 without an API error and a timeout are retried."""
+    page = _xc_json("page_2")
+    page["numPages"] = 1
+    responses = [FakeResponse(503), requests.Timeout("slow"), FakeResponse(data=page)]
+    get = MagicMock(side_effect=_fake_xc(responses))
+
+    with patch("requests.get", get):
+        df = samples.get_xc_data({"cnt": "brazil"}, tmp_path, key=FAKE_KEY)
+
+    assert len(df) == len(page["recordings"])
+
+
+def test_xc_no_recordings(xc_env, tmp_path):  # pylint: disable=unused-argument
+    """No match gives an empty DataFrame and a warning."""
+    empty = {
+        "numRecordings": "0",
+        "numSpecies": "0",
+        "page": 1,
+        "numPages": 1,
+        "recordings": [],
     }
-    mock_requests_get.return_value = mock_response
+    get = MagicMock(side_effect=_fake_xc([FakeResponse(data=empty)]))
 
-    # Mock the file download in _download_xc_files
-    mock_urlretrieve.return_value = ("/path/to/sample.mp3", None)
+    with patch("requests.get", get):
+        with pytest.warns(UserWarning, match="No Xeno-canto recordings"):
+            df = samples.get_xc_data({"gen": "Nonexistent"}, tmp_path, key=FAKE_KEY)
 
-    q = {"gen": "Pica", "cnt": "brazil"}
-    extract_path = Path("./test_files")
-
-    # Call the actual method without mocking the private methods
-    df = samples.get_xc_data(q, extract_path)
-
-    assert isinstance(df, pd.DataFrame)
-    assert "local_file_path" in df.columns
-    assert "file_downloaded" in df.columns
-    assert df["file_downloaded"].iloc[0] == 1
-    assert df["local_file_path"].iloc[0] == os.path.join(extract_path, "sample.mp3")
-
-
-@patch("requests.get")
-@patch("os.path.exists", return_value=True)
-@patch("os.makedirs")
-def test_get_xc_data_file_exists(mock_makedirs, mock_exists, mock_requests_get):
-    """
-    Test the `get_xc_data` function when the files already exist in the target directory.
-
-    This test simulates the case where the file to be downloaded already exists in the
-    target directory.
-    The test mocks the API response and checks that the file download is skipped if
-    the file is already present.
-
-    Parameters
-    ----------
-    mock_makedirs : MagicMock
-        Mock for the `os.makedirs` function to simulate directory creation.
-    mock_exists : MagicMock
-        Mock for the `os.path.exists` function to simulate the file existence check.
-    mock_requests_get : MagicMock
-        Mock for the `requests.get` function to simulate the API request.
-
-    Raises
-    ------
-    AssertionError
-        If the DataFrame does not contain the expected columns or values.
-
-    Notes
-    -----
-    - The test mocks the Xeno-canto API response to provide sample recording data.
-    - The test checks that the file is not downloaded again if it already exists in
-    the specified directory.
-    """
-    # Mock the API response for _get_xc_dataset
-    mock_response = MagicMock()
-    mock_response.status_code = 200
-    mock_response.json.return_value = {
-        "recordings": [
-            {
-                "id": "1",
-                "file-name": "sample.mp3",
-                "file": "http://example.com/sample.mp3",
-            }
-        ]
-    }
-    mock_requests_get.return_value = mock_response
-
-    q = {"gen": "Pica", "cnt": "brazil"}
-    extract_path = Path("./test_files")
-
-    # Call the actual method without mocking the private methods
-    df = samples.get_xc_data(q, extract_path)
-    print(df)
-
-    assert isinstance(df, pd.DataFrame)
-    assert "local_file_path" in df.columns
-    assert "file_downloaded" in df.columns
-    assert df["file_downloaded"].iloc[0] == 1
-    assert df["local_file_path"].iloc[0] == os.path.join(extract_path, "sample.mp3")
-
-
-@patch("requests.get")
-def test_get_xc_data_no_recordings(mock_requests_get):
-    """
-    Test the `get_xc_data` function when no recordings are found by the API.
-
-    This test simulates the scenario where the API returns a valid response but
-    contains no recordings.
-    It ensures that the function returns an empty DataFrame when there are no
-    recordings.
-
-    Parameters
-    ----------
-    mock_requests_get : MagicMock
-        Mock for the `requests.get` function to simulate the API request.
-
-    Raises
-    ------
-    AssertionError
-        If the returned DataFrame is not empty as expected.
-
-    Notes
-    -----
-    - The test simulates an API response with an empty list of recordings.
-    - It verifies that the `get_xc_data` function returns an empty DataFrame when
-    no recordings are found.
-    """
-    # Mock the API response for _get_xc_dataset with no recordings
-    mock_response = MagicMock()
-    mock_response.status_code = 200
-    mock_response.json.return_value = {"recordings": []}
-    mock_requests_get.return_value = mock_response
-
-    q = {"gen": "Pica", "cnt": "brazil"}
-    extract_path = "./test_files"
-
-    # Call the actual method
-    df = samples.get_xc_data(q, extract_path)
-
-    assert isinstance(df, pd.DataFrame)
     assert df.empty
 
 
-def test_get_xc_data_invalid_query():
-    """
-    Test the `get_xc_data` function with invalid query parameters.
+def test_xc_existing_file_and_failed_download(
+    xc_env, tmp_path
+):  # pylint: disable=unused-argument
+    """An existing file is not downloaded again; a failed download gets None."""
+    page = _xc_json("page_1")
+    page["numPages"] = 1
+    first, second = page["recordings"]
+    (tmp_path / first["file-name"]).write_bytes(b"already here")
+    get = MagicMock(
+        side_effect=_fake_xc([FakeResponse(data=page)], file_response=FakeResponse(404))
+    )
 
-    This test ensures that the function raises a `ValueError` when the query
-    dictionary contains invalid keys.
-    It verifies the function's ability to validate query parameters against
-    an allowed set.
+    with patch("requests.get", get):
+        df = samples.get_xc_data({"cnt": "brazil"}, tmp_path, key=FAKE_KEY)
 
-    Raises
-    ------
-    ValueError
-        If the query contains unexpected keys.
-
-    Notes
-    -----
-    - The test provides an invalid query dictionary and checks if the
-    function raises a `ValueError`.
-    - It ensures that the `get_xc_data` function only accepts valid query
-    parameters.
-    """
-    q = {"invalid_key": "Pica"}
-    extract_path = "./test_files"
-
-    with pytest.raises(ValueError, match="Unexpected keys found"):
-        samples.get_xc_data(q, extract_path)
+    assert df["file_downloaded"].tolist() == [True, False]
+    assert df["local_file_path"].iloc[0] == os.path.join(tmp_path, first["file-name"])
+    assert df["local_file_path"].iloc[1] is None
+    assert (tmp_path / first["file-name"]).read_bytes() == b"already here"
+    assert not (tmp_path / second["file-name"]).exists()

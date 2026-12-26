@@ -382,6 +382,10 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
   auditoria. O mantenedor roda uma consulta real com a própria chave para
   confirmar a sintaxe e os campos de paginação, e as respostas gravadas saem
   dessa execução (sem a chave).
+- **Feito (2026-12-25, #98):** a consulta real confirmou a sintaxe e a paginação
+  (ver `DEP-02`). A lista local de tags, que era da v2 (`group`, `lng`), saiu: o
+  Xeno-canto valida as tags e devolve HTTP 400 para as desconhecidas, com uma
+  mensagem que o `XenoCantoError` repassa.
 - **Depende de:** `F0.5` (mesmo arquivo; em sequência para evitar conflito).
 
 ### F0.7 · Empacotamento enxuto e smoke test de publicação (P)
