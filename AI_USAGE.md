@@ -78,7 +78,9 @@ names the PR as `#<number>`.
   passes the smoke test; the same import check fails on the published 0.2.7
   (`pkg_resources`), as intended; 104 tests pass; `actionlint` and `shellcheck`
   are clean. The publish workflow can only run on a release, so its first real
-  run will be 0.2.8. CI results: to be confirmed.
+  run will be 0.2.8. In CI, the new `package` job passes (twine check, 0.05 MB
+  wheel, clean install and imports), as do `pylint -E`, the tests on Python
+  3.9, 3.10, 3.11 and 3.12, and the docs build.
 
 ### 2026-12-25 · Xeno-canto API v3 with the user's key (F0.6)
 
