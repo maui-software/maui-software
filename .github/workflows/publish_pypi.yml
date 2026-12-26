@@ -36,9 +36,12 @@ jobs:
             echo "::error::Release tag $TAG does not match pyproject.toml version $version (expected v$version)"
             exit 1
           fi
+          # Compare the values as text: in a regex, the dots of $version would
+          # match any character (0.2.7 would accept 0.217).
           for name in release version; do
-            if ! grep -qE "^$name = ['\"]$version['\"]" docs/source/conf.py; then
-              echo "::error::docs/source/conf.py: $name is not $version"
+            value="$(sed -nE "s/^$name = ['\"]([^'\"]*)['\"].*/\1/p" docs/source/conf.py)"
+            if [ "$value" != "$version" ]; then
+              echo "::error::docs/source/conf.py: $name is '$value', not $version"
               exit 1
             fi
           done
