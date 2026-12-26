@@ -58,6 +58,20 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-25 · CI: compare the docs version as text in the publish check
+
+- **Pull request / branch:** #100, `fix/publish-version-check`.
+- **Files:** `.github/workflows/publish_pypi.yml`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension); CodeRabbit (AI review bot) found the bug in its review of
+  #99.
+- **Nature of assistance:** bug fixing in CI configuration.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer reviews the PR before merging.
+- **Verification:** the shell code, run locally, passes for the current version
+  and rejects a different one and a look-alike (`0.217` for `0.2.7`);
+  `actionlint` is clean.
+
 ### 2026-12-25 · Lean wheel and package checks before publishing (F0.7)
 
 - **Pull request / branch:** #99, `build/lean-wheel-and-publish-checks`.
