@@ -58,6 +58,22 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-25 · Match file name tags by name, not by position (F0.8a)
+
+- **Pull request / branch:** #101, `fix/metadata-named-groups`.
+- **Files:** `maui/files_metadata/files_metadata.py`,
+  `tests/test_files__metadata.py`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** bug fixing (named regex groups, single-pass template
+  substitution), docstrings and tests.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.8a) and reviews the PR before merging.
+- **Verification:** the four new tests fail on the previous code and pass with
+  the fix; locally on Python 3.12, 108 tests pass with the network test
+  deselected. CI results: to be confirmed.
+
 ### 2026-12-25 · CI: compare the docs version as text in the publish check
 
 - **Pull request / branch:** #100, `fix/publish-version-check`.
