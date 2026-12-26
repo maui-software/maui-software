@@ -1,0 +1,6 @@
+﻿maui.samples.XenoCantoError
+===========================
+
+.. currentmodule:: maui.samples
+
+.. autoexception:: XenoCantoError

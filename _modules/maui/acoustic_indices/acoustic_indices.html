@@ -1,0 +1,638 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>maui.acoustic_indices.acoustic_indices &mdash; maui-software 0.2.8 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+
+  
+    <link rel="shortcut icon" href="../../../_static/favicon.ico"/>
+      <script src="../../../_static/documentation_options.js?v=b01fafc3"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            maui-software
+              <img src="../../../_static/color_logo_no_background.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../maui.acoustic_indices.html">Acoustic Indices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../maui.eda.html">Exploratory data analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../maui.io.html">Input and Output</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../maui.visualizations.html">Visualizations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../maui.samples.html">Samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../maui.utils.html">Utils</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Example Gallery</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../example_gallery.html">Example gallery</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">maui-software</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">maui.acoustic_indices.acoustic_indices</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for maui.acoustic_indices.acoustic_indices</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">Module for Calculating Acoustic Indices from Audio Files</span>
+
+<span class="sd">This module provides functions to calculate acoustic indices from audio files stored </span>
+<span class="sd">in a pandas DataFrame. It supports both parallel and sequential processing, </span>
+<span class="sd">dividing the DataFrame into smaller chunks to optimize performance.</span>
+
+<span class="sd">Functions</span>
+<span class="sd">---------</span>
+<span class="sd">- calculate_acoustic_indices(df_init, file_path_col, acoustic_indices_methods, </span>
+<span class="sd">  pre_calculation_method, parallel, chunk_size=None, temp_dir='./tmp_maui_ac_files/'): </span>
+<span class="sd">  Calculates acoustic indices for audio files in a DataFrame, with support for </span>
+<span class="sd">  parallel processing.</span>
+
+<span class="sd">Dependencies</span>
+<span class="sd">------------</span>
+<span class="sd">- numpy</span>
+<span class="sd">- pandas</span>
+<span class="sd">- maad</span>
+<span class="sd">- tqdm</span>
+<span class="sd">- tempfile</span>
+<span class="sd">- os</span>
+<span class="sd">- gc</span>
+<span class="sd">- functools.partial</span>
+<span class="sd">- multiprocessing as mp</span>
+<span class="sd">- concurrent.futures</span>
+
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">gc</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProcessPoolExecutor</span><span class="p">,</span> <span class="n">as_completed</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures.process</span><span class="w"> </span><span class="kn">import</span> <span class="n">BrokenProcessPool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">maad</span><span class="w"> </span><span class="kn">import</span> <span class="n">sound</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_convert_if_list_string</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Helper function to convert a space-separated or comma-separated string of floats</span>
+<span class="sd">    or integers into a list of floats or integers.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">    value (any): The value to check and possibly convert.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">    any: The original value or a converted list of floats or integers if the string</span>
+<span class="sd">    represents a list of numbers.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"[]"</span><span class="p">)</span>  <span class="c1"># Remove the brackets</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span>  <span class="c1"># Replace newlines with spaces</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">","</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span>  <span class="c1"># Replace commas with spaces</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Convert the cleaned string to a list of floats or integers</span>
+            <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">if</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">x</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">split</span><span class="p">()]</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="c1"># If conversion fails, return the original string</span>
+            <span class="k">return</span> <span class="n">value</span>
+    <span class="k">return</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_convert_string_to_list</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Convert string representations of lists in a DataFrame to actual lists.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">    df (pd.DataFrame): The DataFrame to process.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">    pd.DataFrame: The DataFrame with strings converted to lists where applicable.</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="s2">"object"</span><span class="p">:</span>  <span class="c1"># Only process columns with object dtype</span>
+            <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">_convert_if_list_string</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">df</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_extract_indices_worker</span><span class="p">(</span>
+    <span class="n">df_chunk</span><span class="p">,</span>
+    <span class="n">file_path_col</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">acoustic_indices_methods</span><span class="p">,</span>
+    <span class="n">pre_calculation_method</span><span class="p">,</span>
+    <span class="n">temp_dir</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Helper function to extract acoustic indices from audio files and save them</span>
+<span class="sd">    temporarily in a CSV file.</span>
+
+<span class="sd">    This function processes a chunk of a DataFrame to calculate acoustic indices for</span>
+<span class="sd">    audio files. It loads each audio file, applies a pre-calculation method, and then</span>
+<span class="sd">    computes multiple acoustic indices using the provided methods. The results are stored</span>
+<span class="sd">    in a temporary CSV file and the original data types of the DataFrame columns are retained.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    df_chunk : tuple of (pd.DataFrame, str)</span>
+<span class="sd">        A chunk of the DataFrame and an identifier, unique within the run, that</span>
+<span class="sd">        names its temporary file. The DataFrame must have at least the column</span>
+<span class="sd">        specified by `file_path_col`.</span>
+
+<span class="sd">    file_path_col : str</span>
+<span class="sd">        The name of the column in the DataFrame that contains the file paths to the audio files.</span>
+
+<span class="sd">    acoustic_indices_methods : list of callables</span>
+<span class="sd">        A list of methods, where each method computes a specific acoustic index.</span>
+<span class="sd">        Each method should accept the output of `pre_calculation_method` and return a dictionary</span>
+<span class="sd">        of index names and values.</span>
+
+<span class="sd">    pre_calculation_method : callable</span>
+<span class="sd">        A method that performs any necessary pre-calculations on the audio data.</span>
+<span class="sd">        It should accept the loaded audio data and sampling rate and return an object</span>
+<span class="sd">        that will be passed to each of the `acoustic_indices_methods`.</span>
+
+<span class="sd">    temp_dir : str</span>
+<span class="sd">        The directory path where the temporary CSV file will be saved.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    temp_file_path : str</span>
+<span class="sd">        The file path to the temporary CSV file where the calculated indices are saved.</span>
+
+<span class="sd">    original_dtypes : dict</span>
+<span class="sd">        A dictionary mapping column names to their original data types in the DataFrame.</span>
+
+<span class="sd">    failures : list of tuple of (int, str, str)</span>
+<span class="sd">        The files that could not be processed: the row position in the chunk, the</span>
+<span class="sd">        file path and the error. Their indices are left as NaN.</span>
+
+<span class="sd">    index_names : list of str</span>
+<span class="sd">        The names of the indices calculated in this chunk. Empty when every file</span>
+<span class="sd">        in the chunk failed.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - This function assumes that the DataFrame `df_chunk` contains a column with file paths</span>
+<span class="sd">      to the audio files. It processes each file, calculating the required indices and storing</span>
+<span class="sd">      them in a temporary file.</span>
+<span class="sd">    - If a file cannot be loaded or an index method fails on it, the row keeps NaN</span>
+<span class="sd">      indices and the file is reported in `failures`.</span>
+<span class="sd">    - The `gc.collect()` calls are used to free memory after processing each row and after</span>
+<span class="sd">      creating the temporary file.</span>
+<span class="sd">    """</span>
+
+    <span class="n">df</span><span class="p">,</span> <span class="n">fidx</span> <span class="o">=</span> <span class="n">df_chunk</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+    <span class="c1"># One dict of index values per row; a failed file gets an empty dict, so its</span>
+    <span class="c1"># indices end up NaN. Building the columns with pandas at the end lets it infer</span>
+    <span class="c1"># each column's dtype from all values (LOG-A02, LOG-A03).</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">failures</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">row</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">()):</span>
+        <span class="n">file_path</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="n">file_path_col</span><span class="p">]</span>
+        <span class="n">row_indices</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">s</span><span class="p">,</span> <span class="n">fs</span> <span class="o">=</span> <span class="n">sound</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the file has no audio samples"</span><span class="p">)</span>
+            <span class="n">pre_calc_vars</span> <span class="o">=</span> <span class="n">pre_calculation_method</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">fs</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">acoustic_indices_methods</span><span class="p">:</span>
+                <span class="n">row_indices</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">method</span><span class="p">(</span><span class="n">pre_calc_vars</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># pylint: disable=broad-exception-caught</span>
+            <span class="c1"># One bad file (truncated, missing, unreadable) must not abort the</span>
+            <span class="c1"># whole run (LOG-A01). Its row keeps NaN and the caller warns once.</span>
+            <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">file_path</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">row_indices</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row_indices</span><span class="p">)</span>
+        <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+
+    <span class="n">temp_file_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">temp_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"temp_</span><span class="si">{</span><span class="n">fidx</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">)</span>
+
+    <span class="n">indices_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">df</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">indices_df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+        <span class="n">df</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">indices_df</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+    <span class="n">df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">temp_file_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">original_dtypes</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">dtypes</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+    <span class="n">index_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">indices_df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+
+    <span class="k">del</span> <span class="n">rows</span><span class="p">,</span> <span class="n">indices_df</span>
+    <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="n">temp_file_path</span><span class="p">,</span> <span class="n">original_dtypes</span><span class="p">,</span> <span class="n">failures</span><span class="p">,</span> <span class="n">index_names</span>
+
+
+<span class="n">WORKER_DIED</span> <span class="o">=</span> <span class="s2">"worker process died (out of memory?)"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_failed_chunk_result</span><span class="p">(</span><span class="n">df_chunk</span><span class="p">,</span> <span class="n">temp_dir</span><span class="p">,</span> <span class="n">file_path_col</span><span class="p">,</span> <span class="n">error</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a worker result for a chunk whose worker process died."""</span>
+    <span class="n">df</span><span class="p">,</span> <span class="n">fidx</span> <span class="o">=</span> <span class="n">df_chunk</span>
+    <span class="n">temp_file_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">temp_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"temp_</span><span class="si">{</span><span class="n">fidx</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">)</span>
+    <span class="n">df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">temp_file_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">failures</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">error</span><span class="p">)</span> <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">file_path_col</span><span class="p">])</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">temp_file_path</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">dtypes</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span> <span class="n">failures</span><span class="p">,</span> <span class="p">[]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_terminate_executor</span><span class="p">(</span><span class="n">executor</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Stop a process pool now, also killing the tasks that are still running."""</span>
+    <span class="c1"># shutdown() empties executor._processes, so keep the processes first.</span>
+    <span class="c1"># shutdown(cancel_futures=True) only cancels tasks that have not started.</span>
+    <span class="n">processes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="nb">getattr</span><span class="p">(</span><span class="n">executor</span><span class="p">,</span> <span class="s2">"_processes"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="n">executor</span><span class="o">.</span><span class="n">shutdown</span><span class="p">(</span><span class="n">wait</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">cancel_futures</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">process</span> <span class="ow">in</span> <span class="n">processes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">process</span><span class="o">.</span><span class="n">is_alive</span><span class="p">():</span>
+            <span class="n">process</span><span class="o">.</span><span class="n">terminate</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">process</span> <span class="ow">in</span> <span class="n">processes</span><span class="p">:</span>
+        <span class="n">process</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_in_pool</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">tasks</span><span class="p">,</span> <span class="n">n_workers</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Run `worker` on each task in a process pool.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict of int to object</span>
+<span class="sd">        The result of each task that finished, by its position in `tasks`. The</span>
+<span class="sd">        tasks missing from it were lost because a worker process died, which</span>
+<span class="sd">        breaks the whole pool.</span>
+<span class="sd">    """</span>
+    <span class="n">executor</span> <span class="o">=</span> <span class="n">ProcessPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="n">n_workers</span><span class="p">)</span>
+    <span class="n">done</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">broken</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">futures</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">task</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tasks</span><span class="p">):</span>
+                <span class="n">futures</span><span class="p">[</span><span class="n">executor</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">task</span><span class="p">)]</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="k">except</span> <span class="n">BrokenProcessPool</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">for</span> <span class="n">future</span> <span class="ow">in</span> <span class="n">as_completed</span><span class="p">(</span><span class="n">futures</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">done</span><span class="p">[</span><span class="n">futures</span><span class="p">[</span><span class="n">future</span><span class="p">]]</span> <span class="o">=</span> <span class="n">future</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
+            <span class="k">except</span> <span class="n">BrokenProcessPool</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="n">broken</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">done</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="c1"># On an error or Ctrl-C (and after a worker died), stop everything now</span>
+        <span class="c1"># instead of waiting for the running tasks (PAR-02).</span>
+        <span class="k">if</span> <span class="n">broken</span><span class="p">:</span>
+            <span class="n">_terminate_executor</span><span class="p">(</span><span class="n">executor</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">executor</span><span class="o">.</span><span class="n">shutdown</span><span class="p">(</span><span class="n">wait</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">done</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_chunks_in_parallel</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">df_chunks</span><span class="p">,</span> <span class="n">n_workers</span><span class="p">,</span> <span class="n">temp_dir</span><span class="p">,</span> <span class="n">file_path_col</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Process the chunks in a process pool that survives a dying worker (PAR-01).</span>
+
+<span class="sd">    A worker killed by the operating system (out of memory, for example) breaks</span>
+<span class="sd">    the pool and loses the chunks that had not finished. They are run once more</span>
+<span class="sd">    in a new pool. If a worker dies again, each file left is run alone, so only</span>
+<span class="sd">    the file that kills its worker is lost: its row gets NaN indices.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of list of tuple</span>
+<span class="sd">        The worker results of each chunk, in chunk order.</span>
+<span class="sd">    """</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">df_chunks</span><span class="p">)</span>
+    <span class="n">pending</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">df_chunks</span><span class="p">)))</span>
+
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">pending</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">tasks</span> <span class="o">=</span> <span class="p">[</span><span class="n">df_chunks</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">pending</span><span class="p">]</span>
+        <span class="n">done</span> <span class="o">=</span> <span class="n">_run_in_pool</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">tasks</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">n_workers</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">tasks</span><span class="p">)))</span>
+        <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">done</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">results</span><span class="p">[</span><span class="n">pending</span><span class="p">[</span><span class="n">position</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="n">result</span><span class="p">]</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span> <span class="k">if</span> <span class="n">position</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span><span class="p">]</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">pending</span><span class="p">:</span>
+        <span class="n">results</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_run_files_alone</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">df_chunks</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">temp_dir</span><span class="p">,</span> <span class="n">file_path_col</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">results</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_files_alone</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">df_chunk</span><span class="p">,</span> <span class="n">temp_dir</span><span class="p">,</span> <span class="n">file_path_col</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Run each file of a chunk in its own process; a file that kills it gets NaN."""</span>
+    <span class="n">df</span><span class="p">,</span> <span class="n">fidx</span> <span class="o">=</span> <span class="n">df_chunk</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)):</span>
+        <span class="n">task</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">row</span> <span class="p">:</span> <span class="n">row</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fidx</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">row</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">done</span> <span class="o">=</span> <span class="n">_run_in_pool</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="p">[</span><span class="n">task</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">done</span><span class="p">:</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">done</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">_failed_chunk_result</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">temp_dir</span><span class="p">,</span> <span class="n">file_path_col</span><span class="p">,</span> <span class="n">WORKER_DIED</span><span class="p">)</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span>
+
+
+<div class="viewcode-block" id="calculate_acoustic_indices">
+<a class="viewcode-back" href="../../../maui.acoustic_indices.html#maui.acoustic_indices.calculate_acoustic_indices">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_acoustic_indices</span><span class="p">(</span>
+    <span class="n">df_init</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">file_path_col</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">acoustic_indices_methods</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">pre_calculation_method</span><span class="p">,</span>
+    <span class="n">parallel</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+    <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">temp_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"./tmp_maui_ac_files/"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Calculate acoustic indices for audio files in a DataFrame.</span>
+
+<span class="sd">    This method processes a DataFrame containing file paths to audio files, calculates</span>
+<span class="sd">    acoustic indices using the specified methods, and returns a DataFrame with the results.</span>
+<span class="sd">    The calculations can be performed in parallel or sequentially, depending on the `parallel` flag.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    df_init : pd.DataFrame</span>
+<span class="sd">        The initial DataFrame containing the file paths to audio files and any other</span>
+<span class="sd">        necessary metadata.</span>
+
+<span class="sd">    file_path_col : str</span>
+<span class="sd">        The name of the column in `df_init` that contains the file paths to the audio files.</span>
+
+<span class="sd">    acoustic_indices_methods : list of callables</span>
+<span class="sd">        A list of methods, where each method computes a specific acoustic index.</span>
+<span class="sd">        Each method should accept the output of `pre_calculation_method` and return a dictionary</span>
+<span class="sd">        of index names and values.</span>
+
+<span class="sd">    pre_calculation_method : callable</span>
+<span class="sd">        A method that performs any necessary pre-calculations on the audio data.</span>
+<span class="sd">        It should accept the loaded audio data and sampling rate, returning an object</span>
+<span class="sd">        that will be passed to each of the `acoustic_indices_methods`.</span>
+
+<span class="sd">    parallel : bool</span>
+<span class="sd">        If True, the calculations will be performed in parallel using multiple processes.</span>
+<span class="sd">        If False, the calculations will be performed sequentially.</span>
+
+<span class="sd">    chunk_size : int, optional</span>
+<span class="sd">        The number of rows to process in each chunk. If not provided, a default value is calculated</span>
+<span class="sd">        based on the number of CPU cores available.</span>
+
+<span class="sd">    temp_dir : str, optional</span>
+<span class="sd">        The directory where the temporary CSV files are saved, in a subdirectory</span>
+<span class="sd">        of its own for each run that is removed at the end, so concurrent runs can</span>
+<span class="sd">        share it. The default is './tmp_maui_ac_files/'.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pd.DataFrame</span>
+<span class="sd">        A DataFrame containing the original data along with the calculated acoustic indices.</span>
+<span class="sd">        Files that could not be processed keep their row, with NaN indices. An</span>
+<span class="sd">        integer or bool index with a NaN becomes a float or object column, as usual</span>
+<span class="sd">        in pandas. If no file could be processed, no index is calculated: no index</span>
+<span class="sd">        column is added, and index columns already in `df_init` are returned</span>
+<span class="sd">        unchanged.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        When one or more files could not be processed: a missing or unreadable</span>
+<span class="sd">        file, a WAV cut inside its header or with no audio samples, or an index</span>
+<span class="sd">        method that raised. The message gives the count and the first files with</span>
+<span class="sd">        their errors. A WAV cut inside its audio data loads partially without an</span>
+<span class="sd">        error, so it is not reported.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The method first divides the DataFrame into smaller chunks, each of which is</span>
+<span class="sd">      processed separately to calculate the acoustic indices. The results are saved</span>
+<span class="sd">      as temporary CSV files.</span>
+<span class="sd">    - If `parallel` is True, a process pool with up to one process per CPU (and no more</span>
+<span class="sd">      than the number of chunks) calculates the chunks concurrently. Otherwise, the</span>
+<span class="sd">      calculation is done sequentially.</span>
+<span class="sd">    - If a worker process dies (killed by the system for lack of memory, for example),</span>
+<span class="sd">      the unfinished chunks are run again in a new pool. If a worker dies again, the</span>
+<span class="sd">      remaining files are run one at a time, and the file whose process dies gets NaN</span>
+<span class="sd">      indices and is listed in the warning.</span>
+<span class="sd">    - On an error or a KeyboardInterrupt, the worker processes are stopped at once and</span>
+<span class="sd">      the temporary files are removed.</span>
+<span class="sd">    - The method combines the results from all chunks into a single DataFrame, restores the original</span>
+<span class="sd">      data types, and removes the temporary files.</span>
+<span class="sd">    - The `_convert_string_to_list` function is applied to the final DataFrame to ensure that the</span>
+<span class="sd">      data types are correctly interpreted.</span>
+
+<span class="sd">    Example</span>
+<span class="sd">    -------</span>
+<span class="sd">    &gt;&gt;&gt; from maui import samples, utils, acoustic_indices</span>
+<span class="sd">    &gt;&gt;&gt; df = samples.get_audio_sample(dataset="leec")</span>
+<span class="sd">    &gt;&gt;&gt; df["dt"] = pd.to_datetime(df["timestamp_init"]).dt.date</span>
+<span class="sd">    &gt;&gt;&gt; def pre_calculation_method(s, fs):</span>
+<span class="sd">    &gt;&gt;&gt;     Sxx_power, tn, fn, ext = maad.sound.spectrogram (s, fs)</span>
+<span class="sd">    &gt;&gt;&gt;     Sxx_noNoise= maad.sound.median_equalizer(Sxx_power, display=False, extent=ext)</span>
+<span class="sd">    &gt;&gt;&gt;     Sxx_dB_noNoise = maad.util.power2dB(Sxx_noNoise)</span>
+<span class="sd">    &gt;&gt;&gt;</span>
+<span class="sd">    &gt;&gt;&gt;     Sxx, tn, fn, ext = maad.sound.spectrogram(s, fs, mode='amplitude')</span>
+<span class="sd">    &gt;&gt;&gt;</span>
+<span class="sd">    &gt;&gt;&gt;     pre_calc_vars = {'Sxx': Sxx, 'tn':tn , 'fn':fn , 'ext':ext, 'Sxx_dB_noNoise':Sxx_dB_noNoise }</span>
+<span class="sd">    &gt;&gt;&gt;     return pre_calc_vars</span>
+<span class="sd">    &gt;&gt;&gt;</span>
+<span class="sd">    &gt;&gt;&gt; def get_aci(pre_calc_vars):</span>
+<span class="sd">    &gt;&gt;&gt;     aci_xx, aci_per_bin, aci_sum  = maad.features.acoustic_complexity_index(pre_calc_vars['Sxx'])</span>
+<span class="sd">    &gt;&gt;&gt;     indices = {'aci_xx': aci_xx, 'aci_per_bin':aci_per_bin , 'aci_sum':aci_sum}</span>
+<span class="sd">    &gt;&gt;&gt;     return indices</span>
+<span class="sd">    &gt;&gt;&gt;</span>
+<span class="sd">    &gt;&gt;&gt; def get_spectral_events(pre_calc_vars):</span>
+<span class="sd">    &gt;&gt;&gt;     EVNspFract_per_bin, EVNspMean_per_bin, EVNspCount_per_bin, EVNsp = maad.features.spectral_events(</span>
+<span class="sd">    &gt;&gt;&gt;                 pre_calc_vars['Sxx_dB_noNoise'],</span>
+<span class="sd">    &gt;&gt;&gt;                 dt=pre_calc_vars['tn'][1] - pre_calc_vars['tn'][0],</span>
+<span class="sd">    &gt;&gt;&gt;                 dB_threshold=6,</span>
+<span class="sd">    &gt;&gt;&gt;                 rejectDuration=0.1,</span>
+<span class="sd">    &gt;&gt;&gt;                 display=False,</span>
+<span class="sd">    &gt;&gt;&gt;                 extent=pre_calc_vars['ext'])</span>
+<span class="sd">    &gt;&gt;&gt;</span>
+<span class="sd">    &gt;&gt;&gt;     indices = {'EVNspFract_per_bin': EVNspFract_per_bin, 'EVNspMean_per_bin':EVNspMean_per_bin , 'EVNspCount_per_bin':EVNspCount_per_bin, 'EVNsp':EVNsp}</span>
+<span class="sd">    &gt;&gt;&gt;     return indices</span>
+<span class="sd">    &gt;&gt;&gt; def get_spectral_activity(pre_calc_vars):</span>
+<span class="sd">    &gt;&gt;&gt;     ACTspfract_per_bin, ACTspcount_per_bin, ACTspmean_per_bin = maad.features.spectral_activity(pre_calc_vars['Sxx_dB_noNoise'])</span>
+<span class="sd">    &gt;&gt;&gt;     indices = {'ACTspfract_per_bin': ACTspfract_per_bin, 'ACTspcount_per_bin':ACTspcount_per_bin , 'ACTspmean_per_bin':ACTspmean_per_bin}</span>
+<span class="sd">    &gt;&gt;&gt;     return indices</span>
+<span class="sd">    &gt;&gt;&gt; acoustic_indices_methods = [get_aci, get_spectral_activity, get_spectral_events]</span>
+<span class="sd">    &gt;&gt;&gt; result_df = acoustic_indices.calculate_acoustic_indices(</span>
+<span class="sd">        df, 'file_path', indices_methods, pre_calc, parallel=True)</span>
+<span class="sd">    """</span>
+
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">temp_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># One directory per run, so concurrent runs in the same temp_dir do not</span>
+    <span class="c1"># overwrite each other's files (LOG-A06, PAR-07).</span>
+    <span class="n">run_dir</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"run_"</span><span class="p">,</span> <span class="nb">dir</span><span class="o">=</span><span class="n">temp_dir</span><span class="p">)</span>
+
+    <span class="n">num_processes</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">cpu_count</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">chunk_size</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">chunk_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">df_init</span><span class="p">)</span> <span class="o">//</span> <span class="n">num_processes</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
+
+    <span class="n">df_chunks</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="n">df_init</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="n">chunk_size</span><span class="p">],</span> <span class="nb">str</span><span class="p">(</span><span class="n">idx</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">df_init</span><span class="p">),</span> <span class="n">chunk_size</span><span class="p">))</span>
+    <span class="p">]</span>
+
+    <span class="n">worker</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span>
+        <span class="n">_extract_indices_worker</span><span class="p">,</span>
+        <span class="n">file_path_col</span><span class="o">=</span><span class="n">file_path_col</span><span class="p">,</span>
+        <span class="n">acoustic_indices_methods</span><span class="o">=</span><span class="n">acoustic_indices_methods</span><span class="p">,</span>
+        <span class="n">pre_calculation_method</span><span class="o">=</span><span class="n">pre_calculation_method</span><span class="p">,</span>
+        <span class="n">temp_dir</span><span class="o">=</span><span class="n">run_dir</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Calculating acoustic indices..."</span><span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">parallel</span><span class="p">:</span>
+            <span class="c1"># No more processes than chunks (LOG-A10).</span>
+            <span class="n">n_workers</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">num_processes</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">df_chunks</span><span class="p">))</span>
+            <span class="n">chunk_results</span> <span class="o">=</span> <span class="n">_run_chunks_in_parallel</span><span class="p">(</span>
+                <span class="n">worker</span><span class="p">,</span> <span class="n">df_chunks</span><span class="p">,</span> <span class="n">n_workers</span><span class="p">,</span> <span class="n">run_dir</span><span class="p">,</span> <span class="n">file_path_col</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">chunk_results</span> <span class="o">=</span> <span class="p">[[</span><span class="n">worker</span><span class="p">(</span><span class="n">df_chunk</span><span class="p">)]</span> <span class="k">for</span> <span class="n">df_chunk</span> <span class="ow">in</span> <span class="n">df_chunks</span><span class="p">]</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Preparing final dataframe and removing temporary files..."</span><span class="p">)</span>
+
+        <span class="c1"># Combine results from temp files</span>
+        <span class="n">combined_df</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">failures</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">failed_rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">index_names</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">results</span> <span class="ow">in</span> <span class="n">chunk_results</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">file</span><span class="p">,</span> <span class="n">dtypes</span><span class="p">,</span> <span class="n">chunk_failures</span><span class="p">,</span> <span class="n">chunk_index_names</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+                <span class="n">failures</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">path</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">chunk_failures</span><span class="p">)</span>
+                <span class="n">failed_rows</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                    <span class="n">offset</span> <span class="o">+</span> <span class="n">position</span> <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">chunk_failures</span>
+                <span class="p">)</span>
+                <span class="n">index_names</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">chunk_index_names</span><span class="p">))</span>
+                <span class="n">df_temp</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
+                <span class="n">df_temp</span> <span class="o">=</span> <span class="n">df_temp</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtypes</span><span class="p">)</span>
+                <span class="n">offset</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df_temp</span><span class="p">)</span>
+                <span class="n">combined_df</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">df_temp</span><span class="p">)</span>
+                <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">run_dir</span><span class="p">,</span> <span class="n">ignore_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">combined_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">combined_df</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># A chunk where every file failed calculates no index columns, so an index</span>
+    <span class="c1"># column that df_init already had would keep its old values on those rows.</span>
+    <span class="k">if</span> <span class="n">failed_rows</span><span class="p">:</span>
+        <span class="n">failed</span> <span class="o">=</span> <span class="n">combined_df</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">failed_rows</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">index_names</span><span class="p">:</span>
+            <span class="n">combined_df</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">combined_df</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">mask</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Fixing data types..."</span><span class="p">)</span>
+    <span class="n">combined_df</span> <span class="o">=</span> <span class="n">_convert_string_to_list</span><span class="p">(</span><span class="n">combined_df</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">failures</span><span class="p">:</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">)"</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">failures</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span>
+        <span class="n">more</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"; and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">5</span><span class="si">}</span><span class="s2"> more"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">5</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="n">index_names</span><span class="p">:</span>
+            <span class="n">outcome</span> <span class="o">=</span> <span class="s2">"have NaN acoustic indices"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">outcome</span> <span class="o">=</span> <span class="s2">"no acoustic index was calculated"</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df_init</span><span class="p">)</span><span class="si">}</span><span class="s2"> files could not be processed and "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">outcome</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">shown</span><span class="si">}{</span><span class="n">more</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="ne">UserWarning</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">combined_df</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024, Caio Ferreira Bernardo.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>  
+
+  <style>
+         .wy-nav-content { max-width: none; }
+  </style>
+
+
+
+</body>
+</html>

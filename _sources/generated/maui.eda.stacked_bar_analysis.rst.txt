@@ -1,0 +1,6 @@
+﻿maui.eda.stacked\_bar\_analysis
+===============================
+
+.. currentmodule:: maui.eda
+
+.. autofunction:: stacked_bar_analysis

@@ -1,0 +1,6 @@
+﻿maui.samples.XenoCantoKeyError
+==============================
+
+.. currentmodule:: maui.samples
+
+.. autoexception:: XenoCantoKeyError
