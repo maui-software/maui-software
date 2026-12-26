@@ -58,6 +58,27 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-25 · Uncap pyarrow, update the lock and run on pandas 3 (F0.10)
+
+- **Pull request / branch:** #103, `fix/deps-0.2.8`.
+- **Files:** `pyproject.toml`, `poetry.lock`, `README.md`,
+  `maui/visualizations/visualizations.py`, `maui/samples/audio_samples.py`,
+  `tests/test_visualizations.py`, `.github/scripts/smoke_test_wheel.sh`,
+  `review/01-logica.md`, `review/05-dependencias-build-ci.md`,
+  `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** dependency update, bug fixing (pandas 3
+  compatibility), tests, a CI check, README text, and review notes.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer approved the task in the development plan
+  (F0.10) and authorized the agent to merge the Phase 0 pull requests without a
+  review of each one.
+- **Verification:** the three tests that failed with the new lock pass after
+  the fixes; locally on Python 3.12 with pandas 3.1.2, 126 tests pass with the
+  network test deselected; the wheel smoke test installs pyarrow 27.0.0 in a
+  clean venv.
+
 ### 2026-12-25 · Fix spectrogram defaults, aggregation and polar angles (F0.8b)
 
 - **Pull request / branch:** #102, `fix/visualizations-quick-fixes`.
