@@ -74,8 +74,8 @@ names the PR as `#<number>`.
 - **Human oversight:** the maintainer approved the task in the development plan
   (F0.10) and authorized the agent to merge the Phase 0 pull requests without a
   review of each one.
-- **Verification:** the three tests that failed with the new lock pass after
-  the fixes; locally on Python 3.12 with pandas 3.1.2, 126 tests pass with the
+- **Verification:** the three tests that failed with the new lock pass after the
+  fixes; locally on Python 3.12 with pandas 3.1.2, 126 tests pass with the
   network test deselected; the wheel smoke test installs pyarrow 27.0.0 in a
   clean venv.
 
