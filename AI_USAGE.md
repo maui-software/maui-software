@@ -58,6 +58,19 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-29 · Review notes: U0.1 findings in the UI repository
+
+- **Pull request / branch:** #106, `docs/review-ui-u01-notes`.
+- **Files:** `review/08-lib-e-ui.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** review notes (a premise correction found while doing
+  U0.1 in maui-software-ui#2).
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer reviews the PR before merging.
+- **Verification:** the finding was checked in the UI's Poetry environment
+  (`waitress` not installed) and against Dash 3.2, which has no `run_server`.
+
 ### 2026-12-26 · Release 0.2.8
 
 - **Pull request / branch:** #105, `development` → `main`.
