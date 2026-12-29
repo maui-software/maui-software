@@ -58,6 +58,20 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-29 · CI: skip the AI usage check only for Dependabot-only PRs
+
+- **Pull request / branch:** #107, `ci/ai-usage-dependabot-only`.
+- **Files:** `.github/workflows/ai_usage.yml`.
+- **Tools:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) in Claude Code (VS
+  Code extension). The issue was found by CodeRabbit on the same workflow in
+  maui-software-ui#2.
+- **Nature of assistance:** CI fix.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer asked for this PR and reviews it before
+  merging.
+- **Verification:** the commit filter was run locally on a branch with only
+  Dependabot commits and on one with a human commit; `actionlint` passes.
+
 ### 2026-12-29 · Review notes: U0.1 findings in the UI repository
 
 - **Pull request / branch:** #106, `docs/review-ui-u01-notes`.
