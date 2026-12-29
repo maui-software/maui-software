@@ -15,6 +15,11 @@ consideradas fonte.
   - em desenvolvimento, `app.run(debug=True)`;
   - empacotada, `waitress.serve(app.server, host="127.0.0.1", threads=4)` mais a
     abertura do navegador;
+  - **correção (U0.1):** o `waitress` não estava declarado no `pyproject.toml`
+    da UI nem instalado no ambiente Poetry. Sem ele, o `main()` caía no
+    `app.run_server`, que o Dash 3 removeu, e o executável quebrava ao abrir. A
+    U0.1 (maui-software-ui#2) declara o `waitress` e troca o fallback por
+    `app.run`;
   - o build usa PyInstaller `--onefile` (`build.py`).
 - **Na prática é um app desktop:** o "servidor" roda na máquina do usuário e só
   escuta em `127.0.0.1`. Não há hoje um modo multiusuário remoto. **Decidido:**

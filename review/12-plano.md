@@ -471,6 +471,11 @@ sugerida é `F0.2` → `F0.1` → (`F0.3` → `F0.4`) ‖ (`F0.5` → `F0.6`) �
 - **Testes:** `tests/test_import_pages.py` importa todas as páginas; CI mínima
   (pytest no Ubuntu).
 - **Depende de:** `F0.9` publicada; resposta da pergunta 5.
+- **Nota da implementação (maui-software-ui#2):** também troca os modos do
+  espectrograma (`mean` sai, `amplitude` entra), declara o `waitress` (ver a
+  correção em `08` §1), adota o `AI_USAGE.md` com o check de CI (pergunta 5) e
+  testa no Python 3.9 e no 3.12. O histórico da UI antes de 2026-12-23 ficou
+  como "to be confirmed" no registro dela.
 
 **Hotfix depois da 0.2.8:** a partir daqui `development` acumula mudanças
 incompatíveis. Se for preciso uma 0.2.9, ela sai de um branch `release/0.2.x`
