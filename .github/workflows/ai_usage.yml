@@ -12,9 +12,6 @@ permissions:
 
 jobs:
   ai-usage:
-    # Dependabot cannot edit AI_USAGE.md and uses no generative AI, so its PRs are the one
-    # documented exception (AI_USAGE.md "Rules", AGENTS.md).
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,4 +21,16 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: bash .github/scripts/check_ai_usage.sh "$BASE_REF" "$PR_NUMBER"
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          # Dependabot cannot edit AI_USAGE.md and uses no generative AI, so a PR
+          # with only its commits is the one documented exception (AI_USAGE.md
+          # "Rules", AGENTS.md). A human commit added to such a PR needs an entry.
+          if [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            others="$(git log --no-merges --format='%an' "origin/$BASE_REF..HEAD" | grep -vxF 'dependabot[bot]' || true)"
+            if [ -z "$others" ]; then
+              echo "Only Dependabot commits: no AI_USAGE.md entry needed."
+              exit 0
+            fi
+          fi
+          bash .github/scripts/check_ai_usage.sh "$BASE_REF" "$PR_NUMBER"
