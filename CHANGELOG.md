@@ -18,24 +18,38 @@ Releases before 0.2.8 have no notes; see the
   colormap, call matplotlib directly:
   `LinearSegmentedColormap.from_list("BluGrn", ["#0000FF", "#00FF00"])`.
 
+- The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
+  extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
+  Without Chrome, the `plotly_get_chrome` command installs one. kaleido, which
+  exports the images, is no longer installed by default and no longer bundles a
+  browser.
+
 ### Added
 
 - Support for Python 3.13 and 3.14.
-- The `docs` and `report` extras. The PDF report still works without `report`,
-  because its dependencies are still installed by default.
+- The `docs` and `report` extras.
 - `dask` and `distributed` as dependencies, for the computation engine planned
   for 0.3.0.
 
 ### Changed
 
 - The dependencies have lower bounds only, so maui installs next to newer
-  versions of them. The exceptions are `plotly` (below 6) and `kaleido` (0.2.1),
-  until maui supports plotly 7. The minimum versions are now audioread 3.1,
-  numpy 2.0, pandas 2.2 and scikit-maad 1.5.
+  versions of them. The minimum versions are now audioread 3.1, numpy 2.0,
+  pandas 2.2, plotly 6.1.1 and scikit-maad 1.5.
+- maui supports plotly 7.
+- `eda.duration_distribution` no longer draws a mark for each file under the
+  plot, and lets plotly choose the width of the bins. The y axis is labelled
+  "Probability density", which is what it always showed.
 
 - The warnings of `eda.daily_distribution_analysis` and of the radar, violin,
   diel and polar bar plots point to the line that called maui, not to a line
   inside it.
+
+### Fixed
+
+- The PDF report no longer hangs on Windows. The cause was kaleido 0.2.1.
+- `eda.duration_distribution` no longer fails when all the files have the same
+  duration, or when a duration is missing.
 
 ### Removed
 

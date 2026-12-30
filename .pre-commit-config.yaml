@@ -1,6 +1,6 @@
 # The checks of the CI lint job, which runs this file. Each tool runs from the
 # Poetry environment, so poetry.lock sets its version here and in CI.
-#   poetry install --with dev --extras docs
+#   poetry install --with dev --all-extras
 #   poetry run pre-commit install           # run on every commit
 #   poetry run pre-commit run --all-files   # run now
 repos:
