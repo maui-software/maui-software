@@ -26,12 +26,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: docs/requirements.txt
+          cache-dependency-path: pyproject.toml
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r docs/requirements.txt
+          pip install ".[docs]"
 
       - name: Clean orphaned .rst files
         run: python .github/workflows/cleanup_rst.py

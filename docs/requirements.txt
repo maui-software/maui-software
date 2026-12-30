@@ -1,3 +1,0 @@
-# The docs dependencies are the "docs" extra in pyproject.toml.
-# Install from the repository root: pip install -r docs/requirements.txt
-.[docs]

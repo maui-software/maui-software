@@ -193,17 +193,22 @@ AI use. That includes the AI used to build the software their results depend on.
 - `tests.yml` runs on pushes and PRs to `main`/`development`: a `lint` job
   (`.pre-commit-config.yaml`), a `package` job (build, `twine check`, wheel
   contents, install in a clean venv and import every subpackage,
-  `.github/scripts/smoke_test_wheel.sh`), and pytest on Python 3.11, 3.12, 3.13
-  and 3.14 (the range `pyproject.toml` declares) with a check that the run
-  leaves the working tree clean. Coverage goes to Codacy from the 3.12 job.
+  `.github/scripts/smoke_test_wheel.sh`), and pytest on Python 3.11 to 3.14 on
+  Ubuntu and Windows, and on 3.11 and 3.14 on macOS with a check that the run
+  leaves the working tree clean. Coverage goes to Codacy from the Ubuntu 3.12
+  job. Two more jobs ignore `poetry.lock`: the lowest declared versions on 3.11
+  and the newest ones on 3.14.
 - To release, bump the version in both `pyproject.toml` and
   `docs/source/conf.py` (`release` and `version`), then merge `development` into
   `main` and create a GitHub tag `vX.Y.Z` and release. Publishing the release
   triggers the PyPI publish (`publish_pypi.yml`), which runs only for `v*` tags,
   fails if the tag does not match both versions, and runs the same package
-  checks before uploading. The docs build and deploy to GitHub Pages
+  checks before uploading. The upload uses the `PYPI_API_TOKEN` secret; Trusted
+  Publishing is pending (`CI-07`). The docs build and deploy to GitHub Pages
   (`documentation.yml`) builds on PRs into `development` and `main` and deploys
   only from `main`, so the merge into `main` deploys them, not the release.
-- The docs CI installs the `docs` extra of `pyproject.toml` (through
-  `docs/requirements.txt`, which only points to it), so a dependency is declared
-  in one place.
+- The docs CI installs `.[docs]`, the `docs` extra of `pyproject.toml`, so a
+  dependency is declared in one place.
+- Dependabot (`.github/dependabot.yml`) opens monthly PRs into `development`
+  that update `poetry.lock` and the GitHub Actions. GitHub reads that file from
+  `main`.

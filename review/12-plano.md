@@ -517,6 +517,17 @@ necessidade.
   Codacy sem `curl | bash`), `DOC-05` (a CI de docs instala `.[docs]`), `PAR-05`
   parcial (Windows e macOS rodam `spawn` de verdade).
 - **Arquivos:** `.github/workflows/*.yml`, `.github/dependabot.yml`.
+- **Ajustes na execução:** o macOS roda só no 3.11 e no 3.14, porque faltam
+  runners no GitHub e os jobs eram cancelados na fila. O GitHub só lê o
+  `dependabot.yml` do branch padrão (`main`), então o Dependabot começa a
+  funcionar no merge da próxima release. **`CI-07` (Trusted Publishing)
+  adiada:** cadastrar o publisher exige entrar na conta da PyPI, e o acesso está
+  em recuperação (2026-12-30). A publicação continua com o segredo
+  `PYPI_API_TOKEN`, que não deve ser apagado até lá. Quando o acesso voltar:
+  cadastrar o publisher (repositório `maui-software/maui-software`, workflow
+  `publish_pypi.yml`, ambiente `pypi`), separar o job de upload com
+  `id-token: write` e só então apagar o segredo. O `docs/requirements.txt` foi
+  apagado.
 - **Depende de:** `F1.1`.
 
 ### F1.3 · `ruff`, `pre-commit` e gates de qualidade (P)
@@ -595,9 +606,10 @@ necessidade.
 
 ### F1.8 · plotly 7 e kaleido 1 (P)
 
-- **Resolve:** `DEP-03` (tira o teto temporário de `plotly` e `kaleido`, e a
-  exceção em `tests/test_packaging.py`), `DEP-11` (`append_trace` →
-  `add_trace(row=, col=)`, `create_distplot` substituído), `DEP-04` parcial
+- **Resolve:** o travamento do PDF no Windows (`DEP-04`; tira o `skipif` de
+  `tests/test_eda.py`), `DEP-03` (tira o teto temporário de `plotly` e
+  `kaleido`, e a exceção em `tests/test_packaging.py`), `DEP-11` (`append_trace`
+  → `add_trace(row=, col=)`, `create_distplot` substituído), `DEP-04` parcial
   (`kaleido` só no extra `report`, com erro claro sem Chrome), `LOG-E06`
   parcial.
 - **Depende de:** `F1.1`.

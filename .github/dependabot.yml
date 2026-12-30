@@ -1,0 +1,21 @@
+# Monthly updates of poetry.lock and of the GitHub Actions (CI-09). Versions in
+# pyproject.toml are lower bounds: they stay as they are when the lock changes.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    target-branch: development
+    schedule:
+      interval: monthly
+    versioning-strategy: lockfile-only
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

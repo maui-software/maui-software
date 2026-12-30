@@ -59,6 +59,22 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-30 · CI: test Windows, macOS and unlocked dependencies (F1.2)
+
+- **Pull request / branch:** #110, `ci/full-matrix`.
+- **Files:** `.github/workflows/tests.yml`, `docs/requirements.txt` (removed),
+  `.github/workflows/documentation.yml`, `.github/dependabot.yml` (new),
+  `AGENTS.md`, `.claude/skills/maui-release/SKILL.md`, `review/12-plano.md`,
+  `review/05-dependencias-build-ci.md`, `pyproject.toml`, `tests/test_eda.py`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** CI configuration, and its documentation.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.2) and reviews the PR before merging.
+- **Verification:** the new test jobs ran in the CI of the PR; `actionlint`
+  passes. Dependabot is not tested: it starts only when its file reaches `main`.
+
 ### 2026-12-29 · Format with ruff, normalize to LF and add pre-commit checks (F1.3)
 
 - **Pull request / branch:** #109, `ci/ruff-pre-commit-lf`.

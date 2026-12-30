@@ -97,6 +97,8 @@ testpaths = ["tests"]
 # Tests marked "network" download data; they are skipped unless asked for:
 #   poetry run pytest -m network
 addopts = "-m 'not network'"
+# Print the stack of every thread when a test takes longer than this (seconds).
+faulthandler_timeout = 180
 markers = [
     "network: downloads data from the internet (deselected by default)",
 ]
