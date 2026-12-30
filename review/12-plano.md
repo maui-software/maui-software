@@ -500,6 +500,12 @@ necessidade.
   `maui/utils/__init__.py`, `tests/test_utils.py`.
 - **Testes:** suíte verde em 3.11 e 3.14; `poetry check --lock`;
   `pip install .[docs]` numa venv limpa.
+- **Ajustes na execução:** `plotly` e `kaleido` mantêm o teto até a `F1.8` (o
+  plotly 7 removeu o `create_distplot`), e o extra `report` só repete `fpdf` e
+  `kaleido`, que saem do core na `F1.8` e na `F1.11`. O `docs/requirements.txt`
+  passa a apontar para `.[docs]`; ele é apagado na `F1.2`, quando a CI de docs
+  instalar o extra direto. A matriz da CI vai de 3.11 a 3.14 já aqui, só no
+  Ubuntu, porque o lock novo não instala no 3.9 nem no 3.10.
 - **Depende de:** `F0.9`.
 
 ### F1.2 · CI completa (M)
@@ -583,9 +589,11 @@ necessidade.
 
 ### F1.8 · plotly 7 e kaleido 1 (P)
 
-- **Resolve:** `DEP-11` (`append_trace` → `add_trace(row=, col=)`,
-  `create_distplot` substituído), `DEP-04` parcial (`kaleido` só no extra
-  `report`, com erro claro sem Chrome), `LOG-E06` parcial.
+- **Resolve:** `DEP-03` (tira o teto temporário de `plotly` e `kaleido`, e a
+  exceção em `tests/test_packaging.py`), `DEP-11` (`append_trace` →
+  `add_trace(row=, col=)`, `create_distplot` substituído), `DEP-04` parcial
+  (`kaleido` só no extra `report`, com erro claro sem Chrome), `LOG-E06`
+  parcial.
 - **Depende de:** `F1.1`.
 
 ### F1.9 · Correções em `visualizations` (5 PRs pequenas)
@@ -1123,7 +1131,7 @@ correções de visualização (`F1.7` a `F1.10`), o store (`F2.4`) e a pirâmide
 | DOC-07                                        | F0.9, F4.7                                                          |
 | DOC-08                                        | P.2 (AGENTS.md), F1.12 (CONTRIBUTING)                               |
 | DOC-11                                        | não se aplica (artigo abandonado; `P.4` cancelada)                  |
-| DEP-03, DEP-06, DEP-07, DEP-12                | F1.1 (DEP-07 parcial em F0.6; DEP-03 parcial em F0.10)              |
+| DEP-03, DEP-06, DEP-07, DEP-12                | F1.1 (DEP-07 parcial em F0.6; DEP-03 parcial em F0.10 e F1.8)       |
 | DEP-13                                        | F0.10 (0.2.8), F1.1, F1.3                                           |
 | DEP-04                                        | F1.8, F1.11, F4.2                                                   |
 | DEP-09                                        | F1.12                                                               |

@@ -23,10 +23,10 @@ as `maui-software`.
 ## Commands
 
 Dependencies are managed with Poetry (`pyproject.toml` / `poetry.lock`). Python
-`>=3.9,<3.13`.
+`>=3.11`.
 
 ```bash
-poetry install --with dev                 # install package + dev tools
+poetry install --with dev --extras docs   # install package + dev and docs tools
 poetry run pytest                         # full test suite (run from repo root); network tests deselected
 poetry run pytest -m network              # only the network tests (download ~375 MB; avoid)
 poetry run pytest tests/test_io.py        # one test file
@@ -38,7 +38,10 @@ poetry run black maui/io/io.py            # format
 cd docs && make clean-generated-rst clean html   # build Sphinx docs into docs/build/html
 ```
 
-Add dependencies with `poetry add <pkg>` (or `--group dev`), then `poetry lock`.
+Add dependencies with `poetry add <pkg>` (or `--group dev`), remove any cap it
+writes in `pyproject.toml`, then run `poetry lock`. Use lower bounds only
+(`>=`), because maui is a library (`DEP-03`). JupyterLab is in the optional
+`notebooks` group (`poetry install --with notebooks`).
 
 Tests must be run from the repository root: they reference the bundled sample by
 relative path (`./maui/data/audio_samples/leec_data_test_sample.zip`, about 20
@@ -188,7 +191,7 @@ AI use. That includes the AI used to build the software their results depend on.
 - `tests.yml` runs on pushes and PRs to `main`/`development`: a `pylint -E maui`
   job, a `package` job (build, `twine check`, wheel contents, install in a clean
   venv and import every subpackage, `.github/scripts/smoke_test_wheel.sh`), and
-  pytest on Python 3.9, 3.10, 3.11 and 3.12 (the range `pyproject.toml`
+  pytest on Python 3.11, 3.12, 3.13 and 3.14 (the range `pyproject.toml`
   declares) with a check that the run leaves the working tree clean. Coverage
   goes to Codacy from the 3.12 job.
 - To release, bump the version in both `pyproject.toml` and
@@ -199,6 +202,6 @@ AI use. That includes the AI used to build the software their results depend on.
   checks before uploading. The docs build and deploy to GitHub Pages
   (`documentation.yml`) builds on PRs into `development` and `main` and deploys
   only from `main`, so the merge into `main` deploys them, not the release.
-- The docs CI installs dependencies from `docs/requirements.txt`, not Poetry.
-  Any new runtime dependency imported at module level must be added there too,
-  or the docs build will fail to import `maui`.
+- The docs CI installs the `docs` extra of `pyproject.toml` (through
+  `docs/requirements.txt`, which only points to it), so a dependency is declared
+  in one place.

@@ -19,24 +19,23 @@
 
 # Dependencies
 
-  - python = >=3.9,<3.13
-  - scikit-maad = ^1.3.0
-  - plotly = ^5.16.1
-  - tqdm = ^4.66.1
-  - fpdf = ^1.7.2
-  - audioread = ^3.0.0
-  - pandas = >=1.5
-  - numpy = >= 1.21
+  - python = >=3.11
+  - scikit-maad = >=1.5
+  - plotly = >=5.16.1,<6
+  - tqdm = >=4.66.1
+  - fpdf = >=1.7.2
+  - audioread = >=3.1
+  - pandas = >=2.2
+  - numpy = >=2.0
   - kaleido = 0.2.1
-  - pyyaml = ^6.0.1
-  - matplotlib = ^3.8.3
+  - pyyaml = >=6.0.1
   - pooch = >=1.8
   - platformdirs = >=3
   - requests = >=2.31
-  - pydub = ^0.25.1
-  - objgraph = ^3.6.1
+  - python-dateutil = >=2.8.2
   - pyarrow = >=17
-  - fastparquet = ^2024.5.0
+  - dask = >=2026.1
+  - distributed = >=2026.1
 
 # Installation
 
@@ -44,11 +43,8 @@
 $ pip install maui-software
 ```
 
-We recommend Python 3.11 or later. On Python 3.9 and 3.10, the latest Pillow
-releases (installed through matplotlib) do not include the fixes for several
-published security advisories, four of them critical, and on Python 3.9 the
-latest pyarrow does not include the fix for GHSA-rgxp-2hwp-jwgg. maui still
-supports those versions in 0.2.x.
+maui needs Python 3.11 or later. The last version for Python 3.9 and 3.10 is
+0.2.8.
 
 # Quick Start
 

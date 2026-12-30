@@ -35,10 +35,6 @@ poetry check --lock                 # pyproject and lock agree
 cd docs && make clean-generated-rst clean html && cd ..   # docs build locally
 ```
 
-Also check that every module-level import in `maui/` is listed in
-`docs/requirements.txt`. Otherwise the docs workflow fails on the release pull
-request into `main`.
-
 ## 1b. AI usage declaration is complete
 
 Follow part A.4 of `.claude/skills/maui-ai-disclosure/SKILL.md`:
@@ -60,7 +56,7 @@ the tag's `AI_USAGE.md` is what papers cite.
 
 ## 2. Bump the version in both files
 
-- `pyproject.toml`: `version = "X.Y.Z"` under `[tool.poetry]`
+- `pyproject.toml`: `version = "X.Y.Z"` under `[project]`
 - `docs/source/conf.py`: both `release = 'X.Y.Z'` and `version = 'X.Y.Z'`
 
 ```bash

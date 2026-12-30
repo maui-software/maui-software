@@ -180,7 +180,12 @@ e Windows.
     que provavelmente fixa numpy 2.4 e scipy 1.17 até no ambiente de
     desenvolvimento em 3.12+. Para não deixar as versões novas sem teste, a CI
     ganha um job "latest" que instala sem o lock (`pip install .[test]` no
-    3.14), além do job com o lock e do job com as mínimas (`CI-05`).
+    3.14), além do job com o lock e do job com as mínimas (`CI-05`). **Corrigido
+    na F1.1:** a premissa estava errada. O Poetry 2 trava uma versão por faixa
+    de Python quando precisa: o lock tem numpy 2.4.6 e scipy 1.17.1 para o 3.11,
+    e numpy 2.6.0 e scipy 1.18.1 para o 3.12 ou mais novo. Então os jobs com o
+    lock já testam as versões novas; o job "latest" continua útil para o que
+    sair depois do lock.
 - **Quando subir para 3.12:** no fim de vida do 3.11 (out/2027), ou antes, se
   uma dependência necessária passar a exigir 3.12 (por exemplo, um release do
   maad ou do zarr com uma correção de que o maui precise).
@@ -253,6 +258,10 @@ e Windows.
   - `ff.create_distplot`, que é legado;
   - a dependência de `narwhals` (compatível com pandas 3);
   - a mudança do kaleido (`DEP-04`).
+- **Verificado na F1.1 (plotly 7.3.0 e kaleido 1.5.2, Python 3.14):** o plotly 7
+  removeu o `ff.create_distplot` (`AttributeError` em `duration_distribution` e
+  no PDF do LEEC); o resto da suíte passa. Por isso `plotly` (`<6`) e `kaleido`
+  (`==0.2.1`) mantêm um teto temporário até a `F1.8`.
 - **Correção:** rodar a suíte com plotly 7 e trocar as APIs legadas
   (`add_trace(row=, col=)`, e histograma com `marginal` ou um KDE próprio).
 

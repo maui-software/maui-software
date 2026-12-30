@@ -8,6 +8,36 @@ project uses [Semantic Versioning](https://semver.org/). While the version is
 Releases before 0.2.8 have no notes; see the
 [GitHub releases](https://github.com/maui-software/maui-software/releases).
 
+## [Unreleased]
+
+### Breaking
+
+- maui needs Python 3.11 or later. The last version for Python 3.9 and 3.10 is
+  0.2.8.
+- `utils.get_blu_grn_palette` is removed. maui did not use it. To keep the same
+  colormap, call matplotlib directly:
+  `LinearSegmentedColormap.from_list("BluGrn", ["#0000FF", "#00FF00"])`.
+
+### Added
+
+- Support for Python 3.13 and 3.14.
+- The `docs` and `report` extras. The PDF report still works without `report`,
+  because its dependencies are still installed by default.
+- `dask` and `distributed` as dependencies, for the computation engine planned
+  for 0.3.0.
+
+### Changed
+
+- The dependencies have lower bounds only, so maui installs next to newer
+  versions of them. The exceptions are `plotly` (below 6) and `kaleido` (0.2.1),
+  until maui supports plotly 7. The minimum versions are now audioread 3.1,
+  numpy 2.0, pandas 2.2 and scikit-maad 1.5.
+
+### Removed
+
+- The `fastparquet`, `matplotlib`, `objgraph` and `pydub` dependencies. maui did
+  not use them; matplotlib is still installed by scikit-maad.
+
 ## [0.2.8] - 2026-12-26
 
 A hotfix release: 0.2.7 does not import on a clean Python 3.12 environment, and
