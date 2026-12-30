@@ -80,7 +80,7 @@ def test_false_color_spectrogram_prepare_dataset_with_time_gaps(tmp_path):
         )
 
 
-# Test for unit conversion (_unit_conversion tested via false_color_spectrogram_prepare_dataset)
+# Test for unit conversion (through false_color_spectrogram_prepare_dataset)
 def test_false_color_spectrogram_prepare_dataset_unit_conversion(tmp_path):
     """
     Test the `false_color_spectrogram_prepare_dataset` function for unit =

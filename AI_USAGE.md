@@ -59,6 +59,28 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-30 · Column names, units and typed errors (F1.5)
+
+- **Pull request / branch:** #113, `feat/schema-errors`.
+- **Files:** `maui/schema.py` (new), `maui/errors.py` (new),
+  `maui/samples/audio_samples.py`, `maui/eda/eda.py`, `maui/utils/utils.py`,
+  `maui/visualizations/visualizations.py`,
+  `maui/acoustic_indices/acoustic_indices.py`, `tests/test_schema.py` (new),
+  `tests/test_errors.py` (new), `tests/test_contract.py`,
+  `tests/test_acoustic_indices.py`, `tests/test_utils.py`,
+  `.github/scripts/smoke_test_wheel.sh`, `docs/source/`, `CHANGELOG.md`,
+  `AGENTS.md`, `.claude/skills/maui-public-api/SKILL.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the two modules, and their use in the
+  package), tests and documentation text.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.5) and reviews the PR before merging.
+- **Verification:** 191 tests pass, and 5 fail as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and on 3.14 with the
+  newest ones (network test deselected).
+
 ### 2026-12-30 · Synthetic datasets and contract tests (F1.4)
 
 - **Pull request / branch:** #112, `feat/test-infrastructure`.

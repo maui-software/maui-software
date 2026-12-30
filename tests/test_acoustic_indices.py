@@ -29,6 +29,7 @@ import pandas as pd
 import pytest
 
 from maui import acoustic_indices
+from maui.errors import MauiWarning
 
 
 def pre_calc_method(s, fs):
@@ -299,7 +300,7 @@ def test_LOG_A01_warning_names_files_and_errors(synthetic_wavs, tmp_path):
             temp_dir=str(tmp_path / "tmp"),
         )
 
-    messages = [str(w.message) for w in record if w.category is UserWarning]
+    messages = [str(w.message) for w in record if w.category is MauiWarning]
     assert len(messages) == 1
     message = messages[0]
     assert "missing.wav (FileNotFoundError" in message

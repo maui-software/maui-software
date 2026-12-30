@@ -13,6 +13,8 @@ Subpackages
    maui.visualizations
    maui.samples
    maui.utils
+   maui.schema
+   maui.errors
    maui.testing
 
 Module contents

@@ -63,6 +63,8 @@ module and an `__init__.py` that re-exports the public functions:
 | `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
 | `maui.eda`              | `eda.py`                                   | Exploratory plots over file metadata and the LEEC PDF report                                                |
 | `maui.visualizations`   | `visualizations.py`                        | Plots over acoustic indices (radar, histogram, violin, diel, polar bar, parallel coordinates, spectrograms) |
+| `maui.schema`           | `schema.py` (module)                       | Canonical column names, and `UNITS`, the time units of the false-color spectrograms                         |
+| `maui.errors`           | `errors.py` (module)                       | `MauiError` and its subclasses, `MauiWarning`                                                               |
 | `maui.testing`          | `testing.py` (a module, not a subpackage)  | Write synthetic datasets of recordings for tests, docs and bug reports                                      |
 
 **Public API registration:** a function is public only if it is imported and

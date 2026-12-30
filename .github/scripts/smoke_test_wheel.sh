@@ -78,9 +78,11 @@ import maui
 modules = [
     "maui.acoustic_indices",
     "maui.eda",
+    "maui.errors",
     "maui.files_metadata",
     "maui.io",
     "maui.samples",
+    "maui.schema",
     "maui.testing",
     "maui.utils",
     "maui.visualizations",

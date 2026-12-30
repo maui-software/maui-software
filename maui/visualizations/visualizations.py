@@ -39,6 +39,9 @@ from maad import sound, util
 from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 
+from maui.errors import MauiWarning
+from maui.schema import UNITS
+
 
 def indices_radar_plot(
     df,
@@ -212,6 +215,7 @@ def indices_radar_plot(
             warnings.warn(
                 "There are more categories than available color, "
                 "some categories may use the same color",
+                MauiWarning,
                 stacklevel=2,
             )
 
@@ -558,6 +562,7 @@ def indices_violin_plot(
             warnings.warn(
                 "There are more categories than available color, "
                 "some categories may use the same color",
+                MauiWarning,
                 stacklevel=2,
             )
 
@@ -960,6 +965,7 @@ def diel_plot(
             "truncated according to time_bin_size. You should consider "
             "segmenting audio files so each one does not exceed "
             "time_bin_size duration.",
+            MauiWarning,
             stacklevel=2,
         )
 
@@ -973,6 +979,7 @@ def diel_plot(
         warnings.warn(
             f"Warning: {invalid_dates} rows have invalid dates. This rows "
             "will be ignored in the visualization.",
+            MauiWarning,
             stacklevel=2,
         )
     df = df.dropna(subset=[date_col])
@@ -1279,21 +1286,10 @@ def false_color_spectrogram_plot(
         )
 
     # 0.2. Verify if the unity is accepted
-    available_units = [
-        "scale_02",
-        "scale_04",
-        "scale_06",
-        "scale_2",
-        "scale_4",
-        "scale_6",
-        "scale_12",
-        "scale_24",
-        "scale_60",
-    ]
-    if unit not in available_units:
-        raise Exception(
+    if unit not in UNITS:
+        raise ValueError(
             f"""The unity {unit} is not available. """
-            f"""The list of available unities is: {available_units}"""
+            f"""The list of available unities is: {list(UNITS)}"""
         )
 
     # 1. Order original dataset by timestamp and create helper columns
@@ -1433,6 +1429,7 @@ def polar_bar_plot(
         warnings.warn(
             f"Warning: {invalid_dates} rows have invalid dates. This rows "
             "will be ignored in the visualization.",
+            MauiWarning,
             stacklevel=2,
         )
     df = df.dropna(subset=[date_time_col])

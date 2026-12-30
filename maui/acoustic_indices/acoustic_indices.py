@@ -40,6 +40,8 @@ from functools import partial
 import pandas as pd
 from maad import sound
 
+from maui.errors import MauiWarning
+
 
 def _convert_if_list_string(value):
     """
@@ -510,7 +512,7 @@ def calculate_acoustic_indices(
         warnings.warn(
             f"{len(failures)} of {len(df_init)} files could not be processed and "
             f"{outcome}: {shown}{more}",
-            UserWarning,
+            MauiWarning,
             stacklevel=2,
         )
 

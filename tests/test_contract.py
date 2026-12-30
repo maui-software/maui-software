@@ -7,6 +7,7 @@ A new public function that takes a DataFrame needs a case in ``CASES``.
 
 import copy
 import importlib
+import inspect
 import pkgutil
 from unittest.mock import patch
 
@@ -21,14 +22,12 @@ from maui import acoustic_indices, eda, io, utils, visualizations
 INDICES = ["aci", "ndsi"]
 BINS = ["r_per_bin", "g_per_bin", "b_per_bin"]
 
-# Public names that take no DataFrame.
+# Public functions that take no DataFrame.
 NO_DATAFRAME = {
     "files_metadata.extract_metadata",
     "files_metadata.get_format_config",
     "files_metadata.verify_yaml_format",
     "io.get_audio_info",
-    "samples.XenoCantoError",
-    "samples.XenoCantoKeyError",
     "samples.get_audio_sample",
     "samples.get_xc_data",
     "testing.make_synthetic_dataset",
@@ -202,11 +201,16 @@ def test_UX_01_input_is_not_changed(name, table, tmp_path):
 
 
 def test_every_public_function_has_a_case():
-    """CASES and NO_DATAFRAME list every public name, and nothing else."""
-    public = {
-        f"{module.name}.{name}"
+    """CASES and NO_DATAFRAME list every public function, and nothing else."""
+    modules = {
+        module.name: importlib.import_module(f"maui.{module.name}")
         for module in pkgutil.iter_modules(maui.__path__)
-        for name in importlib.import_module(f"maui.{module.name}").__all__
+    }
+    public = {
+        f"{module_name}.{name}"
+        for module_name, module in modules.items()
+        for name in module.__all__
+        if inspect.isfunction(getattr(module, name))
     }
     assert CASES.keys() | NO_DATAFRAME == public
     assert not CASES.keys() & NO_DATAFRAME

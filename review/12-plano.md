@@ -584,6 +584,15 @@ necessidade.
   `maui.errors`.
 - **Arquivos:** `maui/schema.py`, `maui/errors.py`, `maui/__init__.py`,
   `maui/samples/audio_samples.py`, testes e docs.
+- **Ajustes na execução:** os valores seguem o schema do catálogo (`07`,
+  `ARQ-01`): `START` é `"start"` e `END` é `"end"`, colunas que passam a existir
+  na `F2.1`; até lá o `get_audio_info` devolve `timestamp_init`. `SITE` é
+  `"site"` e `DATE` é `"date"`; a `F1.6` decide como o `landscape` do LEEC vira
+  `site`. `SchemaError` herda de `ValueError`, não de `KeyError`, que mostra a
+  mensagem entre aspas. `CategoryLimitError` também foi para `maui.errors`.
+  `samples` continua reexportando os dois erros do Xeno-canto. `UNITS` substitui
+  as três cópias da lista na biblioteca (`LOG-U10`). `_require_columns` ainda
+  não é usado: as funções passam a chamá-lo na `F1.9` e na `F1.10`.
 - **Depende de:** `F1.1`.
 
 ### F1.6 · `maui.formats`: parser de nomes compilado (M)
