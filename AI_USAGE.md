@@ -59,6 +59,25 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-30 · Support plotly 7 and kaleido 1 (F1.8)
+
+- **Pull request / branch:** #111, `feat/plotly-7-kaleido-1`.
+- **Files:** `maui/eda/eda.py`, `tests/test_eda.py`, `tests/test_packaging.py`,
+  `pyproject.toml`, `poetry.lock`, `.github/workflows/tests.yml`,
+  `.pre-commit-config.yaml`, `README.md`, `docs/source/index.rst`,
+  `CHANGELOG.md`, `AGENTS.md`, `review/05-dependencias-build-ci.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the duration plot and the image export of the
+  PDF report), dependency changes, tests, CI configuration and documentation
+  text.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.8) and reviews the PR before merging.
+- **Verification:** 135 tests pass on Python 3.12 with the lock and on 3.11 with
+  the lowest declared versions (network test deselected); the agent checked the
+  pages of a report made from synthetic data.
+
 ### 2026-12-30 · CI: test Windows, macOS and unlocked dependencies (F1.2)
 
 - **Pull request / branch:** #110, `ci/full-matrix`.
