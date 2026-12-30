@@ -59,6 +59,27 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-30 · Synthetic datasets and contract tests (F1.4)
+
+- **Pull request / branch:** #112, `feat/test-infrastructure`.
+- **Files:** `maui/testing.py` (new), `tests/test_contract.py` (new),
+  `tests/test_testing.py` (new), `tests/conftest.py`, `tests/test_io.py`,
+  `tests/test_utils.py`, `tests/test_files_metadata.py` (renamed),
+  `pyproject.toml`, `.github/scripts/smoke_test_wheel.sh`, `docs/source/`,
+  `CHANGELOG.md`, `AGENTS.md`, `.claude/skills/maui-public-api/SKILL.md`,
+  `review/06-testes.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the generator of synthetic recordings), tests,
+  test configuration and documentation text.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.4) and reviews the PR before merging.
+- **Verification:** 171 tests pass, and 5 fail as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and on 3.14 with the
+  newest ones (network test deselected). The tests read the synthetic files back
+  with maui, scipy and the standard library.
+
 ### 2026-12-30 · Support plotly 7 and kaleido 1 (F1.8)
 
 - **Pull request / branch:** #111, `feat/plotly-7-kaleido-1`.
