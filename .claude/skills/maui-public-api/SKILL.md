@@ -60,9 +60,8 @@ because those examples will need updating.
 ## 5. New dependency
 
 1. Run `poetry add <pkg>`, then `poetry lock`.
-2. If the module imports the package at module level, also add it to
-   `docs/requirements.txt`. The docs CI installs from that file, not from
-   Poetry, and fails to import `maui` without it.
+2. Keep only the lower bound (`>=`): `poetry add` may write a cap.
+   `tests/test_packaging.py` fails on a cap or on an import that is not declared.
 
 ## 6. Verify
 

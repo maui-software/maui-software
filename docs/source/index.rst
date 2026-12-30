@@ -42,24 +42,23 @@ Operating Systems
 Dependencies
 ============
 
-* python = >=3.9,<3.13
-* scikit-maad = ^1.3.0
-* plotly = ^5.16.1
-* tqdm = ^4.66.1
-* fpdf = ^1.7.2
-* audioread = ^3.0.0
-* pandas = >=1.5
-* numpy = >= 1.21
+* python = >=3.11
+* scikit-maad = >=1.5
+* plotly = >=5.16.1,<6
+* tqdm = >=4.66.1
+* fpdf = >=1.7.2
+* audioread = >=3.1
+* pandas = >=2.2
+* numpy = >=2.0
 * kaleido = 0.2.1
-* pyyaml = ^6.0.1
-* matplotlib = ^3.8.3
+* pyyaml = >=6.0.1
 * pooch = >=1.8
 * platformdirs = >=3
 * requests = >=2.31
-* pydub = ^0.25.1
-* objgraph = ^3.6.1
+* python-dateutil = >=2.8.2
 * pyarrow = >=17
-* fastparquet = ^2024.5.0
+* dask = >=2026.1
+* distributed = >=2026.1
 
 
 Installation

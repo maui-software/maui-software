@@ -1,13 +1,75 @@
-[tool.poetry]
+[project]
 name = "maui-software"
 version = "0.2.8"
 description = "Eco-acoustics data visualization and analysis"
-authors = ["Caio Ferreira Bernardo <caio.bernardo@usp.br>"]
 readme = "README.md"
-
-packages = [
-    { include = "maui" }
+license = "MIT"
+authors = [{ name = "Caio Ferreira Bernardo", email = "caio.bernardo@usp.br" }]
+requires-python = ">=3.11"
+keywords = [
+    "acoustic indices",
+    "bioacoustics",
+    "ecoacoustics",
+    "soundscape",
+    "visualization",
 ]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+# Lower bounds only: a cap in a library blocks its users from newer versions,
+# including security fixes (DEP-03). CI tests the new versions instead.
+dependencies = [
+    "audioread>=3.1", # 3.0 does not import on Python 3.13 and later
+    "dask>=2026.1",
+    "distributed>=2026.1",
+    "fpdf>=1.7.2",
+    "kaleido==0.2.1", # temporary pin: kaleido 1 comes with plotly 7 (F1.8)
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "platformdirs>=3",
+    "plotly>=5.16.1,<6", # temporary cap: plotly 7 has no create_distplot (F1.8)
+    "pooch>=1.8",
+    "pyarrow>=17",
+    "python-dateutil>=2.8.2",
+    "pyyaml>=6.0.1",
+    "requests>=2.31",
+    "scikit-maad>=1.5",
+    "tqdm>=4.66.1",
+]
+
+[project.urls]
+Homepage = "https://maui-software.github.io/maui-software/"
+Documentation = "https://maui-software.github.io/maui-software/"
+Repository = "https://github.com/maui-software/maui-software"
+Issues = "https://github.com/maui-software/maui-software/issues"
+Changelog = "https://github.com/maui-software/maui-software/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+docs = [
+    "ghp-import>=2.1",
+    "numpydoc>=1.7",
+    "sphinx>=7.2.6",
+    "sphinx-autodoc-typehints>=2.0",
+    "sphinx-rtd-theme>=2.0",
+]
+# What the PDF report needs. Still in the core dependencies too, until the report
+# moves to fpdf2 and kaleido 1 (F1.8, F1.11); then only this extra installs them.
+report = [
+    "fpdf>=1.7.2",
+    "kaleido==0.2.1",
+]
+
+[tool.poetry]
+packages = [{ include = "maui" }]
 # Kept in git for the tests, the docs and the README, but not shipped (REPO-02):
 # the package only needs files_formats.yaml and the PDF report letterheads.
 exclude = [
@@ -16,39 +78,17 @@ exclude = [
     "**/.ipynb_checkpoints",
 ]
 
-
-[tool.poetry.dependencies]
-python = ">=3.9,<3.13"
-scikit-maad = "^1.3.0"
-plotly = "^5.16.1"
-tqdm = "^4.66.1"
-fpdf = "^1.7.2"
-audioread = "^3.0.0"
-pandas = ">=1.5"
-numpy = ">= 1.21"
-kaleido = "0.2.1"
-pyyaml = "^6.0.1"
-matplotlib = "^3.8.3"
-pydub = "^0.25.1"
-objgraph = "^3.6.1"
-pyarrow = ">=17"
-fastparquet = "^2024.5.0"
-pooch = ">=1.8"
-platformdirs = ">=3"
-requests = ">=2.31"
-
-
 [tool.poetry.group.dev.dependencies]
-jupyterlab = "^4.1.5"
-pylint = "^3.1.0"
-black = "^24.3.0"
-sphinx = "^7.2.6"
-sphinx-rtd-theme = "^2.0.0"
-sphinx-autodoc-typehints = "^2.0.0"
-numpydoc = "^1.7.0"
-ghp-import = "^2.1.0"
-pytest = "^8.2.1"
-pytest-cov = "^5.0.0"
+black = ">=24.3"
+pylint = ">=3.1"
+pytest = ">=8.2.1"
+pytest-cov = ">=5.0"
+
+[tool.poetry.group.notebooks]
+optional = true
+
+[tool.poetry.group.notebooks.dependencies]
+jupyterlab = ">=4.1.5"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -60,5 +100,5 @@ markers = [
 ]
 
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.0"]
 build-backend = "poetry.core.masonry.api"

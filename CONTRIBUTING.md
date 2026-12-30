@@ -35,8 +35,7 @@ Here you can find some steps to contributing with maui.
 4. Install package dependencies
 
 	```bash
-	poetry install
-	poetry install --all-extras
+	poetry install --with dev --all-extras
 	```
 
 5. Install git lfs

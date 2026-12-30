@@ -33,7 +33,6 @@ import re
 from dateutil import parser
 import pandas as pd
 import numpy as np
-import matplotlib as plt
 import plotly.express as px
 from plotly.subplots import make_subplots
 from plotly.colors import qualitative
