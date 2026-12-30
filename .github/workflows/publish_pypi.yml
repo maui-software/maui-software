@@ -10,7 +10,7 @@ env:
   POETRY_VERSION: "2.1.2"
 
 jobs:
-  pypi:
+  build:
     # Only version releases (v0.2.8, ...) publish the package. Other releases,
     # such as samples-v1 that hosts the LEEC sample data, must not.
     if: startsWith(github.event.release.tag_name, 'v')
@@ -52,7 +52,28 @@ jobs:
       - name: Check the wheel and install it in a clean venv
         run: bash .github/scripts/smoke_test_wheel.sh dist
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # Trusted Publishing (CI-07): PyPI accepts this workflow, in this environment,
+  # by its OIDC identity, so there is no API token to leak. Only this job has the
+  # permission, and it runs no code from the repository.
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/maui-software/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
       - name: Publish to PyPI
-        env:
-          POETRY_PYPI_TOKEN_PYPI: ${{ secrets.PYPI_API_TOKEN }}
-        run: poetry publish --no-interaction
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

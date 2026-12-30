@@ -12,8 +12,8 @@ permissions:
 env:
   POETRY_VERSION: "2.1.2"
 
-# Jobs run on ubuntu-24.04, not ubuntu-latest (26.04), where pipx would run
-# Poetry on the system Python 3.14. The full matrix, with other systems, is F1.2.
+# The Ubuntu jobs run on ubuntu-24.04, not ubuntu-latest (26.04), where pipx would
+# run Poetry on the system Python 3.14.
 
 jobs:
   lint:
@@ -65,11 +65,17 @@ jobs:
         run: bash .github/scripts/smoke_test_wheel.sh dist
 
   test:
-    name: test (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-24.04
+    name: test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
+        # Windows and macOS start worker processes with "spawn" (PAR-05).
+        os: [ubuntu-24.04, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
@@ -113,7 +119,7 @@ jobs:
       # Pull requests from forks get no secrets; skip the upload there.
       - name: Check for the Codacy token
         id: codacy
-        if: matrix.python-version == '3.12'
+        if: matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.12'
         env:
           TOKEN: ${{ secrets.CODACY_API_TOKEN }}
         run: echo "present=$([ -n "$TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -125,4 +131,48 @@ jobs:
           CODACY_ORGANIZATION_PROVIDER: gh
           CODACY_USERNAME: maui-software
           CODACY_PROJECT_NAME: maui-software
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r coverage.xml
+          # A fixed version, checked before it runs with the token (CI-08).
+          REPORTER_VERSION: "14.1.4"
+          REPORTER_SHA256: b3f557fe5217308df9fc0829bbca4ce211d3f62daef0a5203a9768b63ca1b70f
+        run: |
+          reporter="$RUNNER_TEMP/codacy-coverage-reporter"
+          curl -fsSL --retry 3 -o "$reporter" \
+            "https://github.com/codacy/codacy-coverage-reporter/releases/download/${REPORTER_VERSION}/codacy-coverage-reporter-linux"
+          echo "${REPORTER_SHA256}  ${reporter}" | sha256sum --check
+          chmod +x "$reporter"
+          "$reporter" report -r coverage.xml
+
+  # What users get, not what poetry.lock has: the lowest versions that
+  # pyproject.toml declares, and the newest ones that pip finds (DEP-03).
+  test-unlocked:
+    name: test (${{ matrix.resolution }} dependencies, Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - resolution: lowest-direct
+            python-version: "3.11"
+          - resolution: highest
+            python-version: "3.14"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # pytest is installed apart: "lowest-direct" would pick pytest 2.
+      - name: Install dependencies
+        run: |
+          pipx install uv
+          uv venv --python "$(which python)"
+          uv pip compile pyproject.toml --resolution "${{ matrix.resolution }}" -o "$RUNNER_TEMP/requirements.txt"
+          uv pip install -r "$RUNNER_TEMP/requirements.txt" "pytest>=8.2.1"
+          uv pip install --no-deps .
+          uv pip list
+
+      - name: pytest
+        run: .venv/bin/python -m pytest
