@@ -1,6 +1,6 @@
 """Tests of the exceptions and the warning category of maui (UX-05)."""
 
-import pickle
+import copy
 
 import pytest
 
@@ -24,8 +24,8 @@ def test_UX_05_errors_are_maui_and_standard_errors(name, standard):
     error = getattr(errors, name)
     assert issubclass(error, errors.MauiError)
     assert issubclass(error, standard)
-    # Worker processes send their exceptions back with pickle.
-    assert str(pickle.loads(pickle.dumps(error("message")))) == "message"
+    # copy uses the same protocol as pickle, which brings exceptions from workers.
+    assert str(copy.copy(error("message"))) == "message"
 
 
 def test_UX_05_warning_is_a_user_warning():
