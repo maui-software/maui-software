@@ -1536,20 +1536,23 @@ def test_violin_plot_groups():
     assert fig.layout.xaxis.type == fig.layout.xaxis2.type == "category"
 
 
-def test_PERF_V01_plots_copy_only_their_columns():
-    """The plots do not copy the other columns, such as the arrays per bin."""
+def test_PERF_V01_radar_copies_only_its_columns():
+    """The radar plot does not copy the other columns, such as arrays per bin."""
+    df = _grouped(["x", "y", "x", "y"]).assign(bins=[[0.0, 1.0]] * 4)
+    copied = []
+    copy = pd.DataFrame.copy
 
-    class NoCopy:
-        def __deepcopy__(self, memo):
-            raise AssertionError("copied")
+    def record(self, *args, **kwargs):
+        copied.extend(self.columns)
+        return copy(self, *args, **kwargs)
 
-    df = _grouped(["x", "y", "x", "y"]).assign(bins=[NoCopy()] * 4)
+    # copy.deepcopy(df) also calls DataFrame.copy.
+    with mock.patch.object(pd.DataFrame, "copy", record):
+        visualizations.indices_radar_plot(
+            df, ["a", "b"], "mean", ["site"], show_plot=False
+        )
 
-    fig = visualizations.indices_radar_plot(
-        df, ["a", "b"], "mean", ["site"], show_plot=False
-    )
-
-    assert len(fig.data) == 2
+    assert "bins" not in copied
 
 
 def test_groups_with_the_same_text_are_one_group():
