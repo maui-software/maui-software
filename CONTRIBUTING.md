@@ -38,12 +38,12 @@ Here you can find some steps to contributing with maui.
 	poetry install --with dev --all-extras
 	```
 
-	The test of the PDF report needs Google Chrome or Chromium. If you do not
-	have one of them, install Chrome with:
+    The test of the PDF report needs Google Chrome or Chromium. If you do not
+    have one of them, install Chrome with:
 
-	```bash
-	poetry run plotly_get_chrome
-	```
+    ```bash
+    poetry run plotly_get_chrome
+    ```
 
 5. Install git lfs
 	Due to the presence of large files within the samples module, we utilize
