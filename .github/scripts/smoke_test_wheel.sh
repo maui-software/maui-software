@@ -40,6 +40,7 @@ wheel = sys.argv[1]
 names = zipfile.ZipFile(wheel).namelist()
 required = [
     "maui/files_metadata/files_formats.yaml",
+    "maui/formats/formats.yaml",
     "maui/data/letterhead.png",
     "maui/data/letterhead_cover.png",
 ]
@@ -80,6 +81,7 @@ modules = [
     "maui.eda",
     "maui.errors",
     "maui.files_metadata",
+    "maui.formats",
     "maui.io",
     "maui.samples",
     "maui.schema",

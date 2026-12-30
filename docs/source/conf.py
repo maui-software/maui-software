@@ -63,3 +63,6 @@ html_domain_indices = True
 # If false, no index is generated.
 html_use_index = True
 html_use_modindex = True
+
+# No separate page for each method of a class.
+numpydoc_class_members_toctree = False

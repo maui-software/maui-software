@@ -21,6 +21,7 @@ Acoustic Ecology Visualization
    maui.acoustic_indices
    maui.eda
    maui.io
+   maui.formats
    maui.visualizations
    maui.samples
    maui.utils

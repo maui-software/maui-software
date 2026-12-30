@@ -19,7 +19,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from maui import files_metadata
+from maui.errors import FileNameFormatError
+from maui.formats import FileNameParser
+from maui.io.io import _read_name
 
 __all__ = [  # testing
     "make_synthetic_dataset",
@@ -27,6 +29,11 @@ __all__ = [  # testing
 
 _START = datetime.datetime(2024, 1, 1)
 _ENVIRONMENTS = ("forest", "pasture")
+_FILE_NAMES = {
+    "LEEC_FILE_FORMAT": "{site}__0__{start:%Y%m%d_%H%M%S}_{environment}",
+    "AUDIOMOTH": "{start:%Y%m%d_%H%M%S}",
+    "SONG_METER": "{site}_{start:%Y%m%d_%H%M%S}",
+}
 # WAV format tag (1 is PCM, 3 is IEEE float) and bytes per sample.
 _SUBTYPES = {"PCM_16": (1, 2), "PCM_24": (1, 3), "PCM_32": (1, 4), "FLOAT": (3, 4)}
 
@@ -96,7 +103,8 @@ def make_synthetic_dataset(
     sr : int, default 8000
         Sample rate, in Hz.
     format_name : str, default "LEEC_FILE_FORMAT"
-        Format of the file names. Only "LEEC_FILE_FORMAT" is available.
+        Format of the file names, one of :func:`maui.formats.list_formats`. The
+        names of "AUDIOMOTH" do not have the site, so it takes one site only.
     interval : int, optional
         Seconds from the start of a file to the start of the next one. The
         default is `duration`, which makes the recordings contiguous. A longer
@@ -108,7 +116,8 @@ def make_synthetic_dataset(
         Positions, in each site, of the files that are cut inside the WAV
         header, so they cannot be read. The returned table lists them too.
     sites : sequence of str, default ("SITE1",)
-        Names of the sites: letters and digits only.
+        Names of the sites. In "LEEC_FILE_FORMAT", they have only letters,
+        digits and hyphens.
     subtype : {"PCM_16", "PCM_24", "PCM_32", "FLOAT"}, default "PCM_16"
         Sample format of the files.
     seed : int, default 0
@@ -137,10 +146,9 @@ def make_synthetic_dataset(
     144
     """
     interval = duration if interval is None else interval
-    if format_name != "LEEC_FILE_FORMAT":
+    if format_name not in _FILE_NAMES:
         raise ValueError(
-            f"format_name must be 'LEEC_FILE_FORMAT', the only one available, "
-            f"not {format_name!r}"
+            f"format_name must be one of {list(_FILE_NAMES)}, not {format_name!r}"
         )
     if subtype not in _SUBTYPES:
         raise ValueError(f"subtype must be one of {list(_SUBTYPES)}, not {subtype!r}")
@@ -165,7 +173,10 @@ def make_synthetic_dataset(
             )
     if isinstance(sites, str) or not sites or len(set(sites)) < len(sites):
         raise ValueError(f"sites must be a list of different names, not {sites!r}")
+    if format_name == "AUDIOMOTH" and len(sites) > 1:
+        raise ValueError("the names of AUDIOMOTH do not have the site: use one site")
 
+    parser = FileNameParser(format_name)
     files = []
     for site_number, site in enumerate(sites):
         environment = _ENVIRONMENTS[site_number % len(_ENVIRONMENTS)]
@@ -173,12 +184,15 @@ def make_synthetic_dataset(
         for position in range(n_files):
             if position in gaps:
                 start += datetime.timedelta(seconds=interval)
-            stem = f"{site}__0__{start:%Y%m%d_%H%M%S}_{environment}"
-            metadata = files_metadata.extract_metadata(stem, format_name)
-            if metadata is None or metadata["landscape"] != site:
-                raise ValueError(
-                    f"site names must have only letters and digits, not {site!r}"
-                )
+            stem = _FILE_NAMES[format_name].format(
+                site=site, start=start, environment=environment
+            )
+            try:
+                metadata = _read_name(parser, stem, None)
+            except FileNameFormatError as error:
+                raise ValueError(f"{site!r} is not a valid site name") from error
+            if metadata.get("site", site) != site:
+                raise ValueError(f"{site!r} is not a valid site name")
             files.append((stem, metadata, [seed, site_number, position]))
             start += datetime.timedelta(seconds=interval)
 

@@ -27,6 +27,7 @@ NO_DATAFRAME = {
     "files_metadata.extract_metadata",
     "files_metadata.get_format_config",
     "files_metadata.verify_yaml_format",
+    "formats.list_formats",
     "io.get_audio_info",
     "samples.get_audio_sample",
     "samples.get_xc_data",

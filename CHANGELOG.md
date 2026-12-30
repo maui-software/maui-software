@@ -18,6 +18,14 @@ Releases before 0.2.8 have no notes; see the
   colormap, call matplotlib directly:
   `LinearSegmentedColormap.from_list("BluGrn", ["#0000FF", "#00FF00"])`.
 
+- `io.get_audio_info` applies the type of each tag: with `LEEC_FILE_FORMAT`,
+  `channel` is an integer, and `date` and `time` are dates and times instead of
+  text. There is also a `site` column, equal to `landscape`.
+- A file whose name does not follow the format makes `io.get_audio_info` raise a
+  `FileNameFormatError` with the name of the file. Before, it failed with a
+  `TypeError`, or accepted the name when it only had extra text at the end.
+- In your own format files, everything in `file_name_format` that is not a tag
+  is literal text, no longer part of a regular expression.
 - The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
   extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
   Without Chrome, the `plotly_get_chrome` command installs one. kaleido, which
@@ -26,6 +34,10 @@ Releases before 0.2.8 have no notes; see the
 
 ### Added
 
+- `maui.formats` reads metadata from file names. It knows the names of AudioMoth
+  and Song Meter recorders, besides LEEC, and `format_name="auto"` recognizes
+  which one a file has. `formats.list_formats()` lists the formats, and the
+  documentation has a guide to write your own.
 - Support for Python 3.13 and 3.14.
 - The `docs` and `report` extras.
 - `maui.testing.make_synthetic_dataset` writes a small dataset of synthetic
@@ -42,6 +54,14 @@ Releases before 0.2.8 have no notes; see the
 
 ### Changed
 
+- In your own format files, the tags of `file_name_format` go between braces:
+  `{site}_{date}`. Files without braces still work, with a warning that shows
+  the new text.
+- `io.get_audio_info` builds `timestamp_init` for any format with a date and a
+  time, and always calls `date_time_func` when you give one. The function
+  receives values with their types applied.
+- `io.get_audio_info` reads the format once, not once per file: the names of a
+  million files take seconds instead of minutes.
 - The dependencies have lower bounds only, so maui installs next to newer
   versions of them. The minimum versions are now audioread 3.1, numpy 2.0,
   pandas 2.2, plotly 6.1.1 and scikit-maad 1.5.
