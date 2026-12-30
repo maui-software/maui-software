@@ -57,6 +57,7 @@ module and an `__init__.py` that re-exports the public functions:
 | Subpackage              | Implementation                             | Role                                                                                                        |
 | ----------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `maui.files_metadata`   | `files_metadata.py` + `files_formats.yaml` | Parse metadata out of audio file names                                                                      |
+| `maui.formats`          | `parser.py` + `formats.yaml`               | Read metadata from file names; replaces `maui.files_metadata`                                               |
 | `maui.io`               | `io.py`                                    | Scan a file/dir of `.wav` → metadata DataFrame; `store_df` (csv/pickle)                                     |
 | `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC from a GitHub Release via `pooch`, cached; Xeno-canto via API)               |
 | `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |
@@ -76,9 +77,9 @@ prefixed with `_`.
 **Data flow.** Everything passes around a pandas DataFrame with one row per
 audio file:
 
-1. `io.get_audio_info(path, format_name)` globs `*.wav` and, for each file,
-   calls `files_metadata.extract_metadata` to turn the file name into columns.
-   It adds `file_path` and optionally `duration`.
+1. `io.get_audio_info(path, format_name)` globs `*.wav` and, for each file, uses
+   one `formats.FileNameParser` to turn the file name into columns. It adds
+   `file_path` and optionally `duration`.
 2. `acoustic_indices.calculate_acoustic_indices(df, file_path_col, acoustic_indices_methods, pre_calculation_method, parallel)`
    is user-pluggable. `pre_calculation_method(s, fs)` runs once per file
    (typically computing spectrograms) and each method in

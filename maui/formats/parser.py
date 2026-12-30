@@ -1,0 +1,332 @@
+"""Definitions of file name formats, compiled once and used for every file."""
+
+import datetime
+import functools
+import os
+import re
+import string
+import warnings
+from collections.abc import Callable
+from dataclasses import dataclass
+from importlib import resources
+from typing import Any
+
+import yaml
+
+from maui import schema
+from maui.errors import FileNameFormatError, MauiWarning
+
+_TYPES: dict[str, Callable[[str], Any]] = {
+    "string": str,
+    "integer": int,
+    "float": float,
+    "date": str,  # dates and times are cast together, by _Format.read
+    "time": str,
+}
+# What each part of a date_format or a time_format is for strptime.
+_DATE_CODES = {"yyyy": "%Y", "yy": "%y", "mm": "%m", "dd": "%d"}
+_TIME_CODES = {"hh": "%H", "mm": "%M", "ss": "%S"}
+# Columns that maui fills, so a tag cannot have these names.
+_RESERVED = {
+    schema.FILE_PATH,
+    schema.START,
+    schema.END,
+    schema.DURATION,
+    schema.SAMPLE_RATE,
+    schema.CHANNELS,
+}
+
+
+@dataclass(frozen=True)
+class _Format:
+    """A file name format, ready to use."""
+
+    name: str
+    template: str
+    extensions: frozenset[str]
+    pattern: re.Pattern[str]
+    casts: tuple[tuple[str, str, Callable[[str], Any]], ...]  # group, tag, cast
+    aliases: tuple[tuple[str, str], ...]  # tag, column
+    date: tuple[str, str] | None  # tag, strptime format
+    time: tuple[str, str] | None
+
+    def read(self, file_name: str) -> dict[str, Any] | None:
+        """Return the values in a file name, or None if it does not match."""
+        stem, extension = os.path.splitext(file_name)
+        if extension[1:].lower() not in self.extensions:
+            stem = file_name
+        # pylint does not know the methods of re.Pattern in a dataclass field.
+        match = self.pattern.fullmatch(stem)  # pylint: disable=no-member
+        if match is None:
+            return None
+        values = {tag: cast(match[group]) for group, tag, cast in self.casts}
+        for tag, column in self.aliases:
+            values[column] = values[tag]
+        strptime = datetime.datetime.strptime
+        if self.date and self.time:
+            (date, date_format), (time, time_format) = self.date, self.time
+            start = strptime(
+                f"{values[date]} {values[time]}", f"{date_format} {time_format}"
+            )
+            values[date] = start.date()
+            values[time] = start.time()
+            values.setdefault(schema.DATE, values[date])
+            values[schema.START] = start
+        elif self.date:
+            values[self.date[0]] = strptime(values[self.date[0]], self.date[1]).date()
+        elif self.time:
+            values[self.time[0]] = strptime(values[self.time[0]], self.time[1]).time()
+        return values
+
+
+def _strptime_format(text: str, codes: dict[str, str]) -> str:
+    """Translate a format such as ``YYYYMMDD``; one with ``%`` is for strptime."""
+    if "%" in text:
+        return text
+    return re.sub("|".join(codes), lambda m: codes[m[0].lower()], text, flags=re.I)
+
+
+def _new_template(template: str, tags: dict) -> str:
+    """Put braces around the tags of a template from before 0.3.0."""
+    # Longer names first, so that a tag is not found inside another one.
+    names = "|".join(re.escape(tag) for tag in sorted(tags, key=len, reverse=True))
+    return re.sub(names, lambda match: f"{{{match[0]}}}", template)
+
+
+def _compile_format(definition: Any, where: str) -> _Format:
+    """Check the definition of a format and compile it."""
+
+    def check(condition: Any, message: str) -> None:
+        if not condition:
+            raise FileNameFormatError(f"{where}: {message}")
+
+    check(isinstance(definition, dict), "a format must be a mapping")
+    for key in (
+        "format_name",
+        "file_name_format",
+        "file_extension",
+        "metadata_tag_info",
+    ):
+        check(definition.get(key), f"'{key}' is missing or empty")
+    name = str(definition["format_name"])
+    where = f"{where}, format {name!r}"
+    check(name != "auto", "a format cannot be called 'auto'")
+    tags = definition["metadata_tag_info"]
+    check(isinstance(tags, dict), "'metadata_tag_info' must be a mapping of tags")
+    template = str(definition["file_name_format"])
+    if "{" not in template:
+        template = _new_template(template, tags)
+        warnings.warn(
+            f"{where}: the tags of 'file_name_format' now go between braces. "
+            f"Change it to: {template!r}",
+            MauiWarning,
+            stacklevel=2,
+        )
+
+    for tag, info in tags.items():
+        check(isinstance(info, dict), f"tag {tag!r} must be a mapping")
+        check(tag not in _RESERVED, f"a tag cannot be called {tag!r}: maui uses it")
+        check(info.get("format"), f"tag {tag!r} does not have a 'format'")
+        kind = str(info.get("type", "String")).lower()
+        check(
+            kind in _TYPES,
+            f"tag {tag!r} has the type {info.get('type')!r}; "
+            "use String, Integer, Float, Date or Time",
+        )
+        try:
+            re.compile(info["format"])
+        except (re.error, TypeError) as error:
+            raise FileNameFormatError(
+                f"{where}: the 'format' of tag {tag!r} is not a valid regular "
+                f"expression: {error}"
+            ) from error
+
+    pattern = ""
+    casts: list[tuple[str, str, Callable[[str], Any]]] = []
+    aliases = []
+    moments: dict[str, tuple[str, str]] = {}
+    used = set()
+    try:
+        parts = list(string.Formatter().parse(template))
+    except ValueError as error:
+        raise FileNameFormatError(f"{where}: {template!r}: {error}") from error
+    for literal, tag, _, _ in parts:
+        pattern += re.escape(literal)
+        if tag is None:
+            continue
+        check(tag in tags, f"{template!r} has a tag that is not defined: {tag!r}")
+        info = tags[tag]
+        if tag in used:
+            pattern += f"(?:{info['format']})"
+            continue
+        used.add(tag)
+        # Generated names, because a tag may not be a valid group name.
+        group = f"t{len(casts)}"
+        pattern += f"(?P<{group}>{info['format']})"
+        kind = str(info.get("type", "String")).lower()
+        casts.append((group, tag, _TYPES[kind]))
+        if "alias" in info:
+            aliases.append((tag, info["alias"]))
+        if kind in ("date", "time") and info.get(f"{kind}_format"):
+            codes = _DATE_CODES if kind == "date" else _TIME_CODES
+            text = _strptime_format(str(info[f"{kind}_format"]), codes)
+            moments.setdefault(kind, (tag, text))
+
+    extensions = definition["file_extension"]
+    if isinstance(extensions, str):
+        extensions = [extensions]
+    return _Format(
+        name=name,
+        template=template,
+        extensions=frozenset(str(item).lower().lstrip(".") for item in extensions),
+        pattern=re.compile(pattern),
+        casts=tuple(casts),
+        aliases=tuple(aliases),
+        date=moments.get("date"),
+        time=moments.get("time"),
+    )
+
+
+def _compile_formats(text: str, where: str) -> dict[str, _Format]:
+    """Compile every format in the text of a YAML file."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise FileNameFormatError(f"{where} is not a valid YAML: {error}") from error
+    definitions = data.get("formats") if isinstance(data, dict) else None
+    if not isinstance(definitions, list) or not definitions:
+        raise FileNameFormatError(f"{where} must have a list called 'formats'")
+    formats: dict[str, _Format] = {}
+    for definition in definitions:
+        compiled = _compile_format(definition, where)
+        if compiled.name in formats:
+            raise FileNameFormatError(f"{where} has two formats {compiled.name!r}")
+        formats[compiled.name] = compiled
+    return formats
+
+
+@functools.cache
+def _builtin_formats() -> dict[str, _Format]:
+    """Return the formats that come with maui."""
+    path = resources.files("maui.formats") / "formats.yaml"
+    return _compile_formats(path.read_text(encoding="utf-8"), "formats.yaml of maui")
+
+
+def _load_formats(format_file: str | os.PathLike[str] | None) -> dict[str, _Format]:
+    """Return the formats of a file, or the ones of maui."""
+    if format_file is None:
+        return _builtin_formats()
+    with open(format_file, encoding="utf-8") as file:
+        return _compile_formats(file.read(), os.fspath(format_file))
+
+
+def list_formats(format_file: str | os.PathLike[str] | None = None) -> list[str]:
+    """
+    List the names of the available file name formats.
+
+    Parameters
+    ----------
+    format_file : str or path-like, optional
+        A YAML file with your own formats. By default, the formats that come
+        with maui are listed.
+
+    Returns
+    -------
+    list of str
+        The names, to use in :class:`FileNameParser`.
+
+    Raises
+    ------
+    FileNameFormatError
+        If the file is not valid. The message says what is wrong, and where.
+
+    Examples
+    --------
+    >>> from maui import formats
+    >>> formats.list_formats()
+    ['LEEC_FILE_FORMAT', 'AUDIOMOTH', 'SONG_METER']
+    """
+    return list(_load_formats(format_file))
+
+
+class FileNameParser:
+    """
+    Read metadata from file names that follow a format.
+
+    The format is read and compiled once, so use one parser for all the files.
+
+    Parameters
+    ----------
+    format_name : str, default "auto"
+        Name of the format, one of :func:`list_formats`. With "auto", each file
+        name is tried with every format, in the order of :func:`list_formats`.
+    format_file : str or path-like, optional
+        A YAML file with your own formats, used instead of the ones of maui.
+
+    Raises
+    ------
+    FileNameFormatError
+        If the file is not valid, or does not have the format.
+
+    See Also
+    --------
+    list_formats : The names of the available formats.
+
+    Examples
+    --------
+    >>> from maui import formats
+    >>> parser = formats.FileNameParser("SONG_METER")
+    >>> parser.parse("SMA01234_20240131_053000.wav")["start"]
+    datetime.datetime(2024, 1, 31, 5, 30)
+    """
+
+    def __init__(
+        self,
+        format_name: str = "auto",
+        format_file: str | os.PathLike[str] | None = None,
+    ) -> None:
+        formats = _load_formats(format_file)
+        if format_name == "auto":
+            self._formats = tuple(formats.values())
+        elif format_name in formats:
+            self._formats = (formats[format_name],)
+        else:
+            raise FileNameFormatError(
+                f"There is no format {format_name!r}. The formats are: {list(formats)}"
+            )
+
+    def parse(self, name: str | os.PathLike[str]) -> dict[str, Any]:
+        """
+        Read the metadata in a file name.
+
+        Parameters
+        ----------
+        name : str or path-like
+            Name or path of the file, with or without its extension.
+
+        Returns
+        -------
+        dict
+            The value of each tag, cast to its type. If the format has a date
+            and a time, there is also ``start``, a `datetime.datetime`, and
+            ``date``.
+
+        Raises
+        ------
+        FileNameFormatError
+            If the name does not follow the format, or has an impossible date.
+        """
+        file_name = os.path.basename(name)
+        for file_format in self._formats:
+            try:
+                values = file_format.read(file_name)
+            except ValueError as error:
+                raise FileNameFormatError(
+                    f"The file name {file_name!r} is not valid: {error}"
+                ) from error
+            if values is not None:
+                return values
+        expected = " or ".join(f"{item.template!r}" for item in self._formats)
+        raise FileNameFormatError(
+            f"The file name {file_name!r} does not follow the format {expected}"
+        )

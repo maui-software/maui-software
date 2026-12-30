@@ -28,6 +28,16 @@ def test_TEST_07_table_is_what_get_audio_info_reads(tmp_path):
     assert df["environment"].nunique() == 2
 
 
+@pytest.mark.parametrize("format_name", ["AUDIOMOTH", "SONG_METER"])
+def test_TEST_07_other_formats(tmp_path, format_name):
+    """The generator writes the names of every format of maui."""
+    df = make_synthetic_dataset(tmp_path, n_files=2, format_name=format_name)
+
+    read = io.get_audio_info(str(tmp_path), "auto", store_duration=True)
+    read = read.sort_values("file_path", ignore_index=True)
+    pd.testing.assert_frame_equal(df, read)
+
+
 def test_TEST_07_schedule(tmp_path):
     """Files are contiguous by default; interval and gaps space them."""
 
@@ -128,7 +138,9 @@ def test_TEST_07_same_arguments_same_files(tmp_path):
         ({"sites": []}, "sites"),
         ({"sites": "SITE1"}, "sites"),
         ({"sites": ["A", "A"]}, "sites"),
-        ({"sites": ["A", "my-site"]}, "letters and digits"),
+        ({"sites": ["A", "my_site"]}, "valid site name"),
+        ({"sites": ["a/b"], "format_name": "SONG_METER"}, "valid site name"),
+        ({"sites": ["A", "B"], "format_name": "AUDIOMOTH"}, "one site"),
     ],
 )
 def test_TEST_07_invalid_arguments(tmp_path, options, message):

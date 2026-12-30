@@ -37,10 +37,20 @@ import random
 import audioread
 import pandas as pd
 
-# maui imports
-import maui.files_metadata
+from maui import schema
+from maui.formats import FileNameParser
 
 # ------------------------------------------------
+
+
+def _read_name(parser, file_path, date_time_func):
+    """Return the metadata in a file name, with the start as timestamp_init."""
+    values = parser.parse(file_path)
+    if schema.START in values:
+        values["timestamp_init"] = values.pop(schema.START)
+    if date_time_func is not None:
+        values = date_time_func(values)
+    return values
 
 
 def get_audio_info(
@@ -62,6 +72,14 @@ def get_audio_info(
     ----------
         audio_path: str
             The path to an audio file or directory containing audio files.
+        format_name: str
+            Name of the file name format, one of `maui.formats.list_formats()`,
+            or "auto" to recognize it.
+        date_time_func: callable, optional
+            Function that receives the dict of values read from a file name, and
+            returns the dict to store.
+        format_file_path: str, optional
+            YAML file with your own formats.
         store_duration: int, optional
             Whether to calculate and store audio duration (default is 0).
         perc_sample float, optional
@@ -92,12 +110,8 @@ def get_audio_info(
     file_dict = None
 
     if os.path.isfile(audio_path):
-        basename = os.path.basename(audio_path)
-        filename, _ = os.path.splitext(basename)
-
-        file_dict = maui.files_metadata.extract_metadata(
-            filename, format_name, date_time_func, format_file_path
-        )
+        parser = FileNameParser(format_name, format_file_path)
+        file_dict = _read_name(parser, audio_path, date_time_func)
 
         if store_duration:
             # Usa o with para garantir o fechamento do arquivo após acessar a duração
@@ -109,16 +123,12 @@ def get_audio_info(
         df = pd.DataFrame(file_dict, index=[0])
 
     elif os.path.isdir(audio_path):
+        parser = FileNameParser(format_name, format_file_path)
         file_dict = []
 
         for file_path in glob.glob(os.path.join(audio_path, "*.wav")):
             if random.uniform(0, 1) < perc_sample:
-                basename = os.path.basename(file_path)
-                filename, _ = os.path.splitext(basename)
-
-                file_dict_temp = maui.files_metadata.extract_metadata(
-                    filename, format_name, date_time_func, format_file_path
-                )
+                file_dict_temp = _read_name(parser, file_path, date_time_func)
 
                 if store_duration:
                     # Usa o with para garantir o fechamento do arquivo

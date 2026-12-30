@@ -160,8 +160,8 @@ ignore_errors = true
 # Everything but: summary on the line after the quotes (GL01), and the extended
 # summary, See Also and Examples sections, which not every docstring needs.
 checks = ["all", "GL01", "ES01", "SA01", "EX01"]
-# Private objects.
-exclude = ['\._[^.]*$']
+# Private objects, and what is inside them.
+exclude = ['\._']
 exclude_files = [
     '^maui/acoustic_indices/__init__\.py$',
     '^maui/acoustic_indices/acoustic_indices\.py$',

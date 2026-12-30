@@ -610,6 +610,14 @@ necessidade.
 - **Arquivos:** `maui/formats/__init__.py`, `maui/formats/parser.py`,
   `maui/formats/*.yaml`, `maui/io/io.py`, `tests/test_formats.py`,
   `docs/source/`.
+- **Ajustes na execução:** os três formatos ficam num só `formats.yaml`. O
+  `landscape` do LEEC continua como coluna, e `alias: site` cria também a coluna
+  `site`; qualquer formato pode usar `alias`. Sem hora no nome não há `start`,
+  para não inventar um horário. O `io` ainda chama `start` de `timestamp_init` e
+  só procura `*.wav` minúsculo, sem recursão (`LOG-I02`, `F2.1`); um nome fora
+  do formato agora dá um erro com o nome do arquivo, e pular ou coletar esses
+  arquivos fica para a `F2.1` (`LOG-I01`). O texto literal do template antigo
+  também é escapado. O `make_synthetic_dataset` aceita os três formatos.
 - **Testes:** um por `LOG-M*` (ordem das tags, tag que é substring de outra, `.`
   literal, lixo depois do padrão, cast de tipos, YAML vazio com `ValueError`
   explicativo, `-` em nome de sítio); `"auto"` reconhece cada formato embutido;

@@ -1,0 +1,64 @@
+# The formats that maui knows. "auto" tries them in this order.
+# How to write a format: docs/source/maui.formats.rst
+formats:
+  - format_name: LEEC_FILE_FORMAT
+    file_name_format: "{landscape}__{channel}__{date}_{time}_{environment}"
+    file_extension: [wav, flac]
+    metadata_tag_info:
+      landscape:
+        description: Site where the recorder is placed.
+        type: String
+        format: '[A-Za-z0-9À-ÖØ-öø-ÿ-]+'
+        alias: site
+      channel:
+        description: Channel of the recorder.
+        type: Integer
+        format: '\d+'
+      date:
+        description: Day in which the recording starts.
+        type: Date
+        format: '\d{8}'
+        date_format: YYYYMMDD
+      time:
+        description: Time of the day in which the recording starts.
+        type: Time
+        format: '\d{6}'
+        time_format: hhmmss
+      environment:
+        description: Type of environment.
+        type: String
+        format: '[A-Za-zÀ-ÖØ-öø-ÿ]+'
+
+  - format_name: AUDIOMOTH
+    file_name_format: "{date}_{time}"
+    file_extension: [wav, flac]
+    metadata_tag_info:
+      date:
+        description: Day in which the recording starts.
+        type: Date
+        format: '\d{8}'
+        date_format: YYYYMMDD
+      time:
+        description: Time of the day in which the recording starts.
+        type: Time
+        format: '\d{6}'
+        time_format: hhmmss
+
+  - format_name: SONG_METER
+    file_name_format: "{site}_{date}_{time}"
+    file_extension: [wav, flac]
+    metadata_tag_info:
+      site:
+        description: Prefix set in the recorder, which is its serial number by default.
+        type: String
+        format: '.+'
+      date:
+        description: Day in which the recording starts.
+        type: Date
+        format: '\d{8}'
+        date_format: YYYYMMDD
+      time:
+        description: Time of the day in which the recording starts.
+        type: Time
+        format: '\d{6}'
+        time_format: hhmmss
