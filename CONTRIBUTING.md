@@ -157,9 +157,9 @@ the following steps should be performed:
 
 1. Commit the new version to the development branch
 
-	The changes should be done in two files:
-	- pyproject.toml: change the version tag to the new version
-	- docs/source/conf.py: change the release and version to the new version
+   The changes should be done in two files:
+   * pyproject.toml: change the version tag to the new version
+   * docs/source/conf.py: change the release and version to the new version
 
 2. Merge development branch into main branch
 3. Create a new tag in github in main branch with the new version

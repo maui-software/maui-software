@@ -357,7 +357,8 @@ def indices_histogram_plot(
     # 0.1. Verify if group_by column is available
 
     if group_by is not None:
-        assert group_by in list(df.columns), (
+        # An exception replaces this assert in F1.9a.
+        assert group_by in list(df.columns), (  # nosec B101
             f"'{group_by}' is not in {list(df.columns)}"
         )
         if len(indices) > 1:
