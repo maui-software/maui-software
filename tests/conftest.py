@@ -1,13 +1,19 @@
 """Shared pytest fixtures: synthetic recordings, and the bundled LEEC sample."""
 
+import os
 import wave
 import zipfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from maui.testing import make_synthetic_dataset
+
+# CI also runs pandas 2 with the text dtype of pandas 3 (DEP-10).
+if os.environ.get("MAUI_TEST_INFER_STRING"):
+    pd.set_option("future.infer_string", True)
 
 SAMPLE_RATE = 8000
 LEEC_SAMPLE = Path("maui/data/audio_samples/leec_data_test_sample.zip")

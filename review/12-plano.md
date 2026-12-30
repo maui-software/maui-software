@@ -628,6 +628,10 @@ necessidade.
 
 - **Resolve:** `DEP-10`, `LOG-V41` (`is_numeric_dtype`, feito na `F0.10`),
   `LOG-V42`.
+- **Ajustes na execução:** nada mais no maui dependia do dtype `object` nem de
+  atribuição encadeada. A imutabilidade do `parallel_coordinates_plot` (`UX-01`)
+  saiu junto; a `F1.9e` fica só com a `LOG-V40`. O job das versões mínimas roda
+  a suíte duas vezes, a segunda com `future.infer_string`.
 - **Testes:** a matriz roda pandas 2.2 e 3.x; no 2.2, com
   `future.infer_string = True`.
 - **Depende de:** `F1.2`.
@@ -657,8 +661,7 @@ nada se perde.
   `PERF-V05`, `UX-01`.
 - **F1.9d — `polar_bar_plot` (P):** `LOG-V30`/`V31` (se não entraram na 0.2.8),
   `LOG-V32` a `LOG-V34`, `PERF-V06`.
-- **F1.9e — `parallel_coordinates_plot` (P):** `LOG-V40`, `UX-01` (depois de
-  `F1.7`).
+- **F1.9e — `parallel_coordinates_plot` (P):** `LOG-V40` (depois de `F1.7`).
 - **Arquivos:** `maui/visualizations/visualizations.py`,
   `tests/test_visualizations.py`.
 - **Testes:** `TEST-05`: asserções sobre o conteúdo (traços, ordem dos eixos,

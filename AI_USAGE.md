@@ -59,6 +59,23 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-30 · Colors of missing values, and pandas 3 in CI (F1.7)
+
+- **Pull request / branch:** #115, `fix/pandas-3`.
+- **Files:** `maui/visualizations/visualizations.py`,
+  `tests/test_visualizations.py`, `tests/test_contract.py`, `tests/conftest.py`,
+  `.github/workflows/tests.yml`, `CHANGELOG.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the colors of the parallel coordinates plot),
+  tests and CI configuration.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.7) and reviews the PR before merging.
+- **Verification:** 254 tests pass, and 4 fail as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and the text dtype of
+  pandas 3, and on 3.14 with the newest versions (network test deselected).
+
 ### 2026-12-30 · Parser of file name formats (F1.6)
 
 - **Pull request / branch:** #114, `feat/formats`.

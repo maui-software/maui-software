@@ -79,6 +79,9 @@ Releases before 0.2.8 have no notes; see the
 
 ### Fixed
 
+- `visualizations.parallel_coordinates_plot` shows missing values of `color_col`
+  as a gray category, instead of moving the colors of the others. Booleans are
+  categories too, and the function no longer adds a column to your DataFrame.
 - The PDF report no longer hangs on Windows. The cause was kaleido 0.2.1.
 - `eda.duration_distribution` no longer fails when all the files have the same
   duration, or when a duration is missing.

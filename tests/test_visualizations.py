@@ -52,6 +52,7 @@ test_spectrogram_plot_invalid_mode(sample_wav_file_fixt)
     Tests the `spectrogram_plot` function with an invalid mode.
 """
 
+import re
 import wave
 from unittest import mock
 
@@ -1357,3 +1358,58 @@ def test_LOG_V41_numeric_categories_are_categories():
     )
 
     assert list(fig.data[0].line.color) == [1, 0, 1]
+
+
+def _colors(values):
+    """Return the figure, and the color of each legend entry, for a color column."""
+    df = pd.DataFrame({"a": [0.1, 0.2, 0.3], "b": [1.0, 2.0, 3.0], "color": values})
+    fig = visualizations.parallel_coordinates_plot(
+        df, ["a", "b"], color_col="color", show_plot=False
+    )
+    legend = {
+        re.search(r">([^<>]+)</span>$", item.text)[1]: re.search(
+            r"color:([^;]+);", item.text
+        )[1]
+        for item in fig.layout.annotations
+    }
+    return fig.data[0].line, legend
+
+
+@pytest.mark.parametrize("dtype", ["object", "string", "category"])
+def test_LOG_V42_missing_category_has_its_own_color(dtype):
+    """A missing value does not move the colors of the other categories."""
+    line, legend = _colors(pd.Series(["b", None, "a"], dtype=dtype))
+
+    assert list(line.color) == [1, 2, 0]
+    assert (line.cmin, line.cmax) == (0, 2)
+    assert list(legend) == ["a", "b", "(missing)"]
+    assert legend["(missing)"] == "lightgray"
+    # The color of each line is the one in the legend.
+    assert [color for _, color in line.colorscale] == list(legend.values())
+
+
+def test_LOG_V42_missing_label_is_not_a_category():
+    """A category named like the missing values keeps its own legend entry."""
+    line, legend = _colors(["(missing)", None, "a"])
+
+    assert list(line.color) == [0, 2, 1]
+    assert list(legend) == ["(missing)", "a", "((missing))"]
+    assert legend["((missing))"] == "lightgray"
+
+
+@pytest.mark.parametrize("dtype", ["bool", "boolean"])
+def test_LOG_V42_booleans_are_categories(dtype):
+    """True and False get a legend, not a color bar."""
+    line, legend = _colors(pd.Series([True, False, True], dtype=dtype))
+
+    assert list(line.color) == [1, 0, 1]
+    assert list(legend) == ["False", "True"]
+    assert not line.showscale
+
+
+def test_LOG_V42_missing_number():
+    """A missing number does not hide the limits of the color bar."""
+    line, legend = _colors([float("nan"), 5.0, 2.0])
+
+    assert (line.cmin, line.cmax) == (2, 5)
+    assert not legend
