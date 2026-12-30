@@ -65,7 +65,8 @@ names the PR as `#<number>`.
 - **Files:** `maui/eda/eda.py`, `tests/test_eda.py`, `tests/test_packaging.py`,
   `pyproject.toml`, `poetry.lock`, `.github/workflows/tests.yml`,
   `.pre-commit-config.yaml`, `README.md`, `docs/source/index.rst`,
-  `CHANGELOG.md`, `AGENTS.md`, `review/05-dependencias-build-ci.md`.
+  `CHANGELOG.md`, `AGENTS.md`, `CONTRIBUTING.md`,
+  `review/05-dependencias-build-ci.md`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** code (the duration plot and the image export of the
