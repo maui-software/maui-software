@@ -36,6 +36,10 @@ NO_DATAFRAME = {
 }
 
 
+class InputChanged(Exception):
+    """A function changed the DataFrame it received."""
+
+
 def _spectrum(s, fs):
     """Pre-calculation for the acoustic indices."""
     return np.abs(np.fft.rfft(s))
@@ -173,7 +177,7 @@ def table_fixture(request, duty_cycle_dataset, contiguous_dataset):
             marks=pytest.mark.xfail(
                 name in CHANGES_INPUT,
                 reason=f"UX-01, fixed in {CHANGES_INPUT.get(name)}",
-                raises=AssertionError,
+                raises=InputChanged,
                 strict=True,
             ),
         )
@@ -190,7 +194,11 @@ def test_UX_01_input_is_not_changed(name, table, tmp_path):
 
     CASES[name](table, tmp_path)
 
-    pd.testing.assert_frame_equal(table, before)
+    # Its own exception, so that the xfail does not accept a failure of the call.
+    try:
+        pd.testing.assert_frame_equal(table, before, check_exact=True)
+    except AssertionError as error:
+        raise InputChanged(name) from error
 
 
 def test_every_public_function_has_a_case():

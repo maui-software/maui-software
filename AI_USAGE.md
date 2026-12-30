@@ -75,7 +75,7 @@ names the PR as `#<number>`.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer set the task in the development plan
   (F1.4) and reviews the PR before merging.
-- **Verification:** 171 tests pass, and 5 fail as expected, on Python 3.12 with
+- **Verification:** 175 tests pass, and 5 fail as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions and on 3.14 with the
   newest ones (network test deselected). The tests read the synthetic files back
   with maui, scipy and the standard library.

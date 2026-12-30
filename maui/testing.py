@@ -150,8 +150,8 @@ def make_synthetic_dataset(
         "sr": sr,
         "interval": interval,
     }.items():
-        if value < 1 or value != int(value):
-            raise ValueError(f"{name} must be a positive whole number, not {value!r}")
+        if not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive int, not {value!r}")
     if interval < duration:
         raise ValueError(
             f"interval ({interval}) is shorter than duration ({duration}): "
