@@ -45,9 +45,7 @@ from fpdf import FPDF
 from plotly.subplots import make_subplots
 from scipy.stats import gaussian_kde
 
-
-class CategoryLimitError(Exception):
-    """Exception raised when more than two categories are selected."""
+from maui.errors import CategoryLimitError, MauiWarning
 
 
 def card_summary(df, categories, show_plot: bool = True):
@@ -537,7 +535,7 @@ def daily_distribution_analysis(
         warnings.warn(
             f"Found {invalid_dates_count} invalid dates out of {df_original_size} total records. "
             f"These will be removed from the analysis.",
-            UserWarning,
+            MauiWarning,
             stacklevel=2,
         )
 

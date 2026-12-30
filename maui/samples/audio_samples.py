@@ -43,6 +43,7 @@ import requests
 from tqdm import tqdm
 
 import maui.io
+from maui.errors import XenoCantoError, XenoCantoKeyError
 
 logger = logging.getLogger(__name__)
 
@@ -153,14 +154,6 @@ XC_API_URL = "https://xeno-canto.org/api/3/recordings"
 XC_KEY_ENV = "XENO_CANTO_API_KEY"
 _TIMEOUT = 30  # seconds, for each HTTP request
 _ATTEMPTS = 3  # for connection errors, timeouts, HTTP 429 and 5xx
-
-
-class XenoCantoKeyError(ValueError):
-    """Raised when no Xeno-canto API key was given."""
-
-
-class XenoCantoError(RuntimeError):
-    """Raised when the Xeno-canto API cannot be reached or returns an error."""
 
 
 def _xc_key(key):

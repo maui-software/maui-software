@@ -35,6 +35,8 @@ import audioread
 import pandas as pd
 
 from maui import acoustic_indices
+from maui.errors import ContiguityError
+from maui.schema import UNITS
 
 
 def _get_audio_duration(file_path):
@@ -103,39 +105,6 @@ def _check_time_gaps(df, datetime_col):
         if df.loc[i, "end_time"] != df.loc[i + 1, datetime_col]:
             gaps.append((df.loc[i, "end_time"], df.loc[i + 1, datetime_col]))
     return gaps
-
-
-def _unit_conversion(unit):
-    """
-    Convert unit identifier to its corresponding duration in seconds.
-
-    Parameters
-    ----------
-    unit : str
-        A string representing a unit of time (e.g., 'scale_02', 'scale_24').
-
-    Returns
-    -------
-    float
-        The duration in seconds corresponding to the input unit.
-    """
-    if unit == "scale_02":
-        return 0.2
-    if unit == "scale_04":
-        return 0.4
-    if unit == "scale_06":
-        return 0.6
-    if unit == "scale_2":
-        return 2.0
-    if unit == "scale_4":
-        return 4.0
-    if unit == "scale_6":
-        return 6.0
-    if unit == "scale_12":
-        return 12.0
-    if unit == "scale_24":
-        return 24.0
-    return 60.0
 
 
 def segment_audio_files(
@@ -351,27 +320,16 @@ def false_color_spectrogram_prepare_dataset(
             "At least one of these arguments should not be None:"
             "duration_col, file_path_col"
         )
-    available_units = [
-        "scale_02",
-        "scale_04",
-        "scale_06",
-        "scale_2",
-        "scale_4",
-        "scale_6",
-        "scale_12",
-        "scale_24",
-        "scale_60",
-    ]
 
     # 0.2. Verify unit is within the available units
-    if unit not in available_units:
-        raise Exception(
+    if unit not in UNITS:
+        raise ValueError(
             f"""The unit {unit} is not available. """
-            f"""The list of available units is: {available_units}"""
+            f"""The list of available units is: {list(UNITS)}"""
         )
 
     # 0.3. Verify if the duration of the audios is higher than the unit
-    min_duration = _unit_conversion(unit)
+    min_duration = UNITS[unit]
 
     # 0.3.1. Calculate duration if not already calculated
     if duration_col is None:
@@ -398,7 +356,7 @@ def false_color_spectrogram_prepare_dataset(
     overlap_exists = _check_overlaps(df, datetime_col)
 
     if overlap_exists:
-        raise Exception(
+        raise ContiguityError(
             "To prepare the dataset correctly, the audios provided should not overlap"
         )
 
@@ -408,7 +366,7 @@ def false_color_spectrogram_prepare_dataset(
         gap_info = "; ".join(
             [f"Gap between {gap[0]} and {gap[1]}" for gap in time_gaps]
         )
-        raise Exception(f"Time gaps found, remove them to continue: {gap_info}")
+        raise ContiguityError(f"Time gaps found, remove them to continue: {gap_info}")
 
     # 1. Segment audio
     segmented_df = segment_audio_files(

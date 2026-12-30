@@ -13,6 +13,9 @@ only when all of these agree.
 
 - Put the code in the subpackage's single module, such as `maui/eda/eda.py`.
   Prefix private helpers with `_`.
+- For a missing column, call `maui.schema._require_columns`. For other errors,
+  use a class of `maui.errors` or a standard exception, never `assert` or a bare
+  `Exception`. Warnings use `MauiWarning`.
 - Write a NumPy-style docstring with `Parameters`, `Returns`, `Raises` and
   `Examples`. Sphinx renders it with numpydoc, so it is the user documentation,
   not optional.

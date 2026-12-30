@@ -31,6 +31,12 @@ Releases before 0.2.8 have no notes; see the
 - `maui.testing.make_synthetic_dataset` writes a small dataset of synthetic
   recordings, with gaps, unreadable files and several sites if you ask for them.
   Use it to try maui without a download, in tests and in bug reports.
+- `maui.errors`: every exception that maui defines is now a `MauiError`, and a
+  standard one too, such as `ValueError`. The warnings are `MauiWarning`, a
+  `UserWarning`. `samples.XenoCantoKeyError` and `samples.XenoCantoError` are
+  the same classes and still work.
+- `maui.schema`: names for the columns that maui uses, and `UNITS`, the time
+  units of the false-color spectrograms with their durations in seconds.
 - `dask` and `distributed` as dependencies, for the computation engine planned
   for 0.3.0.
 
@@ -44,6 +50,9 @@ Releases before 0.2.8 have no notes; see the
   plot, and lets plotly choose the width of the bins. The y axis is labelled
   "Probability density", which is what it always showed.
 
+- The false-color functions raise `ValueError` for an unknown unit, and
+  `utils.false_color_spectrogram_prepare_dataset` raises `ContiguityError` for
+  overlaps and gaps. Both were a plain `Exception`.
 - The warnings of `eda.daily_distribution_analysis` and of the radar, violin,
   diel and polar bar plots point to the line that called maui, not to a line
   inside it.

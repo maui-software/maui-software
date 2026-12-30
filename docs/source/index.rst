@@ -24,6 +24,8 @@ Acoustic Ecology Visualization
    maui.visualizations
    maui.samples
    maui.utils
+   maui.schema
+   maui.errors
    maui.testing
 
 .. toctree::
