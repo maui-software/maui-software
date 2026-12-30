@@ -102,7 +102,8 @@ Each tag in ``metadata_tag_info`` has:
 ``description``
     A note for the people who read the file.
 
-When a format has a date and a time, maui also gives ``start``, with both.
+When a format has a date and a time, maui also gives ``start``, with both. If
+there is more than one date or time, ``start`` uses the first one of each.
 
 If something in the file is wrong, the message of ``FileNameFormatError`` says
 which tag has the problem.

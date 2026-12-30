@@ -74,7 +74,7 @@ names the PR as `#<number>`.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer set the task in the development plan
   (F1.6) and reviews the PR before merging.
-- **Verification:** 232 tests pass, and 5 fail as expected, on Python 3.12 with
+- **Verification:** 246 tests pass, and 5 fail as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions and on 3.14 with the
   newest ones (network test deselected). The names of AudioMoth and Song Meter
   files follow the patterns in the development plan; they were not checked

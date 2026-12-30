@@ -177,6 +177,47 @@ def test_LOG_M05_date_without_time(make_parser):
     assert parser.parse("053000.wav") == {"time": START.time()}
 
 
+def test_LOG_M05_every_date_is_applied(make_parser):
+    """A second date is checked too, and the start uses the first one."""
+    parser = make_parser("{a}_{time}_{b}", {"a": DATE, "time": TIME, "b": DATE})
+    values = parser.parse("20240131_053000_20240201.wav")
+    assert values["b"] == datetime.date(2024, 2, 1)
+    assert values["start"] == START
+    with pytest.raises(FileNameFormatError):
+        parser.parse("20240131_053000_20241399.wav")
+
+
+def test_LOG_M05_alias_has_the_type_of_the_tag(make_parser):
+    """An alias of a date is a date, not its text."""
+    parser = make_parser("{day}", {"day": DATE | {"alias": "date"}})
+    assert parser.parse("20240131.wav") == {"day": START.date(), "date": START.date()}
+
+
+def test_LOG_M06_invalid_extension(make_parser):
+    """The extension is a text or a list of texts."""
+    with pytest.raises(FileNameFormatError, match="'file_extension' must be text"):
+        make_parser("{a}", {"a": {"format": "x"}}, file_extension=123)
+
+
+def test_UX_16_auto_tries_the_next_format_after_an_impossible_date(tmp_path):
+    """Two formats with the same digits: the date decides."""
+    definitions = [
+        {
+            "format_name": order,
+            "file_name_format": "{date}",
+            "file_extension": "wav",
+            "metadata_tag_info": {"date": DATE | {"date_format": order}},
+        }
+        for order in ("YYYYDDMM", "YYYYMMDD")
+    ]
+    path = tmp_path / "two.yaml"
+    path.write_text(yaml.safe_dump({"formats": definitions}), encoding="utf-8")
+    parser = formats.FileNameParser("auto", path)
+    assert parser.parse("20240131.wav") == {"date": START.date()}
+    with pytest.raises(FileNameFormatError, match="20249999"):
+        parser.parse("20249999.wav")
+
+
 def test_LOG_M05_file_extension(make_parser):
     """The extensions of the format are the ones removed, in any case."""
     parser = make_parser(
@@ -228,6 +269,32 @@ def test_LOG_M06_invalid_file(tmp_path, text, message):
         ("{a}", {"a": {"format": "x", "type": "Number"}}, "'Number'"),
         ("{a}_{b}", {"a": {"format": "x"}}, "unknown tag: 'b'"),
         ("{a", {"a": {"format": "x"}}, "expected '}'"),
+        ("{a}", {"a": {"format": "(?i)x"}}, "tag 'a': the 'format' is not a valid"),
+        ("{a}", {"a": {"format": 1}}, "tag 'a': the 'format' must be text"),
+        ("{1}", {1: {"format": "x"}}, "tag 1 must be text"),
+        (
+            "{a}{b}",
+            {"a": {"format": "(?P<n>x)"}, "b": {"format": "(?P<n>y)"}},
+            "the tags do not make a valid",
+        ),
+        ("{a}", {"a": DATE | {"date_format": "%Q"}}, "tag 'a': the 'date_format'"),
+        ("{a}", {"a": {"format": "x", "alias": 1}}, "'alias' must be text"),
+        (
+            "{a}{b}",
+            {"a": {"format": "x", "alias": "b"}, "b": {"format": "y"}},
+            "alias 'b' is already",
+        ),
+        (
+            "{a}{b}",
+            {"a": {"format": "x", "alias": "c"}, "b": {"format": "y", "alias": "c"}},
+            "alias 'c' is already",
+        ),
+        ("{a}", {"a": {"format": "x", "alias": "start"}}, "alias 'start' is already"),
+        (
+            "{timestamp_init}",
+            {"timestamp_init": {"format": "x"}},
+            "maui uses this name",
+        ),
         (
             "{duration}",
             {"duration": {"format": "x"}},

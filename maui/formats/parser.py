@@ -20,12 +20,14 @@ _TYPES: dict[str, Callable[[str], Any]] = {
     "string": str,
     "integer": int,
     "float": float,
-    "date": str,  # dates and times are cast together, by _Format.read
+    "date": str,  # dates and times are cast by _Format.read, if they have a format
     "time": str,
 }
 # What each part of a date_format or a time_format is for strptime.
 _DATE_CODES = {"yyyy": "%Y", "yy": "%y", "mm": "%m", "dd": "%d"}
 _TIME_CODES = {"hh": "%H", "mm": "%M", "ss": "%S"}
+_CODES = {"date": _DATE_CODES, "time": _TIME_CODES}
+_Moment = tuple[str, str, str]  # tag, "date" or "time", strptime format
 # Columns that maui fills, so a tag cannot have these names.
 _RESERVED = {
     schema.FILE_PATH,
@@ -34,6 +36,7 @@ _RESERVED = {
     schema.DURATION,
     schema.SAMPLE_RATE,
     schema.CHANNELS,
+    "timestamp_init",  # the start, in maui.io
 }
 
 
@@ -47,8 +50,8 @@ class _Format:
     pattern: re.Pattern[str]
     casts: tuple[tuple[str, str, Callable[[str], Any]], ...]  # group, tag, cast
     aliases: tuple[tuple[str, str], ...]  # tag, column
-    date: tuple[str, str] | None  # tag, strptime format
-    time: tuple[str, str] | None
+    moments: tuple[_Moment, ...]
+    start: tuple[str, str] | None  # the date tag and the time tag of the start
 
     def read(self, file_name: str) -> dict[str, Any] | None:
         """Return the values in a file name, or None if it does not match."""
@@ -60,22 +63,15 @@ class _Format:
         if match is None:
             return None
         values = {tag: cast(match[group]) for group, tag, cast in self.casts}
+        for tag, kind, strptime_format in self.moments:
+            moment = datetime.datetime.strptime(values[tag], strptime_format)
+            values[tag] = moment.date() if kind == "date" else moment.time()
         for tag, column in self.aliases:
             values[column] = values[tag]
-        strptime = datetime.datetime.strptime
-        if self.date and self.time:
-            (date, date_format), (time, time_format) = self.date, self.time
-            start = strptime(
-                f"{values[date]} {values[time]}", f"{date_format} {time_format}"
-            )
-            values[date] = start.date()
-            values[time] = start.time()
-            values.setdefault(schema.DATE, values[date])
-            values[schema.START] = start
-        elif self.date:
-            values[self.date[0]] = strptime(values[self.date[0]], self.date[1]).date()
-        elif self.time:
-            values[self.time[0]] = strptime(values[self.time[0]], self.time[1]).time()
+        if self.start:
+            day, time = values[self.start[0]], values[self.start[1]]
+            values.setdefault(schema.DATE, day)
+            values[schema.START] = datetime.datetime.combine(day, time)
         return values
 
 
@@ -110,14 +106,16 @@ def _check_tag(tag: str, info: Any, where: str) -> None:
     _check(isinstance(info, dict), f"{where}: it must be a mapping")
     _check(tag not in _RESERVED, f"{where}: maui uses this name, choose another one")
     _check(info.get("format"), f"{where}: it does not have a 'format'")
+    _check(isinstance(info["format"], str), f"{where}: the 'format' must be text")
     _check(
         _kind(info) in _TYPES,
         f"{where}: the type {info.get('type')!r} is not String, Integer, Float, "
         "Date or Time",
     )
     try:
-        re.compile(info["format"])
-    except (re.error, TypeError) as error:
+        # Not at the start, as in the whole name: flags such as (?i) fail there.
+        re.compile(f"_(?:{info['format']})")
+    except re.error as error:
         raise FileNameFormatError(
             f"{where}: the 'format' is not a valid regular expression: {error}"
         ) from error
@@ -145,15 +143,38 @@ def _compile_template(template: str, tags: dict, where: str) -> tuple[str, list[
     return pattern, used
 
 
-def _moment(
-    kind: str, codes: dict[str, str], tags: dict, used: list[str]
-) -> tuple[str, str] | None:
-    """Return the first date or time tag that has a format, and that format."""
+def _moments(tags: dict, used: list[str], where: str) -> tuple[_Moment, ...]:
+    """Return the date and time tags that have a format, with the one of strptime."""
+    moments = []
     for tag in used:
+        kind = _kind(tags[tag])
         text = tags[tag].get(f"{kind}_format")
-        if _kind(tags[tag]) == kind and text:
-            return tag, _strptime_format(str(text), codes)
-    return None
+        if kind not in _CODES or not text:
+            continue
+        strptime_format = _strptime_format(str(text), _CODES[kind])
+        try:
+            example = datetime.datetime(2024, 1, 31).strftime(strptime_format)
+            datetime.datetime.strptime(example, strptime_format)
+        except ValueError as error:
+            raise FileNameFormatError(
+                f"{where}, tag {tag!r}: the '{kind}_format' is not valid: {error}"
+            ) from error
+        moments.append((tag, kind, strptime_format))
+    return tuple(moments)
+
+
+def _aliases(tags: dict, used: list[str], where: str) -> tuple[tuple[str, str], ...]:
+    """Return the tags that have an alias, after checking that it is free."""
+    aliases = {tag: tags[tag]["alias"] for tag in used if "alias" in tags[tag]}
+    taken = {*tags, *_RESERVED}
+    for tag, alias in aliases.items():
+        _check(isinstance(alias, str), f"{where}, tag {tag!r}: 'alias' must be text")
+        _check(
+            alias not in taken,
+            f"{where}, tag {tag!r}: the alias {alias!r} is already a column",
+        )
+        taken.add(alias)
+    return tuple(aliases.items())
 
 
 def _compile_format(definition: Any, where: str) -> _Format:
@@ -172,6 +193,7 @@ def _compile_format(definition: Any, where: str) -> _Format:
     tags = definition["metadata_tag_info"]
     _check(isinstance(tags, dict), f"{where}: 'metadata_tag_info' must be a mapping")
     for tag, info in tags.items():
+        _check(isinstance(tag, str), f"{where}: the name of tag {tag!r} must be text")
         _check_tag(tag, info, where)
 
     template = str(definition["file_name_format"])
@@ -188,19 +210,30 @@ def _compile_format(definition: Any, where: str) -> _Format:
     extensions = definition["file_extension"]
     if isinstance(extensions, str):
         extensions = [extensions]
+    _check(
+        isinstance(extensions, list) and all(isinstance(e, str) for e in extensions),
+        f"{where}: 'file_extension' must be text or a list of texts",
+    )
+    try:
+        compiled = re.compile(pattern)
+    except re.error as error:
+        raise FileNameFormatError(
+            f"{where}: the tags do not make a valid regular expression: {error}"
+        ) from error
+    moments = _moments(tags, used, where)
+    day = next((tag for tag, kind, _ in moments if kind == "date"), None)
+    time = next((tag for tag, kind, _ in moments if kind == "time"), None)
     return _Format(
         name=name,
         template=template,
-        extensions=frozenset(str(item).lower().lstrip(".") for item in extensions),
-        pattern=re.compile(pattern),
+        extensions=frozenset(item.lower().lstrip(".") for item in extensions),
+        pattern=compiled,
         casts=tuple(
             (f"t{i}", tag, _TYPES[_kind(tags[tag])]) for i, tag in enumerate(used)
         ),
-        aliases=tuple(
-            (tag, tags[tag]["alias"]) for tag in used if "alias" in tags[tag]
-        ),
-        date=_moment("date", _DATE_CODES, tags, used),
-        time=_moment("time", _TIME_CODES, tags, used),
+        aliases=_aliases(tags, used, where),
+        moments=moments,
+        start=(day, time) if day and time else None,
     )
 
 
@@ -334,15 +367,19 @@ class FileNameParser:
             If the name does not follow the format, or has an impossible date.
         """
         file_name = os.path.basename(name)
+        invalid = None
         for file_format in self._formats:
             try:
                 values = file_format.read(file_name)
-            except ValueError as error:
-                raise FileNameFormatError(
-                    f"The file name {file_name!r} is not valid: {error}"
-                ) from error
+            except ValueError as error:  # try the other formats before failing
+                invalid = invalid or error
+                continue
             if values is not None:
                 return values
+        if invalid:
+            raise FileNameFormatError(
+                f"The file name {file_name!r} is not valid: {invalid}"
+            ) from invalid
         expected = " or ".join(f"{item.template!r}" for item in self._formats)
         raise FileNameFormatError(
             f"The file name {file_name!r} does not follow the format {expected}"
