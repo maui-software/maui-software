@@ -99,6 +99,12 @@ testpaths = ["tests"]
 addopts = "-m 'not network'"
 # Print the stack of every thread when a test takes longer than this (seconds).
 faulthandler_timeout = 180
+# maui must not call what its dependencies, or maui itself, deprecated. The last
+# field is the module of the caller, so tests may still call deprecated functions.
+filterwarnings = [
+    "error::DeprecationWarning:maui",
+    "error::FutureWarning:maui",
+]
 markers = [
     "network: downloads data from the internet (deselected by default)",
 ]

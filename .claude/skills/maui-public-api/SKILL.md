@@ -1,6 +1,6 @@
 ---
 name: maui-public-api
-description: Checklist for adding, renaming or removing a public function in the maui package (maui.io, maui.eda, maui.visualizations, maui.acoustic_indices, maui.utils, maui.samples, maui.files_metadata). Use whenever a change creates a new user-facing function, changes a public function's name or signature, or deletes one — it covers the __init__ exports, Sphinx autosummary, numpydoc docstring, tests, and dependency files that are easy to miss.
+description: Checklist for adding, renaming or removing a public function in the maui package (maui.io, maui.eda, maui.visualizations, maui.acoustic_indices, maui.utils, maui.samples, maui.files_metadata, maui.testing). Use whenever a change creates a new user-facing function, changes a public function's name or signature, or deletes one — it covers the __init__ exports, Sphinx autosummary, numpydoc docstring, tests, and dependency files that are easy to miss.
 ---
 
 # Adding, renaming or removing a public maui function
@@ -52,9 +52,12 @@ because those examples will need updating.
 - Cover the main path and each explicit `raise`.
 - For plots, call with `show_plot=False` or patch
   `plotly.graph_objects.Figure.show`.
-- For real audio, extract `./maui/data/audio_samples/leec_data_test_sample.zip`
-  into `tmpdir`, as `tests/test_io.py` does. Paths are relative to the repo
-  root.
+- Add the function to `CASES` in `tests/test_contract.py`, or to `NO_DATAFRAME`
+  if it takes no DataFrame. The test fails when a public function is missing,
+  and when a function changes the DataFrame it receives.
+- For recordings, use `maui.testing.make_synthetic_dataset` or the fixtures of
+  `tests/conftest.py` (`duty_cycle_dataset`, `contiguous_dataset`). For real
+  recordings, use the `leec_sample_dir` fixture.
 - Mock network downloads (`pooch.retrieve`, Xeno-canto requests).
 
 ## 5. New dependency

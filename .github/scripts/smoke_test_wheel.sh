@@ -81,6 +81,7 @@ modules = [
     "maui.files_metadata",
     "maui.io",
     "maui.samples",
+    "maui.testing",
     "maui.utils",
     "maui.visualizations",
 ]

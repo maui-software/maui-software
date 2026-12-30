@@ -562,6 +562,17 @@ necessidade.
   `ARQ-09` parcial (o gerador serve também à documentação).
 - **Arquivos:** `maui/testing.py`, `maui/__init__.py`, `tests/conftest.py`,
   `tests/test_contract.py`, `tests/test_testing.py`.
+- **Ajustes na execução:** `n_files`, `gaps` e `corrupt` valem por sítio; os
+  dois últimos são posições de arquivos. O gerador ganhou `interval` (duty
+  cycle: poucos segundos de áudio cobrem vários dias) e `seed`. Só há o formato
+  do LEEC até a `F1.6`. O filtro `error::DeprecationWarning:maui` olha o módulo
+  de quem chama: pega o maui usando algo depreciado, mas não os avisos do
+  próprio maui, que apontam para o código do usuário (`stacklevel=2`);
+  `FutureWarning` entrou também. Cinco funções ainda alteram a entrada: duas de
+  `eda` (`F1.10`), `diel_plot` (`F1.9c`), `parallel_coordinates_plot` (`F1.9e`)
+  e `false_color_spectrogram_prepare_dataset` (`LOG-U02`, sai na `F4.6`). As
+  colunas de arrays ficam fora do teste de `card_summary` até a `F1.10`
+  (`LOG-E03`).
 - **Depende de:** `F1.1`.
 
 ### F1.5 · `maui.schema` e `maui.errors` (P)

@@ -7,11 +7,8 @@ This module contains unit tests for the following public methods:
   unit conversions.
 - `segment_audio_files`: Segments audio files based on a minimum duration, ensuring
   valid file paths and handling audio duration calculations.
-
-The module also includes helper functions to generate temporary audio files for testing.
 """
 
-import zipfile
 from datetime import datetime
 
 import pandas as pd
@@ -21,30 +18,6 @@ from maui import io
 from maui.utils import false_color_spectrogram_prepare_dataset, segment_audio_files
 
 ### Testing Private Methods via Public Methods ###
-
-
-def sample_audio_files(tmpdir):
-    """
-    Create a temporary directory with sample audio files.
-
-    Parameters
-    ----------
-    tmpdir : str
-        The path to the temporary directory.
-
-    Returns
-    -------
-    str
-        The path to the directory containing the sample audio files.
-    """
-    audio_dir = tmpdir.mkdir("audio_files")
-
-    sample_path = "./maui/data/audio_samples/leec_data_test_sample.zip"
-
-    with zipfile.ZipFile(sample_path, "r") as zip_ref:
-        zip_ref.extractall(audio_dir)
-
-    return str(audio_dir)
 
 
 # Test for overlap check (_check_overlaps tested through false_color_spectrogram_prepare_dataset)
@@ -140,7 +113,7 @@ def test_false_color_spectrogram_prepare_dataset_unit_conversion(tmp_path):
 
 # Test for audio duration calculation
 def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(
-    tmpdir, tmp_path
+    leec_sample_dir, tmp_path
 ):
     """
     Test the automatic calculation of audio duration in the
@@ -148,15 +121,15 @@ def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory where audio files are located.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
 
     Asserts
     -------
     AssertionError
         If the duration column is not added or if any duration is not calculated correctly.
     """
-    audio_file_path = sample_audio_files(tmpdir) + "/LEEC40__0__20170110_213100_br.wav"
+    audio_file_path = leec_sample_dir / "LEEC40__0__20170110_213100_br.wav"
 
     df = io.get_audio_info(str(audio_file_path), format_name="LEEC_FILE_FORMAT")
 
@@ -179,22 +152,22 @@ def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(
 
 
 # Test for segmenting audio files
-def test_segment_audio_files(tmpdir, tmp_path):
+def test_segment_audio_files(leec_sample_dir, tmp_path):
     """
     Test the `segment_audio_files` function for correctly segmenting
     audio files based on a minimum duration.
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory where audio files are located.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
 
     Asserts
     -------
     AssertionError
         If no segments are produced or if the end time is not after the start time for any segment.
     """
-    audio_file_path = sample_audio_files(tmpdir) + "/LEEC40__0__20170110_213100_br.wav"
+    audio_file_path = leec_sample_dir / "LEEC40__0__20170110_213100_br.wav"
 
     df = io.get_audio_info(str(audio_file_path), format_name="LEEC_FILE_FORMAT")
 
@@ -243,22 +216,24 @@ def test_segment_audio_files_with_invalid_file(tmp_path):
 
 
 # Test for false_color_spectrogram_prepare_dataset with valid data and no overlaps or gaps
-def test_false_color_spectrogram_prepare_dataset_no_overlap_no_gaps(tmpdir, tmp_path):
+def test_false_color_spectrogram_prepare_dataset_no_overlap_no_gaps(
+    leec_sample_dir, tmp_path
+):
     """
     Test the `false_color_spectrogram_prepare_dataset` function with valid audio
     files that have no overlaps or time gaps.
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory where audio files are located.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
 
     Asserts
     -------
     AssertionError
         If the output DataFrame is empty or does not contain segments.
     """
-    audio_file_path = sample_audio_files(tmpdir)
+    audio_file_path = str(leec_sample_dir)
 
     df = io.get_audio_info(str(audio_file_path), format_name="LEEC_FILE_FORMAT")
     df = df[df["timestamp_init"] < pd.Timestamp("2017-01-10 21:32:00")]

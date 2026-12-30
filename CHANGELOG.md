@@ -28,6 +28,9 @@ Releases before 0.2.8 have no notes; see the
 
 - Support for Python 3.13 and 3.14.
 - The `docs` and `report` extras.
+- `maui.testing.make_synthetic_dataset` writes a small dataset of synthetic
+  recordings, with gaps, unreadable files and several sites if you ask for them.
+  Use it to try maui without a download, in tests and in bug reports.
 - `dask` and `distributed` as dependencies, for the computation engine planned
   for 0.3.0.
 
