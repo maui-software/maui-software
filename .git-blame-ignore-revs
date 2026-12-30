@@ -1,5 +1,7 @@
-# Commits that only change formatting. GitHub skips them in the blame view; for
+# Commits that reformat the code. GitHub skips them in the blame view; for
 # the command line: git config blame.ignoreRevsFile .git-blame-ignore-revs
 
-# LF line endings and ruff format (F1.3)
+# LF line endings and ruff format (F1.3). It also adds the configuration of the
+# tools, so for those lines of pyproject.toml and poetry.lock use a plain
+# `git blame`, without this file.
 2cce3934a919985559e468009745b1f0b3a46623

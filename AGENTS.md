@@ -128,7 +128,7 @@ audio file:
   must be kept out of that list and added to the required files in
   `.github/scripts/smoke_test_wheel.sh`.
 - Text files use LF (`.gitattributes`). `.git-blame-ignore-revs` lists the
-  formatting-only commits.
+  commits that reformat the code.
 - `mypy` and `numpydoc lint` skip the modules from before 0.3.0, listed in
   `pyproject.toml`, and check every other one. Do not add a new module to those
   lists.

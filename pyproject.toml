@@ -131,13 +131,20 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = [
-    "maui.acoustic_indices.*",
-    "maui.eda.*",
-    "maui.files_metadata.*",
-    "maui.io.*",
-    "maui.samples.*",
-    "maui.utils.*",
-    "maui.visualizations.*",
+    "maui.acoustic_indices",
+    "maui.acoustic_indices.acoustic_indices",
+    "maui.eda",
+    "maui.eda.eda",
+    "maui.files_metadata",
+    "maui.files_metadata.files_metadata",
+    "maui.io",
+    "maui.io.io",
+    "maui.samples",
+    "maui.samples.audio_samples",
+    "maui.utils",
+    "maui.utils.utils",
+    "maui.visualizations",
+    "maui.visualizations.visualizations",
 ]
 ignore_errors = true
 
@@ -148,13 +155,20 @@ checks = ["all", "GL01", "ES01", "SA01", "EX01"]
 # Private objects.
 exclude = ['\._[^.]*$']
 exclude_files = [
-    '^maui/acoustic_indices/',
-    '^maui/eda/',
-    '^maui/files_metadata/',
-    '^maui/io/',
-    '^maui/samples/',
-    '^maui/utils/',
-    '^maui/visualizations/',
+    '^maui/acoustic_indices/__init__\.py$',
+    '^maui/acoustic_indices/acoustic_indices\.py$',
+    '^maui/eda/__init__\.py$',
+    '^maui/eda/eda\.py$',
+    '^maui/files_metadata/__init__\.py$',
+    '^maui/files_metadata/files_metadata\.py$',
+    '^maui/io/__init__\.py$',
+    '^maui/io/io\.py$',
+    '^maui/samples/__init__\.py$',
+    '^maui/samples/audio_samples\.py$',
+    '^maui/utils/__init__\.py$',
+    '^maui/utils/utils\.py$',
+    '^maui/visualizations/__init__\.py$',
+    '^maui/visualizations/visualizations\.py$',
 ]
 
 [build-system]
