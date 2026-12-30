@@ -24,7 +24,6 @@ Note:
   figure size and grouping.
 """
 
-import copy
 import math
 import os
 import re
@@ -39,8 +38,83 @@ from maad import sound, util
 from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 
-from maui.errors import MauiWarning
-from maui.schema import UNITS
+from maui.errors import CategoryLimitError, MauiWarning
+from maui.schema import UNITS, _require_columns
+
+
+def _missing_label(labels) -> str:
+    """Return a label for the missing values that none of `labels` has."""
+    label = "(missing)"
+    while label in labels:
+        label = f"({label})"
+    return label
+
+
+def _label_groups(values: pd.Series) -> pd.Categorical:
+    """Return the text label of each value, with missing values as the last group.
+
+    The groups are in the order in which they first appear in `values`.
+    """
+    codes, uniques = pd.factorize(values)
+    # 1 and "1" have the same label, so they are the same group.
+    merged, labels = pd.factorize(np.array([str(v) for v in uniques], dtype=object))
+    labels = list(labels)
+    # The code of a missing value is -1, the last position.
+    codes = np.append(merged, len(labels))[codes]
+    if (codes == len(labels)).any():
+        labels.append(_missing_label(labels))
+    return pd.Categorical.from_codes(codes, labels)
+
+
+def _check_index_plot(df, indices, group_by, fig_size) -> None:
+    """Raise a ValueError if the arguments of a plot of indices are not valid."""
+    if indices is None or len(indices) == 0:
+        raise ValueError("The list of indices must not be empty.")
+    _require_columns(df, [*indices, *group_by])
+    if fig_size is not None and not {"height", "width"} <= set(fig_size):
+        raise ValueError("fig_size must have the keys 'height' and 'width'.")
+
+
+def _warn_repeated_colors(n_groups: int, colors: list) -> None:
+    """Warn the caller of the plot if there are more groups than colors."""
+    if n_groups > len(colors):
+        warnings.warn(
+            "There are more categories than available colors, "
+            "some categories may use the same color",
+            MauiWarning,
+            stacklevel=3,
+        )
+
+
+def _prepare_radar(df, indices: list, agg_type: str, group_by: list) -> pd.DataFrame:
+    """Return the aggregated indices: one row per group, one column per index.
+
+    Each index is first scaled to 0-1 over all the rows. The row labels are the
+    groups, with one level per column of `group_by`.
+    """
+    values = df[list(dict.fromkeys(indices))]
+    lowest = values.min()
+    # A constant index has no range to divide by: it is 0 (LOG-V03).
+    values = (values - lowest) / (values.max() - lowest).replace(0, 1)
+
+    agg = "std" if agg_type == "stddev" else agg_type
+    if not group_by:
+        return values.agg(agg).to_frame().T
+    groups = [_label_groups(df[column]) for column in group_by]
+    return values.groupby(groups, observed=True).agg(agg)
+
+
+def _prepare_distributions(df, indices: list, group_by: str | None) -> dict:
+    """Return the values of each index by group: ``{index: {group: values}}``.
+
+    Without `group_by`, there is one group, whose label is empty.
+    """
+    if group_by is None:
+        return {index: {"": df[index]} for index in indices}
+    groups = _label_groups(df[group_by])
+    return {
+        index: dict(list(df[index].groupby(groups, observed=True))) for index in indices
+    }
 
 
 def indices_radar_plot(
@@ -83,10 +157,12 @@ def indices_radar_plot(
 
     Raises
     ------
-    AssertionError
-        If the arguments are not correctly specified.
-    Exception
-        If the input data or arguments are invalid.
+    maui.errors.SchemaError
+        If a column of `indices` or `group_by` is not in `df`.
+    maui.errors.CategoryLimitError
+        If `group_by` has more than two columns.
+    ValueError
+        If `agg_type` is not valid, `indices` is empty, or `fig_size` does not have both keys.
 
     Examples
     --------
@@ -101,196 +177,66 @@ def indices_radar_plot(
     Notes
     -----
     - The 'agg_type' argument must be one of ['mean', 'median', 'stddev', 'var', 'max', 'min'].
+    - Each index is scaled to 0-1 over all the rows before it is aggregated, so
+      'stddev' and 'var' measure the spread relative to the range of the index.
+      An index with the same value in all the rows is 0.
+    - Rows with a missing value in a 'group_by' column form the group '(missing)'.
     - The 'group_by' argument can contain one or two columns for grouping data.
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 
-    # 0. Initial configuration
-    # 0.1. Verify if agg_type is available
     agg_options = ["mean", "median", "stddev", "var", "max", "min"]
-    assert agg_type in agg_options, f"'{agg_type}' is not in {agg_options}"
+    if agg_type not in agg_options:
+        raise ValueError(f"'{agg_type}' is not in {agg_options}")
+    group_by = list(group_by or [])
+    if len(group_by) > 2:
+        raise CategoryLimitError("The maximum number of columns to group by is 2.")
+    _check_index_plot(df, indices, group_by, fig_size)
 
-    # 0.2. Verify if group_by column is available
-    if group_by is not None:
-        for col in group_by:
-            assert col in df.columns, f"'{col}' is not in {df.column}"
+    data = _prepare_radar(df, indices, agg_type, group_by)
 
-        # 0.2.1. Verify if there is a maximum of two categories to group by
-        if len(group_by) > 2:
-            raise AttributeError("Sorry, the maximum categories to group by is 2")
+    # One panel per group of the first column, when there are two.
+    panels = list(data.index.levels[0]) if len(group_by) == 2 else [""]
+    traces = list(data.index.levels[1] if len(group_by) == 2 else data.index)
+    colors = px.colors.qualitative.Plotly
+    _warn_repeated_colors(len(traces), colors)
 
-    # 0.3. Verify if the select indices have been already calculated
-    if indices is None or len(indices) == 0:
-        raise IndexError("Sorry, the indices list must be non empty.")
-    for index in indices:
-        assert index in df.columns, (
-            f"'{index}' is not in {df.columns}. "
-            "Verify if it is correctly spelled and if it have been calculated already."
-        )
-
-    # 0.4. Verify if fig_size is correctly defined (has two keys, height and width)
-    if fig_size is not None:
-        if "height" not in fig_size.keys() or "width" not in fig_size.keys():
-            raise AttributeError("fig_size must contain width and height keys.")
-
-    # 0.5 Create a copy of the dataframe
-    df_unpivot = copy.deepcopy(df)
-
-    # --------------------------------------------
-
-    # 1. Normalize columns to better suit the plot
-    for index in indices:
-        df_unpivot[index] = (df_unpivot[index] - df_unpivot[index].min()) / (
-            df_unpivot[index].max() - df_unpivot[index].min()
-        )
-
-    # --------------------------------------------
-
-    # 2. Unpivot dataframe
-    df_unpivot = pd.melt(df_unpivot, id_vars=group_by, value_vars=indices)
-
-    # --------------------------------------------
-
-    # 3. Aggregate data
-    gb_cols = ["variable"]
-    if group_by is not None:
-        for col in group_by:
-            gb_cols.append(col)
-
-    if agg_type == "mean":
-        df_unpivot = df_unpivot.groupby(gb_cols).mean().reset_index()
-    if agg_type == "median":
-        df_unpivot = df_unpivot.groupby(gb_cols).median().reset_index()
-    if agg_type == "stddev":
-        df_unpivot = df_unpivot.groupby(gb_cols).std().reset_index()
-    if agg_type == "var":
-        df_unpivot = df_unpivot.groupby(gb_cols).var().reset_index()
-    if agg_type == "max":
-        df_unpivot = df_unpivot.groupby(gb_cols).max().reset_index()
-    if agg_type == "min":
-        df_unpivot = df_unpivot.groupby(gb_cols).min().reset_index()
-
-    df_unpivot = df_unpivot.rename(columns={"variable": "index"})
-
-    # --------------------------------------------
-
-    # 4. Plot data
-
-    n_cols = 1
-    n_rows = 1
-
-    if group_by is not None and len(group_by) > 1:
-        n_cols = min(len(list(df[group_by[0]].unique())), max_cols)
-        n_rows = math.ceil(len(list(df[group_by[0]].unique())) / max_cols)
-
+    n_cols = min(len(panels), max_cols)
+    n_rows = math.ceil(len(panels) / max_cols)
     fig = make_subplots(
         rows=n_rows,
         cols=n_cols,
         specs=[[{"type": "polar"}] * n_cols] * n_rows,
-        subplot_titles=[" "] * n_cols * n_rows,
+        subplot_titles=panels,
     )
+    fig.update_annotations(yshift=25)
 
-    col = 1
-    row = 1
-    showlegend = True
+    theta = [*data.columns, data.columns[0]]
+    in_legend = set()
+    for key, values in data.iterrows():
+        panel, trace = key if len(group_by) == 2 else ("", key)
+        position = panels.index(panel)
+        fig.add_trace(
+            go.Scatterpolar(
+                name=trace if group_by else None,
+                r=[*values, values.iloc[0]],
+                theta=theta,
+                mode="lines",
+                legendgroup=trace if group_by else None,
+                showlegend=bool(group_by) and trace not in in_legend,
+                line_color=colors[traces.index(trace) % len(colors)],
+            ),
+            row=position // max_cols + 1,
+            col=position % max_cols + 1,
+        )
+        in_legend.add(trace)
 
-    colors = px.colors.qualitative.Plotly
-
-    # se não for agrupar
-    if group_by is None:
-        df_tmp = copy.copy(df_unpivot)
-
-        r = list(df_tmp["value"])
-        r.append(r[0])
-        theta = list(df_tmp["index"])
-        theta.append(theta[0])
-
-        fig.add_trace(go.Scatterpolar(r=r, theta=theta, mode="lines"), row=1, col=1)
-    else:
-        if len(group_by) == 1:
-            lables_list = list(df[group_by[0]].unique())
-        else:
-            lables_list = list(df[group_by[1]].unique())
-        if len(lables_list) > len(colors):
-            warnings.warn(
-                "There are more categories than available color, "
-                "some categories may use the same color",
-                MauiWarning,
-                stacklevel=2,
-            )
-
-        for ind, category in enumerate(list(df[group_by[0]].unique())):
-            df_tmp = copy.copy(df_unpivot[df_unpivot[group_by[0]] == category])
-
-            if len(group_by) == 1:
-                r = list(df_tmp["value"])
-                r.append(r[0])
-                theta = list(df_tmp["index"])
-                theta.append(theta[0])
-
-                fig.add_trace(
-                    go.Scatterpolar(
-                        name=category,
-                        r=r,
-                        theta=theta,
-                        mode="lines",
-                        legendgroup=category,
-                        showlegend=showlegend,
-                    ),
-                    row=row,
-                    col=col,
-                )
-                if category in lables_list:
-                    lables_list.remove(category)
-                if len(lables_list) == 0:
-                    showlegend = False
-
-            else:
-                for j, filter_col in enumerate(list(df[group_by[1]].unique())):
-                    df_tmp_final = copy.copy(df_tmp[df_tmp[group_by[1]] == filter_col])
-
-                    r = list(df_tmp_final["value"])
-                    if len(r) > 0:
-                        r.append(r[0])
-                        theta = list(df_tmp_final["index"])
-                        theta.append(theta[0])
-
-                        if filter_col not in lables_list:
-                            showlegend = False
-                        else:
-                            lables_list.remove(filter_col)
-                            showlegend = True
-
-                        fig.add_trace(
-                            go.Scatterpolar(
-                                name=filter_col,
-                                r=r,
-                                theta=theta,
-                                mode="lines",
-                                legendgroup=filter_col,
-                                showlegend=showlegend,
-                                line_color=colors[j % len(colors)],
-                            ),
-                            row=row,
-                            col=col,
-                        )
-                        fig.update_polars(radialaxis_showticklabels=False)
-
-                fig.layout.annotations[ind]["text"] = category
-                fig.layout.annotations[ind]["yshift"] = 25
-
-                if col >= max_cols:
-                    col = 1
-                    row += 1
-                else:
-                    col += 1
-
-    fig.update_layout(title="Radar Plot - Comparisson between indices", title_x=0.5)
+    fig.update_layout(title="Radar Plot - Comparison between indices", title_x=0.5)
 
     fig.layout.autosize = True
     if fig_size is not None:
         fig.update_layout(height=fig_size["height"], width=fig_size["width"])
-    fig.update_layout(polar={"radialaxis": {"showticklabels": False}})
+    fig.update_polars(radialaxis_showticklabels=False)
 
     if show_plot:
         fig.show()
@@ -337,10 +283,10 @@ def indices_histogram_plot(
 
     Raises
     ------
-    AssertionError
-        If the arguments are not correctly specified.
-    Exception
-        If the input data or arguments are invalid.
+    maui.errors.SchemaError
+        If a column of `indices` or `group_by` is not in `df`.
+    ValueError
+        If `indices` is empty, or has more than one index with `group_by`, or `fig_size` does not have both keys.
 
     Examples
     --------
@@ -354,91 +300,32 @@ def indices_histogram_plot(
     Notes
     -----
     - The 'group_by' argument is optional, but if provided, only one index can be plotted.
+    - Rows with a missing value in the 'group_by' column form the group '(missing)'.
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 
-    # 0. Initial configuration
-    # 0.1. Verify if group_by column is available
+    _check_index_plot(df, indices, [] if group_by is None else [group_by], fig_size)
+    if group_by is not None and len(indices) > 1:
+        raise ValueError("To group by a category, only one index is supported.")
 
-    if group_by is not None:
-        # An exception replaces this assert in F1.9a.
-        assert group_by in list(df.columns), (  # nosec B101
-            f"'{group_by}' is not in {list(df.columns)}"
-        )
-        if len(indices) > 1:
-            raise Exception(
-                "Sorry, to group by some category, only one index is supported."
-            )
-
-    # 0.2. Verify if the select indices have been already calculated
-    if indices is None or len(indices) == 0:
-        raise Exception("Sorry, the indices list must be non empty.")
-    for index in indices:
-        assert index in df.columns, (
-            f"'{index}' is not in {df.columns}. "
-            "Verify if it is correctly spelled and if it have been calculated already."
-        )
-
-    # 0.3. Verify if fig_size is correctly defined (has two keys, height and width)
-    if fig_size is not None:
-        if "height" not in fig_size.keys() or "width" not in fig_size.keys():
-            raise Exception("fig_size must contain width and height keys.")
-
-    # --------------------------------------------
-
-    # 1. Plot data
-
+    data = _prepare_distributions(df, indices, group_by)
     if group_by is None:
-        n_cols = min(len(indices), max_cols)
-        n_rows = math.ceil(len(indices) / max_cols)
+        panels = {index: values[""] for index, values in data.items()}
     else:
-        n_cols = min(len(df[group_by].unique()), max_cols)
-        n_rows = math.ceil(len(df[group_by].unique()) / max_cols)
+        panels = data[indices[0]]
 
     fig = make_subplots(
-        rows=n_rows,
-        cols=n_cols,
-        specs=[[{"type": "histogram"}] * n_cols] * n_rows,
-        subplot_titles=[" "] * n_cols * n_rows,
+        rows=math.ceil(len(panels) / max_cols),
+        cols=min(len(panels), max_cols),
+        subplot_titles=list(panels),
     )
-
-    col = 1
-    row = 1
-    showlegend = True
-
-    # add one trace for each index
-    if group_by is None:
-        for i, index in enumerate(indices):
-            fig.add_trace(
-                go.Histogram(name=index, x=df[index], showlegend=showlegend),
-                row=row,
-                col=col,
-            )
-            fig.layout.annotations[i]["text"] = index
-            fig.layout.annotations[i]["yshift"] = 25
-
-            if col >= max_cols:
-                col = 1
-                row += 1
-            else:
-                col += 1
-    else:
-        for i, category in enumerate(df[group_by].unique()):
-            df_index = df[df[group_by] == category]
-
-            fig.add_trace(
-                go.Histogram(name=index, x=df_index[indices[0]], showlegend=showlegend),
-                row=row,
-                col=col,
-            )
-            fig.layout.annotations[i]["text"] = category
-            fig.layout.annotations[i]["yshift"] = 25
-
-            if col >= max_cols:
-                col = 1
-                row += 1
-            else:
-                col += 1
+    fig.update_annotations(yshift=25)
+    for i, (name, values) in enumerate(panels.items()):
+        fig.add_trace(
+            go.Histogram(name=name, x=values, showlegend=True),
+            row=i // max_cols + 1,
+            col=i % max_cols + 1,
+        )
 
     fig.update_layout(
         title="Histogram Plot - Distribution of selected indices", title_x=0.5
@@ -447,7 +334,6 @@ def indices_histogram_plot(
     fig.layout.autosize = True
     if fig_size is not None:
         fig.update_layout(height=fig_size["height"], width=fig_size["width"])
-    fig.update_layout(polar={"radialaxis": {"showticklabels": False}})
 
     if show_plot:
         fig.show()
@@ -491,10 +377,10 @@ def indices_violin_plot(
 
     Raises
     ------
-    AssertionError
-        If the arguments are not correctly specified.
-    Exception
-        If the input data or arguments are invalid.
+    maui.errors.SchemaError
+        If a column of `indices` or `group_by` is not in `df`.
+    ValueError
+        If `indices` is empty, or `fig_size` does not have both keys.
 
     Examples
     --------
@@ -507,110 +393,48 @@ def indices_violin_plot(
     Notes
     -----
     - The 'group_by' argument is optional and allows grouping data by a single category column.
+    - Rows with a missing value in the 'group_by' column form the group '(missing)'.
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 
-    # 0. Initial configuration
-    # 0.1. Verify if group_by column is available
-    if group_by is not None:
-        assert group_by in df.columns, f"'{group_by}' is not in {df.columns}"
+    _check_index_plot(df, indices, [] if group_by is None else [group_by], fig_size)
 
-    # 0.2. Verify if the select indices have been already calculated
-    if indices is None or len(indices) == 0:
-        raise AttributeError("Sorry, the indices list must be non empty.")
-    for index in indices:
-        assert index in df.columns, (
-            f"'{index}' is not in {df.columns}. "
-            "Verify if it is correctly spelled and if it have been calculated already."
-        )
-
-    # 0.4. Verify if fig_size is correctly defined (has two keys, height and width)
-    if fig_size is not None:
-        if "height" not in fig_size.keys() or "width" not in fig_size.keys():
-            raise AttributeError("fig_size must contain width and height keys.")
-
-    # --------------------------------------------
-    # 2. Plot data
-
-    n_cols = 1
-    n_rows = len(indices)
-
-    fig = make_subplots(
-        rows=n_rows,
-        cols=n_cols,
-        specs=[[{"type": "histogram"}] * n_cols] * n_rows,
-        subplot_titles=[" "] * n_cols * n_rows,
-    )
-
-    showlegend = True
+    data = _prepare_distributions(df, indices, group_by)
+    groups = list(data[indices[0]])
+    colors = px.colors.qualitative.Plotly
+    _warn_repeated_colors(len(groups), colors)
 
     violin_width = 0
-    if fig_size is not None and group_by is not None:
-        violin_width = (
-            fig_size["width"] / (len(list(df[group_by].unique())))
-        ) / fig_size["width"]
-    elif fig_size is not None and group_by is None:
-        violin_width = 0.3
+    if fig_size is not None:
+        violin_width = 0.3 if group_by is None else 1 / len(groups)
 
-    colors = px.colors.qualitative.Plotly
-
-    if group_by is not None:
-        lables_list = list(df[group_by].unique())
-        categories = list(df[group_by].unique())
-
-        if len(lables_list) > len(colors):
-            warnings.warn(
-                "There are more categories than available color, "
-                "some categories may use the same color",
-                MauiWarning,
-                stacklevel=2,
-            )
-
-    # add one trace for each index
-    for i, index in enumerate(indices):
-        if group_by is not None:
-            for j, lab in enumerate(categories):
-                fig.add_trace(
-                    go.Violin(
-                        x=df[group_by][df[group_by] == lab],
-                        y=df[index][df[group_by] == lab],
-                        name=lab,
-                        box_visible=True,
-                        meanline_visible=True,
-                        points="all",
-                        scalemode="width",
-                        width=violin_width,
-                        legendgroup=lab,
-                        showlegend=showlegend,
-                        marker_color=colors[j % len(colors)],
-                        line_color=colors[j % len(colors)],
-                    ),
-                    row=i + 1,
-                    col=1,
-                )
-
-                if lab in lables_list:
-                    lables_list.remove(lab)
-                if len(lables_list) == 0:
-                    showlegend = False
-        else:
+    fig = make_subplots(rows=len(data), cols=1, subplot_titles=list(data))
+    fig.update_annotations(yshift=25)
+    for i, by_group in enumerate(data.values()):
+        for j, (group, values) in enumerate(by_group.items()):
+            color = colors[(i if group_by is None else j) % len(colors)]
             fig.add_trace(
                 go.Violin(
-                    y=df[index],
-                    name="",
+                    x=None if group_by is None else [group] * len(values),
+                    y=values,
+                    name=group,
                     box_visible=True,
                     meanline_visible=True,
                     points="all",
                     scalemode="width",
                     width=violin_width,
-                    showlegend=False,
+                    legendgroup=group,
+                    showlegend=group_by is not None and i == 0,
+                    marker_color=color,
+                    line_color=color,
                 ),
                 row=i + 1,
                 col=1,
             )
-
-        fig.layout.annotations[i]["text"] = index
-        fig.layout.annotations[i]["yshift"] = 25
+    if group_by is not None:
+        # Otherwise, groups with numbers as names are positions on the axis, and
+        # the missing values do not appear.
+        fig.update_xaxes(type="category")
 
     fig.update_layout(
         title="""Violin Plot - Distribution of selected indices""", title_x=0.5
@@ -1605,10 +1429,7 @@ def parallel_coordinates_plot(
             # The code of a missing value is -1, which moved the colors of all
             # the categories (LOG-V42). It gets its own color, after them.
             color_column = color_column.replace(-1, len(categories))
-            label = "(missing)"
-            while label in categories:
-                label = f"({label})"
-            categories.append(label)
+            categories.append(_missing_label(categories))
             colors.append("lightgray")
         n_cats = len(categories)
         if n_cats == 1:
