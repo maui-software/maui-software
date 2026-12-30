@@ -1605,7 +1605,10 @@ def parallel_coordinates_plot(
             # The code of a missing value is -1, which moved the colors of all
             # the categories (LOG-V42). It gets its own color, after them.
             color_column = color_column.replace(-1, len(categories))
-            categories.append("(missing)")
+            label = "(missing)"
+            while label in categories:
+                label = f"({label})"
+            categories.append(label)
             colors.append("lightgray")
         n_cats = len(categories)
         if n_cats == 1:

@@ -1388,6 +1388,15 @@ def test_LOG_V42_missing_category_has_its_own_color(dtype):
     assert [color for _, color in line.colorscale] == list(legend.values())
 
 
+def test_LOG_V42_missing_label_is_not_a_category():
+    """A category named like the missing values keeps its own legend entry."""
+    line, legend = _colors(["(missing)", None, "a"])
+
+    assert list(line.color) == [0, 2, 1]
+    assert list(legend) == ["(missing)", "a", "((missing))"]
+    assert legend["((missing))"] == "lightgray"
+
+
 @pytest.mark.parametrize("dtype", ["bool", "boolean"])
 def test_LOG_V42_booleans_are_categories(dtype):
     """True and False get a legend, not a color bar."""
