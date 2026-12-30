@@ -9,19 +9,17 @@ data manipulation and analysis workflows.
 Dependencies:
 - pandas: For DataFrame operations.
 - pytest: For testing functionalities.
-- os, zipfile: For file operations.
+- os: For file operations.
 - maui.io: For loading audio datasets and extracting metadata.
 
 Functions:
-- sample_audio_files(tmpdir): Creates a temporary directory with sample audio files
-  for testing purposes.
-- test_get_audio_info_single_file(tmpdir): Tests for extracting audio information
+- test_get_audio_info_single_file(leec_sample_dir): Tests for extracting audio information
   from a single audio file.
-- test_get_audio_info_store_duration(tmpdir): Tests for extracting audio information
+- test_get_audio_info_store_duration(leec_sample_dir): Tests for extracting audio information
   with duration stored.
-- test_get_audio_info_directory(tmpdir): Tests for extracting audio information
+- test_get_audio_info_directory(leec_sample_dir): Tests for extracting audio information
   from a directory of audio files.
-- test_get_audio_info_directory_store_duration(tmpdir): Tests for extracting audio
+- test_get_audio_info_directory_store_duration(leec_sample_dir): Tests for extracting audio
   information from a directory of audio files with duration stored.
 - test_get_audio_info_invalid_input(): Tests for handling invalid input when
   extracting audio information.
@@ -40,7 +38,6 @@ Note:
 """
 
 import os
-import zipfile
 
 import pandas as pd
 import pytest
@@ -48,41 +45,18 @@ import pytest
 from maui import io
 
 
-def sample_audio_files(tmpdir):
-    """
-    Create a temporary directory with sample audio files.
-
-    Parameters
-    ----------
-    tmpdir : str
-        The path to the temporary directory.
-
-    Returns
-    -------
-    str
-        The path to the directory containing the sample audio files.
-    """
-    audio_dir = tmpdir.mkdir("audio_files")
-
-    sample_path = "./maui/data/audio_samples/leec_data_test_sample.zip"
-    with zipfile.ZipFile(sample_path, "r") as zip_ref:
-        zip_ref.extractall(audio_dir)
-
-    return str(audio_dir)
-
-
 # Tests for get_audio_info method
 # -------------------------------------------------------------------------
-def test_get_audio_info_single_file(tmpdir):
+def test_get_audio_info_single_file(leec_sample_dir):
     """
     Test for extracting audio information from a single file.
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
     """
-    audio_file_path = sample_audio_files(tmpdir) + "/LEEC40__0__20170110_213100_br.wav"
+    audio_file_path = leec_sample_dir / "LEEC40__0__20170110_213100_br.wav"
 
     result_df = io.get_audio_info(str(audio_file_path), format_name="LEEC_FILE_FORMAT")
 
@@ -91,16 +65,16 @@ def test_get_audio_info_single_file(tmpdir):
     assert "duration" not in result_df.columns
 
 
-def test_get_audio_info_store_duration(tmpdir):
+def test_get_audio_info_store_duration(leec_sample_dir):
     """
     Test for extracting audio information with duration stored.
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
     """
-    audio_file_path = sample_audio_files(tmpdir) + "/LEEC40__0__20170110_213100_br.wav"
+    audio_file_path = leec_sample_dir / "LEEC40__0__20170110_213100_br.wav"
 
     result_df = io.get_audio_info(
         str(audio_file_path), format_name="LEEC_FILE_FORMAT", store_duration=True
@@ -111,16 +85,16 @@ def test_get_audio_info_store_duration(tmpdir):
     assert "duration" in result_df.columns
 
 
-def test_get_audio_info_directory(tmpdir):
+def test_get_audio_info_directory(leec_sample_dir):
     """
     Test for extracting audio information from a directory.
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
     """
-    audio_file_path = sample_audio_files(tmpdir)
+    audio_file_path = str(leec_sample_dir)
 
     result_df = io.get_audio_info(audio_file_path, format_name="LEEC_FILE_FORMAT")
 
@@ -129,16 +103,16 @@ def test_get_audio_info_directory(tmpdir):
     assert "duration" not in result_df.columns
 
 
-def test_get_audio_info_directory_store_duration(tmpdir):
+def test_get_audio_info_directory_store_duration(leec_sample_dir):
     """
     Test for extracting audio information from a directory with duration stored.
 
     Parameters
     ----------
-    tmpdir : str
-        The path to the temporary directory.
+    leec_sample_dir : pathlib.Path
+        Directory with the bundled recordings.
     """
-    audio_file_path = sample_audio_files(tmpdir)
+    audio_file_path = str(leec_sample_dir)
 
     result_df = io.get_audio_info(
         audio_file_path, format_name="LEEC_FILE_FORMAT", store_duration=True

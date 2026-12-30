@@ -1,11 +1,16 @@
-"""Shared pytest fixtures: small synthetic WAV files written into ``tmp_path``."""
+"""Shared pytest fixtures: synthetic recordings, and the bundled LEEC sample."""
 
 import wave
+import zipfile
+from pathlib import Path
 
 import numpy as np
 import pytest
 
+from maui.testing import make_synthetic_dataset
+
 SAMPLE_RATE = 8000
+LEEC_SAMPLE = Path("maui/data/audio_samples/leec_data_test_sample.zip")
 
 
 def write_wav(path, seconds, freq=440.0, sample_rate=SAMPLE_RATE):
@@ -45,3 +50,45 @@ def synthetic_wavs_fixture(tmp_path):
 
     files["missing"] = tmp_path / "missing.wav"
     return files
+
+
+# The fixtures below write their files once per run (TEST-07). Tests must not
+# change the files; the DataFrames are copies, one per test.
+
+
+@pytest.fixture(name="leec_sample_dir", scope="session")
+def leec_sample_dir_fixture(tmp_path_factory):
+    """Return a directory with the 5 real recordings of the bundled sample."""
+    directory = tmp_path_factory.mktemp("leec_sample")
+    with zipfile.ZipFile(LEEC_SAMPLE) as archive:
+        archive.extractall(directory)
+    return directory
+
+
+@pytest.fixture(name="_duty_cycle_dataset", scope="session")
+def _duty_cycle_dataset_fixture(tmp_path_factory):
+    return make_synthetic_dataset(
+        tmp_path_factory.mktemp("duty_cycle"),
+        n_files=8,
+        interval=6 * 3600,
+        sites=["SITE1", "SITE2"],
+    )
+
+
+@pytest.fixture(name="duty_cycle_dataset")
+def duty_cycle_dataset_fixture(_duty_cycle_dataset):
+    """Return 2 days of 2 sites, with 1 s recorded every 6 hours."""
+    return _duty_cycle_dataset.copy()
+
+
+@pytest.fixture(name="_contiguous_dataset", scope="session")
+def _contiguous_dataset_fixture(tmp_path_factory):
+    return make_synthetic_dataset(
+        tmp_path_factory.mktemp("contiguous"), n_files=3, duration=4
+    )
+
+
+@pytest.fixture(name="contiguous_dataset")
+def contiguous_dataset_fixture(_contiguous_dataset):
+    """Return 12 s of one site, in 3 files with no gap."""
+    return _contiguous_dataset.copy()

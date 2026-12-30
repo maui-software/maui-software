@@ -119,3 +119,6 @@ Legenda em [README.md](README.md).
 - Não há `[tool.pytest.ini_options]` com `testpaths`, `markers` (`network`,
   `slow`) e `filterwarnings = error::DeprecationWarning:maui`. Esse último faria
   os próprios avisos de depreciação do maui aparecerem como falha.
+- **Correção (2026-12-30):** esse filtro compara o módulo de quem chama. Ele
+  pega o maui usando algo depreciado, não os avisos que o maui emite para o
+  usuário.

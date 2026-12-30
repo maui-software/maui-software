@@ -63,6 +63,7 @@ module and an `__init__.py` that re-exports the public functions:
 | `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
 | `maui.eda`              | `eda.py`                                   | Exploratory plots over file metadata and the LEEC PDF report                                                |
 | `maui.visualizations`   | `visualizations.py`                        | Plots over acoustic indices (radar, histogram, violin, diel, polar bar, parallel coordinates, spectrograms) |
+| `maui.testing`          | `testing.py` (a module, not a subpackage)  | Write synthetic datasets of recordings for tests, docs and bug reports                                      |
 
 **Public API registration:** a function is public only if it is imported and
 listed in `__all__` in its subpackage `__init__.py`. The `__init__.py` docstring
@@ -118,6 +119,11 @@ audio file:
 - Tests live in `tests/test_<module>.py` and use pytest fixtures,
   `tmpdir`/`tmp_path`, and `unittest.mock`. For example, they patch
   `plotly.graph_objects.Figure.show` and mock network downloads.
+- For recordings in a test, use `maui.testing.make_synthetic_dataset` or the
+  session fixtures of `tests/conftest.py`, not the 20 MB sample.
+- `tests/test_contract.py` has a case for every public function and checks that
+  it does not change the DataFrame it receives. A new public function needs a
+  case there. When you fix a function in `CHANGES_INPUT`, remove its entry.
 - `tests-local/`, `docs/build/` and `tmp_maui_ac_files/` are local/scratch
   outputs, so don't treat them as source. `dist/` holds built wheels (ignored by
   git). `docs/source/generated/` is still tracked in git (until task F1.12
