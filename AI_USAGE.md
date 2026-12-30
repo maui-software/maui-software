@@ -64,10 +64,11 @@ names the PR as `#<number>`.
 - **Pull request / branch:** #109, `ci/ruff-pre-commit-lf`.
 - **Files:** `.gitattributes`, `.git-blame-ignore-revs` (new),
   `.pre-commit-config.yaml` (new), `pyproject.toml`, `poetry.lock`,
-  `.github/workflows/tests.yml`, `.claude/hooks/python-lint.sh`,
-  `.claude/settings.json`, `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
-  `review/12-plano.md`; small lint fixes in `maui/` and `tests/`; line endings
-  and formatting of the text and Python files, made by git, sed and ruff.
+  `.github/workflows/tests.yml`, `.github/workflows/main_pr_from_dev.yml`,
+  `.claude/hooks/python-lint.sh`, `.claude/settings.json`, `AGENTS.md`,
+  `CONTRIBUTING.md`, `CHANGELOG.md`, `review/12-plano.md`; small lint fixes in
+  `maui/` and `tests/`; line endings and formatting of the text and Python
+  files, made by git, sed and ruff.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** lint and CI configuration, small code fixes,
