@@ -1,43 +1,43 @@
 """
-    This module provides utilities for managing and extracting metadata from
-    strings according to specified formats. It leverages YAML files to define
-    and verify the formats, enabling dynamic configuration of metadata extraction
-    procedures. Functions within this module allow for verification of YAML format
-    configurations, retrieval of format-specific configurations, and extraction of
-    metadata based on the defined formats.
+This module provides utilities for managing and extracting metadata from
+strings according to specified formats. It leverages YAML files to define
+and verify the formats, enabling dynamic configuration of metadata extraction
+procedures. Functions within this module allow for verification of YAML format
+configurations, retrieval of format-specific configurations, and extraction of
+metadata based on the defined formats.
 
-    Capabilities include:
-    - Verifying the structure and validity of YAML configuration files.
-    - Retrieving configuration data for specified formats from YAML files.
-    - Extracting metadata from strings based on configurable format definitions.
+Capabilities include:
+- Verifying the structure and validity of YAML configuration files.
+- Retrieving configuration data for specified formats from YAML files.
+- Extracting metadata from strings based on configurable format definitions.
 
-    The module is designed to be flexible and extensible, supporting various
-    metadata tag configurations and formats, including custom date and time
-    processing functions for specialized needs.
+The module is designed to be flexible and extensible, supporting various
+metadata tag configurations and formats, including custom date and time
+processing functions for specialized needs.
 
-    Main Functions:
-    - verify_yaml_format(data): Checks if YAML data follows the expected structure.
-    - get_format_config(format_name, format_file_path): Retrieves the configuration
-      for a specific format from a YAML file.
-    - extract_metadata(string, format_name, date_time_func, format_file_path):
-      Extracts metadata from strings according to the specified format.
+Main Functions:
+- verify_yaml_format(data): Checks if YAML data follows the expected structure.
+- get_format_config(format_name, format_file_path): Retrieves the configuration
+  for a specific format from a YAML file.
+- extract_metadata(string, format_name, date_time_func, format_file_path):
+  Extracts metadata from strings according to the specified format.
 
-    These functions support a wide range of applications in data processing and
-    analysis tasks, particularly where metadata extraction and validation against
-    pre-defined formats are required.
+These functions support a wide range of applications in data processing and
+analysis tasks, particularly where metadata extraction and validation against
+pre-defined formats are required.
 
-    Note:
-    - The module depends on `re` for regex operations, `datetime` for handling date
-      and time data, `importlib.resources` for resource management, and `yaml` for
-      parsing YAML files.
+Note:
+- The module depends on `re` for regex operations, `datetime` for handling date
+  and time data, `importlib.resources` for resource management, and `yaml` for
+  parsing YAML files.
 
-    Examples and detailed descriptions of parameters, return types, and exceptions
-    are provided in each function's docstring, guiding their use in specific
-    scenarios.
+Examples and detailed descriptions of parameters, return types, and exceptions
+are provided in each function's docstring, guiding their use in specific
+scenarios.
 """
 
-import re
 import datetime
+import re
 from importlib import resources
 
 import yaml
@@ -70,7 +70,6 @@ def verify_yaml_format(data):
             or "file_extension" not in format_data
             or "metadata_tag_info" not in format_data
         ):
-
             # If any of the required keys are missing in format data, return False
             return False
 
@@ -123,7 +122,7 @@ def get_format_config(format_name, format_file_path):
             .read_text(encoding="utf-8")
         )
     else:
-        with open(format_file_path, "r", encoding="utf-8") as file:
+        with open(format_file_path, encoding="utf-8") as file:
             data = yaml.safe_load(file)
 
     # Verify if YAML data follows the expected format

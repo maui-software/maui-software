@@ -18,8 +18,8 @@ import json
 import logging
 import os
 import zipfile
-from unittest.mock import patch, MagicMock
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
@@ -259,9 +259,7 @@ def test_xc_all_pages_downloaded(xc_env, tmp_path):  # pylint: disable=unused-ar
     assert not any("/api/2/" in c.args[0] for c in get.call_args_list)
 
 
-def test_xc_values_with_spaces_are_quoted(
-    xc_env, tmp_path
-):  # pylint: disable=unused-argument
+def test_xc_values_with_spaces_are_quoted(xc_env, tmp_path):  # pylint: disable=unused-argument
     """A value with spaces is quoted in the query, as Xeno-canto requires."""
     page = _xc_json("page_2")
     page["numPages"] = 1
@@ -283,9 +281,7 @@ def test_xc_missing_key(xc_env, tmp_path):  # pylint: disable=unused-argument
     get.assert_not_called()
 
 
-def test_xc_key_from_environment(
-    xc_env, tmp_path, monkeypatch
-):  # pylint: disable=unused-argument
+def test_xc_key_from_environment(xc_env, tmp_path, monkeypatch):  # pylint: disable=unused-argument
     """The key is read from XENO_CANTO_API_KEY when it is not passed."""
     monkeypatch.setenv("XENO_CANTO_API_KEY", FAKE_KEY)
     page = _xc_json("page_2")
@@ -311,9 +307,7 @@ def test_xc_api_error(xc_env, tmp_path):  # pylint: disable=unused-argument
     assert get.call_count == 1
 
 
-def test_xc_key_never_leaks(
-    xc_env, tmp_path, caplog
-):  # pylint: disable=unused-argument
+def test_xc_key_never_leaks(xc_env, tmp_path, caplog):  # pylint: disable=unused-argument
     """The key is not in the error, its traceback context, or the logs."""
     url = f"{XC_API_URL}?query=cnt%3Abrazil&page=1&key={FAKE_KEY}"
 
@@ -334,9 +328,7 @@ def test_xc_key_never_leaks(
     assert FAKE_KEY not in caplog.text
 
 
-def test_xc_transient_failure_is_retried(
-    xc_env, tmp_path
-):  # pylint: disable=unused-argument
+def test_xc_transient_failure_is_retried(xc_env, tmp_path):  # pylint: disable=unused-argument
     """A 503 without an API error and a timeout are retried."""
     page = _xc_json("page_2")
     page["numPages"] = 1
@@ -367,9 +359,7 @@ def test_xc_no_recordings(xc_env, tmp_path):  # pylint: disable=unused-argument
     assert df.empty
 
 
-def test_xc_existing_file_and_failed_download(
-    xc_env, tmp_path
-):  # pylint: disable=unused-argument
+def test_xc_existing_file_and_failed_download(xc_env, tmp_path):  # pylint: disable=unused-argument
     """An existing file is not downloaded again; a failed download gets None."""
     page = _xc_json("page_1")
     page["numPages"] = 1

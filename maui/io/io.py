@@ -30,17 +30,15 @@ Dependencies:
   dates and randomness.
 """
 
-import random
-import os
 import glob
+import os
+import random
 
 import audioread
-
 import pandas as pd
 
 # maui imports
 import maui.files_metadata
-
 
 # ------------------------------------------------
 

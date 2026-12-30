@@ -1,44 +1,43 @@
 """
-    This module offers visualization tools for acoustic analysis, providing
-    functions to generate radar, histogram, violin, and spectrogram plots. These
-    visualizations aid in the comparison and analysis of acoustic indices
-    extracted from audio files, facilitating the understanding of soundscapes
-    and audio properties. The module leverages Plotly for generating interactive
-    plots, offering flexibility in exploring and presenting acoustic data.
+This module offers visualization tools for acoustic analysis, providing
+functions to generate radar, histogram, violin, and spectrogram plots. These
+visualizations aid in the comparison and analysis of acoustic indices
+extracted from audio files, facilitating the understanding of soundscapes
+and audio properties. The module leverages Plotly for generating interactive
+plots, offering flexibility in exploring and presenting acoustic data.
 
-    These tools are designed for researchers, ecologists, and sound engineers
-    interested in analyzing audio data, particularly for environmental sound
-    analysis, bioacoustics, and similar fields.
+These tools are designed for researchers, ecologists, and sound engineers
+interested in analyzing audio data, particularly for environmental sound
+analysis, bioacoustics, and similar fields.
 
-    Usage examples and parameters for each function are provided within their
-    respective docstrings, guiding their application in various analysis scenarios.
+Usage examples and parameters for each function are provided within their
+respective docstrings, guiding their application in various analysis scenarios.
 
-    Dependencies:
-    - pandas for data manipulation.
-    - plotly for interactive plotting.
-    - maad for acoustic feature extraction and analysis.
+Dependencies:
+- pandas for data manipulation.
+- plotly for interactive plotting.
+- maad for acoustic feature extraction and analysis.
 
-    Note:
-    - Ensure that audio files are accessible and properly formatted before analysis.
-    - Function parameters allow customization of plots, including aspects like
-      figure size and grouping.
+Note:
+- Ensure that audio files are accessible and properly formatted before analysis.
+- Function parameters allow customization of plots, including aspects like
+  figure size and grouping.
 """
 
-import math
 import copy
-import warnings
+import math
 import os
 import re
+import warnings
 
-from dateutil import parser
-import pandas as pd
 import numpy as np
+import pandas as pd
 import plotly.express as px
-from plotly.subplots import make_subplots
-from plotly.colors import qualitative
 import plotly.graph_objects as go
-
+from dateutil import parser
 from maad import sound, util
+from plotly.colors import qualitative
+from plotly.subplots import make_subplots
 
 import maui.utils
 
@@ -218,7 +217,6 @@ def indices_radar_plot(
             )
 
         for ind, category in enumerate(list(df[group_by[0]].unique())):
-
             df_tmp = copy.copy(df_unpivot[df_unpivot[group_by[0]] == category])
 
             if len(group_by) == 1:
@@ -245,9 +243,7 @@ def indices_radar_plot(
                     showlegend = False
 
             else:
-
                 for j, filter_col in enumerate(list(df[group_by[1]].unique())):
-
                     df_tmp_final = copy.copy(df_tmp[df_tmp[group_by[1]] == filter_col])
 
                     r = list(df_tmp_final["value"])
@@ -362,9 +358,9 @@ def indices_histogram_plot(
     # 0.1. Verify if group_by column is available
 
     if group_by is not None:
-        assert group_by in list(
-            df.columns
-        ), f"'{group_by}' is not in {list(df.columns)}"
+        assert group_by in list(df.columns), (
+            f"'{group_by}' is not in {list(df.columns)}"
+        )
         if len(indices) > 1:
             raise Exception(
                 "Sorry, to group by some category, only one index is supported."
@@ -409,7 +405,6 @@ def indices_histogram_plot(
     # add one trace for each index
     if group_by is None:
         for i, index in enumerate(indices):
-
             fig.add_trace(
                 go.Histogram(name=index, x=df[index], showlegend=showlegend),
                 row=row,
@@ -567,11 +562,8 @@ def indices_violin_plot(
 
     # add one trace for each index
     for i, index in enumerate(indices):
-
         if group_by is not None:
-
             for j, lab in enumerate(categories):
-
                 fig.add_trace(
                     go.Violin(
                         x=df[group_by][df[group_by] == lab],
@@ -778,7 +770,6 @@ def _parse_time_format(time_str: str):
         If the input time string is invalid or cannot be parsed.
     """
     try:
-
         # Use dateutil's parser to interpret different time formats
         parsed_time = parser.parse(time_str)
         # Format the time in HH:MM (24-hour format)
@@ -1106,8 +1097,8 @@ def _display_false_color_spectrogram(
 
     # 3.3. Update layout for better visualization
     fig.update_layout(
-        title=f"""{re.sub(r'_per_bin', '', indices[0])} (R), """
-        f"""{re.sub(r'_per_bin', '', indices[1])} (G) and {indices[2]} """
+        title=f"""{re.sub(r"_per_bin", "", indices[0])} (R), """
+        f"""{re.sub(r"_per_bin", "", indices[1])} (G) and {indices[2]} """
         f"""(B) False Color Spectrogram""",
         xaxis={
             "showgrid": False,

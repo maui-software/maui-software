@@ -28,18 +28,18 @@ Note:
 - This module is designed to work with pandas DataFrames and expects a specific
   structure/format for input data.
 """
+
 import contextlib
-import warnings
 import tempfile
 import time
+import warnings
 from importlib import resources
 
 import pandas as pd
-
-from fpdf import FPDF
 import plotly.express as px
 import plotly.figure_factory as ff
 import plotly.graph_objects as go
+from fpdf import FPDF
 from plotly.subplots import make_subplots
 
 
@@ -79,14 +79,14 @@ def card_summary(df, categories, show_plot: bool = True):
     -------
     tuple
             Returns a tuple containing:
-            
+
             - card_dict (dict): A dictionary with keys for 'n_samples',
                 'distinct_days', 'total_time_duration',
                 'mean_time_duration', and one key per category specified.
                 The values are the respective
                 computed statistics.
 
-            - fig (plotly.graph_objs._figure.Figure): A Plotly figure object with indicators 
+            - fig (plotly.graph_objs._figure.Figure): A Plotly figure object with indicators
                 for each of the statistics and categories specified.
                 Only returned if `show_plot` is True.
 
@@ -172,7 +172,6 @@ def card_summary(df, categories, show_plot: bool = True):
     j = 2
 
     for category in categories:
-
         trace_tmp = go.Indicator(
             mode="number",
             value=card_dict[category],
@@ -225,11 +224,11 @@ def heatmap_analysis(
     y_axis : str
             The name of the column in `df` to be used as the y-axis in the heatmap.
     color_continuous_scale : str, optional
-            The name of the color scale to use for the heatmap. 
+            The name of the color scale to use for the heatmap.
             Defaults to 'Viridis'. For more options, refer
             to Plotly's documentation on color scales.
     show_plot : bool, optional
-            If True (default), displays the heatmap plot. 
+            If True (default), displays the heatmap plot.
             If False, the plot is not displayed but is still returned.
     **kwargs : dict
             Additional arguments for plot customization, such as `height` and `width`.
@@ -263,7 +262,9 @@ def heatmap_analysis(
     # Creates all possible combinations of the categorical values
     categorias_x = sorted(df[x_axis].unique())
     categorias_y = sorted(df[y_axis].unique())
-    indice_completo = pd.MultiIndex.from_product([categorias_x, categorias_y], names=[x_axis, y_axis])
+    indice_completo = pd.MultiIndex.from_product(
+        [categorias_x, categorias_y], names=[x_axis, y_axis]
+    )
 
     # Reindexes to ensure all combinations exist, filling in zeros where missing
     df_group_complete = (
@@ -273,7 +274,9 @@ def heatmap_analysis(
     )
 
     # Creates the pivot table for generating the heatmap
-    df_group_pivot = df_group_complete.pivot(index=x_axis, columns=y_axis, values="count")
+    df_group_pivot = df_group_complete.pivot(
+        index=x_axis, columns=y_axis, values="count"
+    )
 
     # Builds the heatmap using Plotly Express
     fig = px.imshow(
@@ -354,7 +357,7 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
         color=category_column,
         opacity=0.7,
         title=f"""Amount of samples by {x_axis} and segmented by {category_column}""",
-        category_orders={x_axis: order}
+        category_orders={x_axis: order},
     )
     fig.update_layout(bargap=0.1, title_x=0.5)
 
@@ -489,7 +492,7 @@ def daily_distribution_analysis(
     Parameters
     ----------
     df : pandas.DataFrame
-            The DataFrame containing the data to be analyzed. 
+            The DataFrame containing the data to be analyzed.
             It must include the specified `date_column` and `category_column`.
     date_column : str
             The name of the column in `df` that contains date information. The values in this column
@@ -523,7 +526,7 @@ def daily_distribution_analysis(
 
     # Convert with errors='coerce' to transform invalid dates to NaT (Not a Time)
     df_original_size = len(df)
-    df[date_column] = pd.to_datetime(df[date_column], errors='coerce')
+    df[date_column] = pd.to_datetime(df[date_column], errors="coerce")
 
     # Check for invalid dates and generate warning
     invalid_dates_count = df[date_column].isna().sum()
@@ -531,7 +534,7 @@ def daily_distribution_analysis(
         warnings.warn(
             f"Found {invalid_dates_count} invalid dates out of {df_original_size} total records. "
             f"These will be removed from the analysis.",
-            UserWarning
+            UserWarning,
         )
 
     # Remove rows with invalid dates (optional)
@@ -546,7 +549,7 @@ def daily_distribution_analysis(
         color=category_column,
         opacity=0.7,
         title=f"""Amount of samples by Day and {category_column}""",
-        nbins=num_days  # Força um bin por dia
+        nbins=num_days,  # Força um bin por dia
     )
     fig.update_layout(bargap=0.1, title_x=0.5)
 
@@ -559,20 +562,20 @@ def daily_distribution_analysis(
 # ----------------------------------------------------------------------------
 
 
-def duration_distribution(df, time_unit='s', show_plot=True):
+def duration_distribution(df, time_unit="s", show_plot=True):
     """
     Generates a distribution plot for the 'duration' column in the provided DataFrame.
 
     This function creates a distribution plot, including a
     histogram and a kernel density estimate (KDE),
-    for the 'duration' column in the input DataFrame. 
+    for the 'duration' column in the input DataFrame.
     It is designed to give a visual understanding of the
     distribution of duration values across the dataset.
 
     Parameters
     ----------
     df : pandas.DataFrame
-            The DataFrame containing the data to be analyzed. 
+            The DataFrame containing the data to be analyzed.
             It must include a column named 'duration',
             which contains numeric data.
     time_unit: string
@@ -611,7 +614,7 @@ def duration_distribution(df, time_unit='s', show_plot=True):
         title_text="Duration distribution",
         title_x=0.5,
         xaxis_title=f"""Duration ({time_unit})""",
-        yaxis_title="Density (number of files)"
+        yaxis_title="Density (number of files)",
     )
 
     if show_plot:
@@ -704,7 +707,8 @@ def write_subtitle(pdf, words):
 
 
 def export_file_names_summary_pdf_leec(
-    df, file_name: str, analysis_title=None, width=210):
+    df, file_name: str, analysis_title=None, width=210
+):
     """
     Export a summary PDF report with analysis of file names for LEEC project.
 
@@ -726,22 +730,21 @@ def export_file_names_summary_pdf_leec(
     Notes
     -----
     This function exports a summary PDF report with various analyses of file
-    names for the LEEC project. 
+    names for the LEEC project.
     It includes landscape analysis, environment analysis, and duration
-    analysis. 
+    analysis.
     The PDF is created using the provided DataFrame `df` and saved with
     the specified `file_name`.
 
     Examples
     --------
-    >>> export_file_names_summary_pdf_leec(df, 'summary_report.pdf', 
+    >>> export_file_names_summary_pdf_leec(df, 'summary_report.pdf',
                                            analysis_title='Audio Files Analysis')
     """
 
-    categories = ['landscape', 'environment']
+    categories = ["landscape", "environment"]
 
     with tempfile.TemporaryDirectory() as temp_dir, contextlib.ExitStack() as stack:
-
         _, fig = card_summary(df, categories, show_plot=False)
         fig.write_image(f"""{temp_dir}/summary1.png""", height=300, width=1200)
         _, fig = heatmap_analysis(
@@ -800,14 +803,17 @@ def export_file_names_summary_pdf_leec(
         pdf.image(f"""{temp_dir}/summary1.png""", w=w, x=(width - w) / 2)
         pdf.ln(5)
 
-        intro_text = """
-        This report contains a brief exploratory data analysis """\
-        "comprehending the data obtained by audio file names. "\
-        "The objective is to present an overview of the acoustic """\
-        "landscapes and environments of the recordings, as well as their duration. "\
-        "Further analysis such as false color spectrograms and acoustic indices "\
-        "summarization can be performed with Maui Software analysis and "\
-        "visualization tools."
+        intro_text = (
+            """
+        This report contains a brief exploratory data analysis """
+            "comprehending the data obtained by audio file names. "
+            "The objective is to present an overview of the acoustic "
+            ""
+            "landscapes and environments of the recordings, as well as their duration. "
+            "Further analysis such as false color spectrograms and acoustic indices "
+            "summarization can be performed with Maui Software analysis and "
+            "visualization tools."
+        )
         write_to_pdf(pdf, intro_text)
 
         pdf.add_page()

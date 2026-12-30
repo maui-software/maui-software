@@ -1,10 +1,10 @@
 """
-Module for testing the `acoustic_indices` module from the `maui` 
+Module for testing the `acoustic_indices` module from the `maui`
 library.
 
-This module contains tests for the `calculate_acoustic_indices` function, 
-which computes various acoustic indices from audio samples. The tests verify 
-the correctness of the function's output when executed in both serial and 
+This module contains tests for the `calculate_acoustic_indices` function,
+which computes various acoustic indices from audio samples. The tests verify
+the correctness of the function's output when executed in both serial and
 parallel modes.
 
 Functions
@@ -23,9 +23,10 @@ import threading
 import time
 from concurrent.futures import as_completed
 from unittest import mock
-import pytest
-import pandas as pd
+
 import numpy as np
+import pandas as pd
+import pytest
 
 from maui import acoustic_indices
 
@@ -473,9 +474,10 @@ def test_PAR02_no_leftover_children(synthetic_wavs, tmp_path, error):
     df = _df(synthetic_wavs, "good_1s", "good_2s")
 
     start = time.monotonic()
-    with mock.patch(
-        "maui.acoustic_indices.acoustic_indices.as_completed", interrupted
-    ), pytest.raises(error):
+    with (
+        mock.patch("maui.acoustic_indices.acoustic_indices.as_completed", interrupted),
+        pytest.raises(error),
+    ):
         acoustic_indices.calculate_acoustic_indices(
             df,
             "file_path",

@@ -79,10 +79,12 @@ exclude = [
 ]
 
 [tool.poetry.group.dev.dependencies]
-black = ">=24.3"
+mypy = ">=2.0"
+pre-commit = ">=4.0"
 pylint = ">=3.1"
 pytest = ">=8.2.1"
 pytest-cov = ">=5.0"
+ruff = ">=0.17"
 
 [tool.poetry.group.notebooks]
 optional = true
@@ -97,6 +99,62 @@ testpaths = ["tests"]
 addopts = "-m 'not network'"
 markers = [
     "network: downloads data from the internet (deselected by default)",
+]
+
+[tool.ruff]
+line-length = 88
+extend-exclude = ["*.md"] # Prettier formats Markdown
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+# Rules that find bugs, plus import order and outdated syntax. No style limits
+# (line length, complexity): the formatter and the review cover those.
+select = [
+    "B",   # likely bugs
+    "E4",  # imports
+    "E7",  # statements
+    "E9",  # syntax errors
+    "F",   # undefined names, unused imports and variables
+    "I",   # import order
+    "PLE", # pylint errors
+    "UP",  # syntax older than requires-python
+]
+
+# mypy and numpydoc check every module except the ones from before 0.3.0, listed
+# below, so a new module is covered from its first commit. Take a module out of a
+# list when it is fixed or replaced; never add one.
+[tool.mypy]
+packages = ["maui"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+    "maui.acoustic_indices.*",
+    "maui.eda.*",
+    "maui.files_metadata.*",
+    "maui.io.*",
+    "maui.samples.*",
+    "maui.utils.*",
+    "maui.visualizations.*",
+]
+ignore_errors = true
+
+[tool.numpydoc_validation]
+# Everything but: summary on the line after the quotes (GL01), and the extended
+# summary, See Also and Examples sections, which not every docstring needs.
+checks = ["all", "GL01", "ES01", "SA01", "EX01"]
+# Private objects.
+exclude = ['\._[^.]*$']
+exclude_files = [
+    '^maui/acoustic_indices/',
+    '^maui/eda/',
+    '^maui/files_metadata/',
+    '^maui/io/',
+    '^maui/samples/',
+    '^maui/utils/',
+    '^maui/visualizations/',
 ]
 
 [build-system]

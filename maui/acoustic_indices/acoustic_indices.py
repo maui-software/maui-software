@@ -1,15 +1,15 @@
 """
 Module for Calculating Acoustic Indices from Audio Files
 
-This module provides functions to calculate acoustic indices from audio files stored 
-in a pandas DataFrame. It supports both parallel and sequential processing, 
+This module provides functions to calculate acoustic indices from audio files stored
+in a pandas DataFrame. It supports both parallel and sequential processing,
 dividing the DataFrame into smaller chunks to optimize performance.
 
 Functions
 ---------
-- calculate_acoustic_indices(df_init, file_path_col, acoustic_indices_methods, 
-  pre_calculation_method, parallel, chunk_size=None, temp_dir='./tmp_maui_ac_files/'): 
-  Calculates acoustic indices for audio files in a DataFrame, with support for 
+- calculate_acoustic_indices(df_init, file_path_col, acoustic_indices_methods,
+  pre_calculation_method, parallel, chunk_size=None, temp_dir='./tmp_maui_ac_files/'):
+  Calculates acoustic indices for audio files in a DataFrame, with support for
   parallel processing.
 
 Dependencies
@@ -28,8 +28,8 @@ Dependencies
 """
 
 import gc
-import os
 import multiprocessing as mp
+import os
 import shutil
 import tempfile
 import warnings
@@ -38,7 +38,6 @@ from concurrent.futures.process import BrokenProcessPool
 from functools import partial
 
 import pandas as pd
-
 from maad import sound
 
 

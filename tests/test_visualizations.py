@@ -1,8 +1,8 @@
 """
 Module for testing the visualizations module in the `maui` library.
 
-This module contains tests for various visualization functions in the 
-`maui` library, ensuring that these functions work correctly with sample 
+This module contains tests for various visualization functions in the
+`maui` library, ensuring that these functions work correctly with sample
 data and produce the expected output.
 
 Fixtures
@@ -19,7 +19,7 @@ test_indices_radar_plot(sample_df_fixt)
     Tests the `indices_radar_plot` function with valid parameters.
 
 test_indices_radar_plot_invalid_agg_type(sample_df_fixt)
-    Tests the `indices_radar_plot` function with an invalid aggregation 
+    Tests the `indices_radar_plot` function with an invalid aggregation
     type.
 
 test_indices_radar_plot_empty_indices(sample_df_fixt)
@@ -29,7 +29,7 @@ test_indices_histogram_plot(sample_df_fixt)
     Tests the `indices_histogram_plot` function with valid parameters.
 
 test_indices_histogram_plot_invalid_group_by(sample_df_fixt)
-    Tests the `indices_histogram_plot` function with an invalid group 
+    Tests the `indices_histogram_plot` function with an invalid group
     parameter.
 
 test_indices_histogram_plot_empty_indices(sample_df_fixt)
@@ -39,7 +39,7 @@ test_indices_violin_plot(sample_df_fixt)
     Tests the `indices_violin_plot` function with valid parameters.
 
 test_indices_violin_plot_invalid_group_by(sample_df_fixt)
-    Tests the `indices_violin_plot` function with an invalid group 
+    Tests the `indices_violin_plot` function with an invalid group
     parameter.
 
 test_indices_violin_plot_empty_indices(sample_df_fixt)
@@ -55,11 +55,11 @@ test_spectrogram_plot_invalid_mode(sample_wav_file_fixt)
 import wave
 from unittest import mock
 
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
 import pytest
 from maad import sound, util
-import pandas as pd
-import numpy as np
-import plotly.graph_objects as go
 from plotly.graph_objs import Figure
 
 from maui import visualizations
@@ -397,9 +397,9 @@ def test_false_color_spectrogram_plot_valid_input():
         100,
         3,
     ), "The spectrogram should have a shape of (100, 10, 3)."
-    assert (
-        spectrogram.dtype == np.uint8
-    ), "The spectrogram values should be in the range of [0, 255]."
+    assert spectrogram.dtype == np.uint8, (
+        "The spectrogram values should be in the range of [0, 255]."
+    )
 
 
 def test_false_color_spectrogram_plot_empty_indices():

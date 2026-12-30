@@ -52,7 +52,8 @@ To use `maui-software`, one must have a single audio file or, preferably, a set 
 
 ```python
 from maui import io
-audio_dir = 'PATH_TO_DIRECTORY'
+
+audio_dir = "PATH_TO_DIRECTORY"
 df = io.get_audio_info(audio_dir, format_name="LEEC_FILE_FORMAT", store_duration=True)
 
 df
@@ -80,6 +81,7 @@ Pass it as `key=` or set the `XENO_CANTO_API_KEY` environment variable:
 
 ```python
 from maui import samples
+
 df = samples.get_xc_data({"gen": "Pitangus", "cnt": "brazil"}, "./xc_data")
 ```
 
