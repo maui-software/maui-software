@@ -1,8 +1,8 @@
 """
 Module for testing the EDA functions from the `maui` library.
 
-This module contains tests for various EDA (Exploratory Data Analysis) 
-functions in the `maui` library, ensuring that these functions work 
+This module contains tests for various EDA (Exploratory Data Analysis)
+functions in the `maui` library, ensuring that these functions work
 correctly with sample data and produce the expected output.
 
 Functions
@@ -23,7 +23,7 @@ test_duration_analysis(sample_df)
     Test the `duration_analysis` function with the sample DataFrame.
 
 test_daily_distribution_analysis(sample_df)
-    Test the `daily_distribution_analysis` function with the sample 
+    Test the `daily_distribution_analysis` function with the sample
     DataFrame.
 
 test_duration_distribution(sample_df)
@@ -34,9 +34,10 @@ import importlib
 import sys
 import warnings
 
-import pytest
 import pandas as pd
 import plotly.graph_objs as go
+import pytest
+
 from maui import eda
 from maui.eda.eda import CategoryLimitError
 
@@ -93,7 +94,9 @@ def test_card_summary(sample_df_fixt):
 
     with pytest.raises(CategoryLimitError) as excinfo:
         eda.card_summary(
-            sample_df_fixt, ["landscape", "environment", "extra_category"], show_plot=False
+            sample_df_fixt,
+            ["landscape", "environment", "extra_category"],
+            show_plot=False,
         )
     assert str(excinfo.value) == "At most two categories should be selected."
 
@@ -140,7 +143,9 @@ def test_stacked_bar_analysis(sample_df_fixt):
         If the `stacked_bar_analysis` function does not return the expected
         figure.
     """
-    fig = eda.stacked_bar_analysis(sample_df_fixt, "landscape", "environment", show_plot=False)
+    fig = eda.stacked_bar_analysis(
+        sample_df_fixt, "landscape", "environment", show_plot=False
+    )
 
     assert isinstance(fig, go.Figure)
     assert fig.layout.title.text == (
@@ -163,7 +168,9 @@ def test_duration_analysis(sample_df_fixt):
         If the `duration_analysis` function does not return the expected
         figure.
     """
-    fig = eda.duration_analysis(sample_df_fixt, "landscape", "duration", show_plot=False)
+    fig = eda.duration_analysis(
+        sample_df_fixt, "landscape", "duration", show_plot=False
+    )
 
     assert isinstance(fig, go.Figure)
     assert fig.layout.title.text == "Duration distribution by landscape"
@@ -185,7 +192,9 @@ def test_daily_distribution_analysis(sample_df_fixt):
         If the `daily_distribution_analysis` function does not return the
         expected figure.
     """
-    fig = eda.daily_distribution_analysis(sample_df_fixt, "dt", "landscape", show_plot=False)
+    fig = eda.daily_distribution_analysis(
+        sample_df_fixt, "dt", "landscape", show_plot=False
+    )
 
     assert isinstance(fig, go.Figure)
     assert fig.layout.title.text == ("Amount of samples by Day and landscape")

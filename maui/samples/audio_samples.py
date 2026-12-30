@@ -1,30 +1,30 @@
 """
-    This module offers a streamlined approach to retrieving information on
-    audio samples within the Maui project framework. It serves to abstract the
-    complexities of accessing and parsing audio file metadata, providing a simple
-    method for users to obtain a structured and comprehensive overview of available
-    audio samples. The methods returns a pandas DataFrame detailing
-    the samples, including aspects such as file paths, durations, and other
-    pertinent metadata.
+This module offers a streamlined approach to retrieving information on
+audio samples within the Maui project framework. It serves to abstract the
+complexities of accessing and parsing audio file metadata, providing a simple
+method for users to obtain a structured and comprehensive overview of available
+audio samples. The methods returns a pandas DataFrame detailing
+the samples, including aspects such as file paths, durations, and other
+pertinent metadata.
 
-    The functionality leverages the `maui.io` module for the extraction of audio
-    information, ensuring consistency and reliability in the data presented.
+The functionality leverages the `maui.io` module for the extraction of audio
+information, ensuring consistency and reliability in the data presented.
 
-    Functionality:
-    - Simplifies the retrieval of audio sample metadata within the Maui
-      framework.
+Functionality:
+- Simplifies the retrieval of audio sample metadata within the Maui
+  framework.
 
-    Usage:
-    - Intended for use in data analysis workflows requiring access to structured
-      information about specific sets of audio samples.
+Usage:
+- Intended for use in data analysis workflows requiring access to structured
+  information about specific sets of audio samples.
 
-    Dependencies:
-    - os: For handling file and directory paths.
-    - pooch and platformdirs: For downloading the sample data once into a cache.
-    - maui.io: For underlying audio information extraction processes.
+Dependencies:
+- os: For handling file and directory paths.
+- pooch and platformdirs: For downloading the sample data once into a cache.
+- maui.io: For underlying audio information extraction processes.
 
-    Examples and additional details are provided in the function docstring,
-    guiding users in applying the module to their specific needs.
+Examples and additional details are provided in the function docstring,
+guiding users in applying the module to their specific needs.
 """
 
 import logging
@@ -35,15 +35,14 @@ import warnings
 import zipfile
 from contextlib import contextmanager
 from pathlib import Path
-import requests
 
 import pandas as pd
 import platformdirs
 import pooch
+import requests
 from tqdm import tqdm
 
 import maui.io
-
 
 logger = logging.getLogger(__name__)
 

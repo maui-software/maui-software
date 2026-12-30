@@ -17,7 +17,7 @@ env:
 
 jobs:
   lint:
-    name: lint (pylint errors)
+    name: lint (ruff, numpydoc, mypy, pylint errors)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -35,11 +35,11 @@ jobs:
       - name: Install dependencies
         run: |
           poetry env use "${{ steps.setup-python.outputs.python-path }}"
-          poetry install --with dev
+          poetry install --with dev --extras docs
 
-      # Errors only for now (pylint -E); the full style gate comes with ruff (F1.3).
-      - name: pylint -E
-        run: poetry run pylint -E maui
+      # The checks are in .pre-commit-config.yaml, so they are the same locally.
+      - name: pre-commit
+        run: poetry run pre-commit run --all-files --show-diff-on-failure
 
   # The same build checks as publish_pypi.yml, on every PR, so a broken package
   # shows up before a release (CI-07).

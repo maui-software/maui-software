@@ -59,6 +59,28 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-29 · Format with ruff, normalize to LF and add pre-commit checks (F1.3)
+
+- **Pull request / branch:** #109, `ci/ruff-pre-commit-lf`.
+- **Files:** `.gitattributes`, `.git-blame-ignore-revs` (new),
+  `.pre-commit-config.yaml` (new), `pyproject.toml`, `poetry.lock`,
+  `.github/workflows/tests.yml`, `.github/workflows/main_pr_from_dev.yml`,
+  `.claude/hooks/python-lint.sh`, `.claude/settings.json`, `AGENTS.md`,
+  `CONTRIBUTING.md`, `CHANGELOG.md`, `review/12-plano.md`; small lint fixes in
+  `maui/` and `tests/`; line endings and formatting of the text and Python
+  files, made by git, sed and ruff.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** lint and CI configuration, small code fixes,
+  documentation text. The formatting itself is the output of ruff, not of a
+  model.
+- **Extent:** majority. AI-written, except for the mechanical formatting.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.3) and reviews the PR before merging.
+- **Verification:** 129 tests pass on Python 3.12 (network test deselected); all
+  the pre-commit checks pass, and each one was seen to fail on a module with
+  deliberate defects, except `ruff format`; the wheel smoke test passes.
+
 ### 2026-12-29 · Move to PEP 621, require Python 3.11 and clean up dependencies (F1.1)
 
 - **Pull request / branch:** #108, `build/pep621-python-311`.

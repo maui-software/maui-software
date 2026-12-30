@@ -14,11 +14,11 @@ The module also includes helper functions to generate temporary audio files for 
 import zipfile
 from datetime import datetime
 
-import pytest
 import pandas as pd
-from maui.utils import false_color_spectrogram_prepare_dataset, segment_audio_files
-from maui import io
+import pytest
 
+from maui import io
+from maui.utils import false_color_spectrogram_prepare_dataset, segment_audio_files
 
 ### Testing Private Methods via Public Methods ###
 
@@ -40,7 +40,7 @@ def sample_audio_files(tmpdir):
     audio_dir = tmpdir.mkdir("audio_files")
 
     sample_path = "./maui/data/audio_samples/leec_data_test_sample.zip"
-    
+
     with zipfile.ZipFile(sample_path, "r") as zip_ref:
         zip_ref.extractall(audio_dir)
 
@@ -67,7 +67,6 @@ def test_false_color_spectrogram_prepare_dataset_with_overlap(tmp_path):
     )
 
     with pytest.raises(Exception, match="audios provided should not overlap"):
-
         false_color_spectrogram_prepare_dataset(
             df,
             datetime_col="start_time",
@@ -140,7 +139,9 @@ def test_false_color_spectrogram_prepare_dataset_unit_conversion(tmp_path):
 
 
 # Test for audio duration calculation
-def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(tmpdir, tmp_path):
+def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(
+    tmpdir, tmp_path
+):
     """
     Test the automatic calculation of audio duration in the
     `false_color_spectrogram_prepare_dataset` function.
@@ -168,9 +169,9 @@ def test_false_color_spectrogram_prepare_dataset_audio_duration_calculation(tmpd
         calculate_acoustic_indices=False,
     )
 
-    assert (
-        "duration" in output_df.columns
-    ), "Duration column should be added when not provided."
+    assert "duration" in output_df.columns, (
+        "Duration column should be added when not provided."
+    )
     assert output_df["duration"].notnull().all(), "All durations should be calculated."
 
 
@@ -206,9 +207,9 @@ def test_segment_audio_files(tmpdir, tmp_path):
     )
 
     assert len(output_df) > 0, "There should be at least one segment in the output."
-    assert all(
-        output_df["end_time"] > output_df["start_time"]
-    ), "End time should be after start time."
+    assert all(output_df["end_time"] > output_df["start_time"]), (
+        "End time should be after start time."
+    )
 
 
 # Test for segmenting audio with invalid file (public method testing exception handling)
@@ -236,9 +237,9 @@ def test_segment_audio_files_with_invalid_file(tmp_path):
         datetime_col="start_time",
     )
 
-    assert (
-        output_df.empty
-    ), "The output DataFrame should be empty when the audio file is invalid."
+    assert output_df.empty, (
+        "The output DataFrame should be empty when the audio file is invalid."
+    )
 
 
 # Test for false_color_spectrogram_prepare_dataset with valid data and no overlaps or gaps
@@ -311,6 +312,6 @@ def test_segment_audio_files_no_files(tmp_path):
         datetime_col="start_time",
     )
 
-    assert (
-        output_df.empty
-    ), "The output DataFrame should be empty when there are no files to process."
+    assert output_df.empty, (
+        "The output DataFrame should be empty when there are no files to process."
+    )

@@ -70,6 +70,7 @@ def sample_audio_files(tmpdir):
 
     return str(audio_dir)
 
+
 # Tests for get_audio_info method
 # -------------------------------------------------------------------------
 def test_get_audio_info_single_file(tmpdir):
@@ -88,6 +89,7 @@ def test_get_audio_info_single_file(tmpdir):
     assert not result_df.empty
     assert len(result_df) == 1
     assert "duration" not in result_df.columns
+
 
 def test_get_audio_info_store_duration(tmpdir):
     """
@@ -108,6 +110,7 @@ def test_get_audio_info_store_duration(tmpdir):
     assert len(result_df) == 1
     assert "duration" in result_df.columns
 
+
 def test_get_audio_info_directory(tmpdir):
     """
     Test for extracting audio information from a directory.
@@ -124,6 +127,7 @@ def test_get_audio_info_directory(tmpdir):
     assert not result_df.empty
     assert len(result_df) == 5
     assert "duration" not in result_df.columns
+
 
 def test_get_audio_info_directory_store_duration(tmpdir):
     """
@@ -144,15 +148,18 @@ def test_get_audio_info_directory_store_duration(tmpdir):
     assert len(result_df) == 5
     assert "duration" in result_df.columns
 
+
 def test_get_audio_info_invalid_input():
     """Test for handling invalid input."""
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="must be a file or a directory"):
         io.get_audio_info("non_existent_path", format_name="dummy_format")
+
 
 # =========================================================================
 
 # Tests for store_df method
 # -------------------------------------------------------------------
+
 
 @pytest.fixture(name="sample_df_fixt")
 def sample_df():
@@ -166,6 +173,7 @@ def sample_df():
     """
     data = {"A": [1, 2, 3], "B": ["a", "b", "c"]}
     return pd.DataFrame(data)
+
 
 @pytest.fixture(name="tmp_dir_fixt")
 def tmp_dir(tmpdir):
@@ -183,6 +191,7 @@ def tmp_dir(tmpdir):
         The path to the temporary directory.
     """
     return str(tmpdir)
+
 
 # Tests for store_df function
 def test_store_df_csv(sample_df_fixt, tmp_dir_fixt):
@@ -204,6 +213,7 @@ def test_store_df_csv(sample_df_fixt, tmp_dir_fixt):
 
     assert os.path.exists(file_path)
 
+
 def test_store_df_pickle(sample_df_fixt, tmp_dir_fixt):
     """
     Test for storing a DataFrame in Pickle format.
@@ -222,6 +232,7 @@ def test_store_df_pickle(sample_df_fixt, tmp_dir_fixt):
     io.store_df(sample_df_fixt, file_type, tmp_dir_fixt, file_name)
 
     assert os.path.exists(file_path)
+
 
 def test_store_df_invalid_file_type(sample_df_fixt, tmp_dir_fixt):
     """

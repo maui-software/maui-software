@@ -5,13 +5,17 @@ on:
     branches:
       - main
 
+permissions: {}
+
 jobs:
   check-base-branch:
     runs-on: ubuntu-latest
     steps:
       - name: Check base branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [[ "${{ github.head_ref }}" != "development" ]]; then
+          if [[ "$HEAD_REF" != "development" ]]; then
             echo "Error: Pull requests can only be merged from 'development' into 'main'."
             exit 1
           fi

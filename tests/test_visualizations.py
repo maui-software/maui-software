@@ -1,8 +1,8 @@
 """
 Module for testing the visualizations module in the `maui` library.
 
-This module contains tests for various visualization functions in the 
-`maui` library, ensuring that these functions work correctly with sample 
+This module contains tests for various visualization functions in the
+`maui` library, ensuring that these functions work correctly with sample
 data and produce the expected output.
 
 Fixtures
@@ -19,7 +19,7 @@ test_indices_radar_plot(sample_df_fixt)
     Tests the `indices_radar_plot` function with valid parameters.
 
 test_indices_radar_plot_invalid_agg_type(sample_df_fixt)
-    Tests the `indices_radar_plot` function with an invalid aggregation 
+    Tests the `indices_radar_plot` function with an invalid aggregation
     type.
 
 test_indices_radar_plot_empty_indices(sample_df_fixt)
@@ -29,7 +29,7 @@ test_indices_histogram_plot(sample_df_fixt)
     Tests the `indices_histogram_plot` function with valid parameters.
 
 test_indices_histogram_plot_invalid_group_by(sample_df_fixt)
-    Tests the `indices_histogram_plot` function with an invalid group 
+    Tests the `indices_histogram_plot` function with an invalid group
     parameter.
 
 test_indices_histogram_plot_empty_indices(sample_df_fixt)
@@ -39,7 +39,7 @@ test_indices_violin_plot(sample_df_fixt)
     Tests the `indices_violin_plot` function with valid parameters.
 
 test_indices_violin_plot_invalid_group_by(sample_df_fixt)
-    Tests the `indices_violin_plot` function with an invalid group 
+    Tests the `indices_violin_plot` function with an invalid group
     parameter.
 
 test_indices_violin_plot_empty_indices(sample_df_fixt)
@@ -55,11 +55,11 @@ test_spectrogram_plot_invalid_mode(sample_wav_file_fixt)
 import wave
 from unittest import mock
 
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
 import pytest
 from maad import sound, util
-import pandas as pd
-import numpy as np
-import plotly.graph_objects as go
 from plotly.graph_objs import Figure
 
 from maui import visualizations
@@ -245,7 +245,7 @@ def test_indices_histogram_plot_empty_indices(sample_df_fixt):
         If the `indices_histogram_plot` function raises an Exception for
         empty indices.
     """
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="must be non empty"):
         visualizations.indices_histogram_plot(sample_df_fixt, indices=[])
 
 
@@ -397,9 +397,9 @@ def test_false_color_spectrogram_plot_valid_input():
         100,
         3,
     ), "The spectrogram should have a shape of (100, 10, 3)."
-    assert (
-        spectrogram.dtype == np.uint8
-    ), "The spectrogram values should be in the range of [0, 255]."
+    assert spectrogram.dtype == np.uint8, (
+        "The spectrogram values should be in the range of [0, 255]."
+    )
 
 
 def test_false_color_spectrogram_plot_empty_indices():
@@ -470,7 +470,7 @@ def test_false_color_spectrogram_plot_invalid_unit():
     }
     df = pd.DataFrame(data)
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="invalid_unit is not available"):
         visualizations.false_color_spectrogram_plot(
             df,
             "timestamp",
@@ -1309,7 +1309,7 @@ def test_LOG_V30_angles_are_fractions_of_the_year():
     assert theta.max() < 360
 
     month_starts = pd.date_range(start="2023-01-01", periods=12, freq="MS").day_of_year
-    angle_of_day = dict(zip(range(1, 366), theta))
+    angle_of_day = dict(zip(range(1, 366), theta, strict=True))
     expected_ticks = [angle_of_day[day] for day in month_starts]
     np.testing.assert_allclose(fig.layout.polar.angularaxis.tickvals, expected_ticks)
 
