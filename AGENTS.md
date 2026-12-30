@@ -194,10 +194,10 @@ AI use. That includes the AI used to build the software their results depend on.
   (`.pre-commit-config.yaml`), a `package` job (build, `twine check`, wheel
   contents, install in a clean venv and import every subpackage,
   `.github/scripts/smoke_test_wheel.sh`), and pytest on Python 3.11 to 3.14 on
-  Ubuntu, Windows and macOS with a check that the run leaves the working tree
-  clean. Coverage goes to Codacy from the Ubuntu 3.12 job. Two more jobs ignore
-  `poetry.lock`: the lowest declared versions on 3.11 and the newest ones on
-  3.14.
+  Ubuntu and Windows, and on 3.11 and 3.14 on macOS with a check that the run
+  leaves the working tree clean. Coverage goes to Codacy from the Ubuntu 3.12
+  job. Two more jobs ignore `poetry.lock`: the lowest declared versions on 3.11
+  and the newest ones on 3.14.
 - To release, bump the version in both `pyproject.toml` and
   `docs/source/conf.py` (`release` and `version`), then merge `development` into
   `main` and create a GitHub tag `vX.Y.Z` and release. Publishing the release

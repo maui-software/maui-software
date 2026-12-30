@@ -82,6 +82,13 @@ jobs:
         # Windows and macOS start worker processes with "spawn" (PAR-05).
         os: [ubuntu-24.04, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
+        # macOS runners are scarce, and jobs that wait 15 minutes for one are
+        # cancelled: test only the oldest and the newest Python there.
+        exclude:
+          - os: macos-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@v7
 
