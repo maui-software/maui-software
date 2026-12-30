@@ -30,17 +30,20 @@ Note:
 """
 
 import contextlib
+import importlib.util
 import tempfile
 import time
 import warnings
 from importlib import resources
 
+import numpy as np
 import pandas as pd
 import plotly.express as px
-import plotly.figure_factory as ff
 import plotly.graph_objects as go
+import plotly.io as pio
 from fpdf import FPDF
 from plotly.subplots import make_subplots
+from scipy.stats import gaussian_kde
 
 
 class CategoryLimitError(Exception):
@@ -148,7 +151,7 @@ def card_summary(df, categories, show_plot: bool = True):
         delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
-    fig.append_trace(trace1, 1, 2)
+    fig.add_trace(trace1, row=1, col=2)
 
     trace2 = go.Indicator(
         mode="number",
@@ -157,7 +160,7 @@ def card_summary(df, categories, show_plot: bool = True):
         delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
-    fig.append_trace(trace2, 1, 3)
+    fig.add_trace(trace2, row=1, col=3)
 
     trace3 = go.Indicator(
         mode="number",
@@ -166,7 +169,7 @@ def card_summary(df, categories, show_plot: bool = True):
         delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
-    fig.append_trace(trace3, 2, 1)
+    fig.add_trace(trace3, row=2, col=1)
 
     i = 2
     j = 2
@@ -179,7 +182,7 @@ def card_summary(df, categories, show_plot: bool = True):
             delta={"position": "top", "reference": 320},
             domain={"x": [0, 1], "y": [0, 1]},
         )
-        fig.append_trace(trace_tmp, i, j)
+        fig.add_trace(trace_tmp, row=i, col=j)
 
         j = (j % 3) + 1
         if j == 1:
@@ -570,6 +573,8 @@ def duration_distribution(df, time_unit="s", show_plot=True):
     This function creates a distribution plot, including a
     histogram and a kernel density estimate (KDE),
     for the 'duration' column in the input DataFrame.
+    Missing durations are ignored. If all the durations are equal, there is no
+    density to estimate, and the plot has only the histogram.
     It is designed to give a visual understanding of the
     distribution of duration values across the dataset.
 
@@ -595,8 +600,7 @@ def duration_distribution(df, time_unit="s", show_plot=True):
 
     Notes
     -----
-    The function uses Plotly's `create_distplot` function from the `plotly.figure_factory` module,
-    offering a detailed visual representation of data distribution. It's particularly useful for
+    It's particularly useful for
     analyzing the spread and skewness of numeric data. The KDE curve provides insight into the
     probability density of the durations, complementing the histogram's discrete bins.
 
@@ -607,15 +611,29 @@ def duration_distribution(df, time_unit="s", show_plot=True):
     >>> fig = eda.duration_distribution(df)
     """
 
-    group_labels = ["duration"]  # name of the dataset
-
-    fig = ff.create_distplot([df["duration"].values], group_labels)
+    durations = df["duration"].dropna().to_numpy(dtype=float)
+    fig = go.Figure(
+        go.Histogram(
+            x=durations, histnorm="probability density", name="duration", opacity=0.7
+        )
+    )
+    # The density estimate needs at least two different values.
+    if len(np.unique(durations)) > 1:
+        grid = np.linspace(durations.min(), durations.max(), 500)
+        fig.add_trace(
+            go.Scatter(
+                x=grid,
+                y=gaussian_kde(durations)(grid),
+                mode="lines",
+                name="density estimate",
+            )
+        )
     fig.update_layout(
         bargap=0.005,
         title_text="Duration distribution",
         title_x=0.5,
         xaxis_title=f"""Duration ({time_unit})""",
-        yaxis_title="Density (number of files)",
+        yaxis_title="Probability density",
     )
 
     if show_plot:
@@ -728,6 +746,13 @@ def export_file_names_summary_pdf_leec(
     -------
     None
 
+    Raises
+    ------
+    ImportError
+        If kaleido, from the `report` extra, is not installed.
+    RuntimeError
+        If Chrome or Chromium is not found.
+
     Notes
     -----
     This function exports a summary PDF report with various analyses of file
@@ -737,42 +762,51 @@ def export_file_names_summary_pdf_leec(
     The PDF is created using the provided DataFrame `df` and saved with
     the specified `file_name`.
 
+    The report needs the `report` extra
+    (``pip install "maui-software[report]"``) and Google Chrome or Chromium. If
+    there is no Chrome, the ``plotly_get_chrome`` command installs one.
+
     Examples
     --------
     >>> export_file_names_summary_pdf_leec(df, 'summary_report.pdf',
                                            analysis_title='Audio Files Analysis')
     """
 
+    # Checked before the plots, which can take long.
+    if importlib.util.find_spec("kaleido") is None:
+        raise ImportError(
+            "The PDF report needs kaleido. Install it with: "
+            'pip install "maui-software[report]"'
+        )
+
     categories = ["landscape", "environment"]
 
     with tempfile.TemporaryDirectory() as temp_dir, contextlib.ExitStack() as stack:
-        _, fig = card_summary(df, categories, show_plot=False)
-        fig.write_image(f"""{temp_dir}/summary1.png""", height=300, width=1200)
-        _, fig = heatmap_analysis(
-            df,
-            "landscape",
-            "environment",
-            color_continuous_scale="Viridis",
-            show_plot=False,
+        # One call for all the images, so Chrome starts only once.
+        names = [
+            "summary1",
+            "landscape1",
+            "landscape2",
+            "landscape3",
+            "environment1",
+            "environment2",
+            "environment3",
+            "duration1",
+        ]
+        figures = [card_summary(df, categories, show_plot=False)[1]]
+        for category, other in (categories, categories[::-1]):
+            figures += [
+                stacked_bar_analysis(df, category, other, show_plot=False),
+                duration_analysis(df, category, "duration", show_plot=False),
+                daily_distribution_analysis(df, "dt", category, show_plot=False),
+            ]
+        figures.append(duration_distribution(df, show_plot=False))
+        pio.write_images(
+            figures,
+            [f"{temp_dir}/{name}.png" for name in names],
+            width=1200,
+            height=[300] + [400] * (len(figures) - 1),
         )
-        fig.write_image(f"""{temp_dir}/summary2.png""")
-
-        fig = stacked_bar_analysis(df, "landscape", "environment", show_plot=False)
-        fig.write_image(f"""{temp_dir}/landscape1.png""", height=400, width=1200)
-        fig = duration_analysis(df, "landscape", "duration", show_plot=False)
-        fig.write_image(f"""{temp_dir}/landscape2.png""", height=400, width=1200)
-        fig = daily_distribution_analysis(df, "dt", "landscape", show_plot=False)
-        fig.write_image(f"""{temp_dir}/landscape3.png""", height=400, width=1200)
-
-        fig = stacked_bar_analysis(df, "environment", "landscape", show_plot=False)
-        fig.write_image(f"""{temp_dir}/environment1.png""", height=400, width=1200)
-        fig = duration_analysis(df, "environment", "duration", show_plot=False)
-        fig.write_image(f"""{temp_dir}/environment2.png""", height=400, width=1200)
-        fig = daily_distribution_analysis(df, "dt", "environment", show_plot=False)
-        fig.write_image(f"""{temp_dir}/environment3.png""", height=400, width=1200)
-
-        fig = duration_distribution(df, show_plot=False)
-        fig.write_image(f"""{temp_dir}/duration1.png""", height=400, width=1200)
 
         # Global Variables
         title = "Audio Files Exploratory Data Analysis"

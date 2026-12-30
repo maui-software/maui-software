@@ -141,8 +141,8 @@ e Windows.
   instalação, inclusive na CI.
 - **Achado na F1.2 (2026-12-30):** no Windows, o kaleido 0.2.1 trava no
   `write_image` (3 dos 4 Pythons na primeira rodada da CI, os 4 na segunda).
-  Quem gera o PDF do LEEC no Windows fica com o processo parado, sem erro. O
-  teste do PDF é pulado no Windows até a `F1.8`.
+  Quem gera o PDF do LEEC no Windows fica com o processo parado, sem erro. A
+  `F1.8` troca pelo kaleido 1 e volta a rodar o teste do PDF no Windows.
 - **Correção:**
   - extra `[report]`;
   - uma mensagem de erro clara quando o Chrome não estiver disponível;
@@ -266,6 +266,9 @@ e Windows.
   removeu o `ff.create_distplot` (`AttributeError` em `duration_distribution` e
   no PDF do LEEC); o resto da suíte passa. Por isso `plotly` (`<6`) e `kaleido`
   (`==0.2.1`) mantêm um teto temporário até a `F1.8`.
+- **Resolvido na F1.8:** `add_trace(row=, col=)`, histograma e KDE próprios no
+  lugar do `create_distplot`, `plotly>=6.1.1` e `kaleido>=1.0` sem teto. O
+  plotly 7 já traz uma mensagem clara quando falta o Chrome.
 - **Correção:** rodar a suíte com plotly 7 e trocar as APIs legadas
   (`add_trace(row=, col=)`, e histograma com `marginal` ou um KDE próprio).
 

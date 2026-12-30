@@ -26,7 +26,8 @@ Dependencies are managed with Poetry (`pyproject.toml` / `poetry.lock`). Python
 `>=3.11`.
 
 ```bash
-poetry install --with dev --extras docs   # install package + dev and docs tools
+poetry install --with dev --all-extras    # install package + dev and docs tools + PDF report
+poetry run plotly_get_chrome               # only without Chrome or Chromium: the PDF report test needs it
 poetry run pytest                         # full test suite (run from repo root); network tests deselected
 poetry run pytest -m network              # only the network tests (download ~375 MB; avoid)
 poetry run pytest tests/test_io.py        # one test file

@@ -32,17 +32,17 @@ dependencies = [
     "dask>=2026.1",
     "distributed>=2026.1",
     "fpdf>=1.7.2",
-    "kaleido==0.2.1", # temporary pin: kaleido 1 comes with plotly 7 (F1.8)
     "numpy>=2.0",
     "pandas>=2.2",
     "platformdirs>=3",
-    "plotly>=5.16.1,<6", # temporary cap: plotly 7 has no create_distplot (F1.8)
+    "plotly>=6.1.1",
     "pooch>=1.8",
     "pyarrow>=17",
     "python-dateutil>=2.8.2",
     "pyyaml>=6.0.1",
     "requests>=2.31",
     "scikit-maad>=1.5",
+    "scipy>=1.13",
     "tqdm>=4.66.1",
 ]
 
@@ -61,11 +61,11 @@ docs = [
     "sphinx-autodoc-typehints>=2.0",
     "sphinx-rtd-theme>=2.0",
 ]
-# What the PDF report needs. Still in the core dependencies too, until the report
-# moves to fpdf2 and kaleido 1 (F1.8, F1.11); then only this extra installs them.
+# What the PDF report needs, besides Chrome or Chromium. fpdf is still in the core
+# dependencies too, until the report moves to fpdf2 (F1.11).
 report = [
     "fpdf>=1.7.2",
-    "kaleido==0.2.1",
+    "kaleido>=1.0",
 ]
 
 [tool.poetry]

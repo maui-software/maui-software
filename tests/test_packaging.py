@@ -13,8 +13,6 @@ ROOT = Path(__file__).parent.parent
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
     "project"
 ]
-# Capped until the plotly 7 and kaleido 1 migration (F1.8).
-TEMPORARY_CAPS = {"plotly", "kaleido"}
 
 
 def _name(requirement):
@@ -54,7 +52,7 @@ def test_DEP_03_dependencies_have_no_upper_bound():
     extras = PROJECT["optional-dependencies"].values()
     requirements = PROJECT["dependencies"] + [r for extra in extras for r in extra]
     capped = {_name(r) for r in requirements if re.search(r"<|==|~=|\^", r)}
-    assert capped <= TEMPORARY_CAPS
+    assert not capped
     assert PROJECT["requires-python"] == ">=3.11"
 
 

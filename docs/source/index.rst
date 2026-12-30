@@ -44,13 +44,13 @@ Dependencies
 
 * python = >=3.11
 * scikit-maad = >=1.5
-* plotly = >=5.16.1,<6
+* scipy = >=1.13
+* plotly = >=6.1.1
 * tqdm = >=4.66.1
 * fpdf = >=1.7.2
 * audioread = >=3.1
 * pandas = >=2.2
 * numpy = >=2.0
-* kaleido = 0.2.1
 * pyyaml = >=6.0.1
 * pooch = >=1.8
 * platformdirs = >=3
@@ -67,6 +67,13 @@ Installation
 ``maui-software`` is available in PyPi and cand installed as following::
 
    pip install maui-software
+
+The PDF report (``eda.export_file_names_summary_pdf_leec``) also needs the
+``report`` extra and Google Chrome or Chromium. If you do not have Chrome, the
+second command installs one::
+
+   pip install "maui-software[report]"
+   plotly_get_chrome
 
 
 Quick Start

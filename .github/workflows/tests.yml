@@ -105,7 +105,7 @@ jobs:
       - name: Install dependencies
         run: |
           poetry env use "${{ steps.setup-python.outputs.python-path }}"
-          poetry install --with dev
+          poetry install --with dev --extras report
 
       # Ignored files are listed too: an `output/` left by a test is ignored by
       # .gitignore and would not show up in a plain `git status`.
@@ -181,7 +181,7 @@ jobs:
         run: |
           pipx install uv
           uv venv --python "$(which python)"
-          uv pip compile pyproject.toml --resolution "${{ matrix.resolution }}" -o "$RUNNER_TEMP/requirements.txt"
+          uv pip compile pyproject.toml --extra report --resolution "${{ matrix.resolution }}" -o "$RUNNER_TEMP/requirements.txt"
           uv pip install -r "$RUNNER_TEMP/requirements.txt" "pytest>=8.2.1"
           uv pip install --no-deps .
           uv pip list

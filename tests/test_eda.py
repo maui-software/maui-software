@@ -31,9 +31,11 @@ test_duration_distribution(sample_df)
 """
 
 import importlib
+import importlib.util
 import sys
 import warnings
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objs as go
 import pytest
@@ -252,10 +254,6 @@ def test_histogram_analysis_alias(sample_df_fixt):
     assert fig.to_json() == expected.to_json()
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="kaleido 0.2.1 hangs on Windows; kaleido 1 replaces it in F1.8 (DEP-04)",
-)
 def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
     """
     The LEEC PDF report is written without errors (LOG-E01, DEP-01).
@@ -263,6 +261,7 @@ def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
     Before 0.2.8 it raised `NameError` (call to the renamed
     `histogram_analysis`) and needed `pkg_resources`.
     """
+    pytest.importorskip("kaleido", reason="needs the report extra")
     out = tmp_path / "report.pdf"
 
     with warnings.catch_warnings():
@@ -275,3 +274,49 @@ def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
         )
 
     assert out.read_bytes().startswith(b"%PDF")
+
+
+def test_DEP_04_report_without_kaleido_names_the_extra(sample_df_fixt, monkeypatch):
+    """Without kaleido, the error says how to install it."""
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+
+    with pytest.raises(ImportError, match=r"maui-software\[report\]"):
+        eda.export_file_names_summary_pdf_leec(sample_df_fixt, "unused.pdf")
+
+
+def test_DEP_04_report_without_chrome_says_so(sample_df_fixt, monkeypatch, tmp_path):
+    """Without Chrome, the error says how to install it, and no PDF is written."""
+    pytest.importorskip("kaleido", reason="needs the report extra")
+    chromium = importlib.import_module("choreographer.browsers.chromium")
+    monkeypatch.setattr(chromium.Chromium, "find_browser", lambda *_, **__: None)
+    out = tmp_path / "report.pdf"
+
+    with pytest.raises(RuntimeError, match="plotly_get_chrome"):
+        eda.export_file_names_summary_pdf_leec(sample_df_fixt, str(out))
+
+    assert not out.exists()
+
+
+def test_DEP_11_duration_distribution_traces():
+    """The histogram and the density estimate are both probability densities."""
+    durations = np.random.default_rng(0).normal(60, 5, 300)
+    df = pd.DataFrame({"duration": [*durations, np.nan]})
+
+    histogram, density = eda.duration_distribution(df, show_plot=False).data
+
+    assert histogram.histnorm == "probability density"
+    np.testing.assert_allclose(histogram.x, durations)
+    # The curve covers the range of the data, so nearly all of the probability.
+    assert np.trapezoid(density.y, density.x) == pytest.approx(1, abs=0.02)
+    assert density.x[np.argmax(density.y)] == pytest.approx(60, abs=2)
+
+
+@pytest.mark.parametrize("durations", [[60.0, 60.0, 60.0], [60.0], []])
+def test_LOG_E06_duration_distribution_without_spread(durations):
+    """Equal durations, one file or no file have no density curve, not an error."""
+    df = pd.DataFrame({"duration": durations})
+
+    fig = eda.duration_distribution(df, show_plot=False)
+
+    assert [trace.type for trace in fig.data] == ["histogram"]
+    assert fig.layout.yaxis.title.text == "Probability density"
