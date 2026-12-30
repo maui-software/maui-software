@@ -1575,7 +1575,7 @@ def parallel_coordinates_plot(
     Notes
     -----
     - For categorical colors, colors and legend associations are assigned
-    automatically.
+    automatically. Booleans are categories, and missing values are a gray one.
     - The legend for categories appears below the plot and is adjusted to
     avoid overlapping plot elements.
     - If the coloring column is numerical, a standard colorbar is shown.
@@ -1592,26 +1592,32 @@ def parallel_coordinates_plot(
 
     # Handle categorical coloring
     # Anything that is not a number is a category. Checking for the object dtype
-    # missed strings in pandas 3, whose dtype is str (LOG-V41).
-    if not pd.api.types.is_numeric_dtype(df[color_col]):
-        df["_color_code"] = df[color_col].astype("category").cat.codes
-        categories = list(df[color_col].astype("category").cat.categories)
+    # missed strings in pandas 3, whose dtype is str (LOG-V41). pandas counts
+    # booleans as numbers (LOG-V42).
+    is_number = pd.api.types.is_numeric_dtype(df[color_col])
+    if not is_number or pd.api.types.is_bool_dtype(df[color_col]):
+        values = df[color_col].astype("category").cat
+        color_column = values.codes.astype(int)
+        categories = list(values.categories)
         palette = qualitative.Plotly
         colors = [palette[i % len(palette)] for i in range(len(categories))]
-        color_map = dict(zip(categories, colors, strict=True))
+        if (color_column == -1).any():
+            # The code of a missing value is -1, which moved the colors of all
+            # the categories (LOG-V42). It gets its own color, after them.
+            color_column = color_column.replace(-1, len(categories))
+            categories.append("(missing)")
+            colors.append("lightgray")
         n_cats = len(categories)
         if n_cats == 1:
             colorscale = [[0.0, colors[0]], [1.0, colors[0]]]
         else:
             colorscale = [[i / (n_cats - 1), color] for i, color in enumerate(colors)]
-        color_column = df["_color_code"]
         showscale = False
     else:
         color_column = df[color_col]
         colorscale = "Viridis"
         showscale = True
         categories = []
-        color_map = {}
 
     dimensions = [
         {
@@ -1627,8 +1633,8 @@ def parallel_coordinates_plot(
             line={
                 "color": color_column,
                 "colorscale": colorscale,
-                "cmin": min(color_column),
-                "cmax": max(color_column),
+                "cmin": color_column.min(),
+                "cmax": color_column.max(),
                 "showscale": showscale,
             },
             dimensions=dimensions,
@@ -1663,7 +1669,7 @@ def parallel_coordinates_plot(
             x = x_padding + (col + 0.5) * x_between
             y = y_start - row * y_delta
             wrapped_label = (
-                f"<span style='font-size:22px; color:{color_map[cat]}; vertical-align:middle'>■</span> "
+                f"<span style='font-size:22px; color:{colors[i]}; vertical-align:middle'>■</span> "
                 f"<span style='font-size:15px; display:inline-block; max-width:120px; "
                 f"white-space:normal; word-break:break-all; vertical-align:middle'>{cat}</span>"
             )

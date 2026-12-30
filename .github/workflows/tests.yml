@@ -188,3 +188,11 @@ jobs:
 
       - name: pytest
         run: .venv/bin/python -m pytest
+
+      # pandas 2 with the text dtype of pandas 3 (DEP-10). The warning that is
+      # ignored comes from inside pandas 2.2.
+      - name: pytest with the text dtype of pandas 3
+        if: matrix.resolution == 'lowest-direct'
+        env:
+          MAUI_TEST_INFER_STRING: "1"
+        run: .venv/bin/python -m pytest -W "ignore:Dtype inference on a pandas object:FutureWarning"

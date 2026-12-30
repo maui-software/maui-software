@@ -142,7 +142,6 @@ CHANGES_INPUT = {
     "eda.export_file_names_summary_pdf_leec": "F1.10",
     "utils.false_color_spectrogram_prepare_dataset": "F4.6",
     "visualizations.diel_plot": "F1.9c",
-    "visualizations.parallel_coordinates_plot": "F1.9e",
 }
 
 
