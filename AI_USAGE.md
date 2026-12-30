@@ -59,6 +59,27 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-30 · Parser of file name formats (F1.6)
+
+- **Pull request / branch:** #114, `feat/formats`.
+- **Files:** `maui/formats/` (new), `maui/io/io.py`, `maui/testing.py`,
+  `tests/test_formats.py` (new), `tests/test_testing.py`,
+  `tests/test_contract.py`, `docs/source/maui.formats.rst` (new),
+  `docs/source/`, `.github/scripts/smoke_test_wheel.sh`, `pyproject.toml`,
+  `CHANGELOG.md`, `AGENTS.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the parser and the built-in formats), tests,
+  and documentation, including the guide to write a format.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.6) and reviews the PR before merging.
+- **Verification:** 232 tests pass, and 5 fail as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and on 3.14 with the
+  newest ones (network test deselected). The names of AudioMoth and Song Meter
+  files follow the patterns in the development plan; they were not checked
+  against real recordings.
+
 ### 2026-12-30 · Column names, units and typed errors (F1.5)
 
 - **Pull request / branch:** #113, `feat/schema-errors`.
