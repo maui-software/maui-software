@@ -517,6 +517,12 @@ necessidade.
   Codacy sem `curl | bash`), `DOC-05` (a CI de docs instala `.[docs]`), `PAR-05`
   parcial (Windows e macOS rodam `spawn` de verdade).
 - **Arquivos:** `.github/workflows/*.yml`, `.github/dependabot.yml`.
+- **Ajustes na execução:** o GitHub só lê o `dependabot.yml` do branch padrão
+  (`main`), então o Dependabot começa a funcionar no merge da próxima release. A
+  próxima release só publica depois que o mantenedor cadastrar o Trusted
+  Publisher na PyPI (repositório `maui-software/maui-software`, workflow
+  `publish_pypi.yml`, ambiente `pypi`). O `docs/requirements.txt` ficou sem uso
+  e espera a confirmação do mantenedor para ser apagado.
 - **Depende de:** `F1.1`.
 
 ### F1.3 · `ruff`, `pre-commit` e gates de qualidade (P)
