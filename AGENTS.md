@@ -38,9 +38,10 @@ poetry run black maui/io/io.py            # format
 cd docs && make clean-generated-rst clean html   # build Sphinx docs into docs/build/html
 ```
 
-Add dependencies with `poetry add <pkg>` (or `--group dev`), then `poetry lock`.
-Use lower bounds only (`>=`), no caps: maui is a library (`DEP-03`). JupyterLab
-is in the optional `notebooks` group (`poetry install --with notebooks`).
+Add dependencies with `poetry add <pkg>` (or `--group dev`), remove any cap it
+writes in `pyproject.toml`, then run `poetry lock`. Use lower bounds only
+(`>=`), because maui is a library (`DEP-03`). JupyterLab is in the optional
+`notebooks` group (`poetry install --with notebooks`).
 
 Tests must be run from the repository root: they reference the bundled sample by
 relative path (`./maui/data/audio_samples/leec_data_test_sample.zip`, about 20

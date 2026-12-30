@@ -59,9 +59,11 @@ because those examples will need updating.
 
 ## 5. New dependency
 
-1. Run `poetry add <pkg>`, then `poetry lock`.
-2. Keep only the lower bound (`>=`): `poetry add` may write a cap.
-   `tests/test_packaging.py` fails on a cap or on an import that is not declared.
+1. Run `poetry add <pkg>`.
+2. In `pyproject.toml`, keep only the lower bound (`>=`): `poetry add` may write
+   a cap. `tests/test_packaging.py` fails on a cap or on an import that is not
+   declared.
+3. Run `poetry lock`, so the lock matches the final constraint.
 
 ## 6. Verify
 
