@@ -1,4 +1,5 @@
-"""Rules that every public function follows.
+"""
+Rules that every public function follows.
 
 A new public function that takes a DataFrame needs a case in ``CASES``.
 ``test_every_public_function_has_a_case`` fails without it.

@@ -157,11 +157,9 @@ module = [
 ignore_errors = true
 
 [tool.numpydoc_validation]
-# Everything but: summary on the line after the quotes (GL01) and no blank line
-# before the closing quotes (GL02, GL03), as Codacy asks for the opposite (D212,
-# D413); and the extended summary, See Also and Examples sections, which not every
-# docstring needs.
-checks = ["all", "GL01", "GL02", "GL03", "ES01", "SA01", "EX01"]
+# Everything but: summary on the line after the quotes (GL01), and the extended
+# summary, See Also and Examples sections, which not every docstring needs.
+checks = ["all", "GL01", "ES01", "SA01", "EX01"]
 # Private objects.
 exclude = ['\._[^.]*$']
 exclude_files = [

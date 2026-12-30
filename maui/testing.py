@@ -1,4 +1,5 @@
-"""The module ``testing`` creates small synthetic datasets of recordings.
+"""
+The module ``testing`` creates small synthetic datasets of recordings.
 
 They stand in for real recordings in tests, examples and bug reports: they are
 written in milliseconds, need no download, and are the same in every run.
@@ -134,7 +135,6 @@ def make_synthetic_dataset(
     ... )
     >>> len(df)
     144
-
     """
     interval = duration if interval is None else interval
     if format_name != "LEEC_FILE_FORMAT":
