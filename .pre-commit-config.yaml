@@ -1,0 +1,39 @@
+# The checks of the CI lint job, which runs this file. Each tool runs from the
+# Poetry environment, so poetry.lock sets its version here and in CI.
+#   poetry install --with dev --extras docs
+#   poetry run pre-commit install           # run on every commit
+#   poetry run pre-commit run --all-files   # run now
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: poetry run ruff check --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: poetry run ruff format --force-exclude
+        language: system
+        types: [python]
+      - id: numpydoc-lint
+        name: numpydoc lint
+        entry: poetry run numpydoc lint
+        language: system
+        types: [python]
+        files: ^maui/
+      - id: mypy
+        name: mypy
+        entry: poetry run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      # Finds errors that ruff does not, such as a variable that may be undefined
+      # (E0606, LOG-V08) or an attribute that does not exist.
+      - id: pylint-errors
+        name: pylint -E
+        entry: poetry run pylint -E maui
+        language: system
+        types: [python]
+        files: ^maui/
+        pass_filenames: false

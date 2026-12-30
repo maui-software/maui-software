@@ -19,7 +19,7 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/python-lint.sh",
             "timeout": 90,
-            "statusMessage": "black + pylint..."
+            "statusMessage": "ruff..."
           }
         ]
       }

@@ -33,6 +33,10 @@ Releases before 0.2.8 have no notes; see the
   until maui supports plotly 7. The minimum versions are now audioread 3.1,
   numpy 2.0, pandas 2.2 and scikit-maad 1.5.
 
+- The warnings of `eda.daily_distribution_analysis` and of the radar, violin,
+  diel and polar bar plots point to the line that called maui, not to a line
+  inside it.
+
 ### Removed
 
 - The `fastparquet`, `matplotlib`, `objgraph` and `pydub` dependencies. maui did

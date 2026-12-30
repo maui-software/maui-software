@@ -151,7 +151,7 @@ def test_get_audio_info_directory_store_duration(tmpdir):
 
 def test_get_audio_info_invalid_input():
     """Test for handling invalid input."""
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="must be a file or a directory"):
         io.get_audio_info("non_existent_path", format_name="dummy_format")
 
 

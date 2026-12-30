@@ -535,6 +535,7 @@ def daily_distribution_analysis(
             f"Found {invalid_dates_count} invalid dates out of {df_original_size} total records. "
             f"These will be removed from the analysis.",
             UserWarning,
+            stacklevel=2,
         )
 
     # Remove rows with invalid dates (optional)

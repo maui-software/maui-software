@@ -1,0 +1,5 @@
+# Commits that only change formatting. GitHub skips them in the blame view; for
+# the command line: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# LF line endings and ruff format (F1.3)
+2cce3934a919985559e468009745b1f0b3a46623

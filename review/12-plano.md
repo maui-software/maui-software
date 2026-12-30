@@ -531,6 +531,12 @@ necessidade.
 - **Arquivos:** `pyproject.toml` (`[tool.ruff]`, `[tool.mypy]`),
   `.pre-commit-config.yaml`, `.claude/hooks/python-lint.sh`, `AGENTS.md`,
   `.github/workflows/tests.yml`.
+- **Ajustes na execução:** o `mypy` e o `numpydoc lint` cobrem todo módulo que
+  não esteja na lista de módulos antigos do `pyproject.toml`, então os módulos
+  novos entram sozinhos; a `F1.12` e as migrações esvaziam a lista. O `black`
+  sai, mas o `pylint -E` continua no gate, porque o `ruff` não tem o `E0606`
+  (`LOG-V08`) nem o `no-member`. As ferramentas do `pre-commit` rodam pelo
+  Poetry, com a versão do `poetry.lock`, e a CI roda o mesmo arquivo.
 - **Depende de:** `F1.1`.
 
 ### F1.4 · Infraestrutura de testes e dados sintéticos (M)

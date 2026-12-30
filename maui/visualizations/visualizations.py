@@ -39,8 +39,6 @@ from maad import sound, util
 from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 
-import maui.utils
-
 
 def indices_radar_plot(
     df,
@@ -213,7 +211,8 @@ def indices_radar_plot(
         if len(lables_list) > len(colors):
             warnings.warn(
                 "There are more categories than available color, "
-                "some categories may use the same color"
+                "some categories may use the same color",
+                stacklevel=2,
             )
 
         for ind, category in enumerate(list(df[group_by[0]].unique())):
@@ -557,7 +556,8 @@ def indices_violin_plot(
         if len(lables_list) > len(colors):
             warnings.warn(
                 "There are more categories than available color, "
-                "some categories may use the same color"
+                "some categories may use the same color",
+                stacklevel=2,
             )
 
     # add one trace for each index
@@ -958,7 +958,8 @@ def diel_plot(
             f"time_bin_size of {time_bin_size} minutes. The time will be "
             "truncated according to time_bin_size. You should consider "
             "segmenting audio files so each one does not exceed "
-            "time_bin_size duration."
+            "time_bin_size duration.",
+            stacklevel=2,
         )
 
     # 0.3. Truncate time column according to time_bin_size
@@ -970,7 +971,8 @@ def diel_plot(
     if invalid_dates > 0:
         warnings.warn(
             f"Warning: {invalid_dates} rows have invalid dates. This rows "
-            "will be ignored in the visualization."
+            "will be ignored in the visualization.",
+            stacklevel=2,
         )
     df = df.dropna(subset=[date_col])
 
@@ -1429,7 +1431,8 @@ def polar_bar_plot(
     if invalid_dates > 0:
         warnings.warn(
             f"Warning: {invalid_dates} rows have invalid dates. This rows "
-            "will be ignored in the visualization."
+            "will be ignored in the visualization.",
+            stacklevel=2,
         )
     df = df.dropna(subset=[date_time_col])
 
@@ -1597,7 +1600,7 @@ def parallel_coordinates_plot(
         categories = list(df[color_col].astype("category").cat.categories)
         palette = qualitative.Plotly
         colors = [palette[i % len(palette)] for i in range(len(categories))]
-        color_map = dict(zip(categories, colors))
+        color_map = dict(zip(categories, colors, strict=True))
         n_cats = len(categories)
         if n_cats == 1:
             colorscale = [[0.0, colors[0]], [1.0, colors[0]]]

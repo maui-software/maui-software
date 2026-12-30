@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse hook: format the edited .py file with black, then hand pylint's findings back to Claude.
+# PostToolUse hook: format the edited .py file with ruff, then hand ruff's findings back to Claude.
 # Needs bash, python3 and poetry (no jq or realpath). Files that are not .py, or are outside the
 # repository, are skipped silently; a missing tool is reported only for a file that would be linted.
 payload=$(cat)
@@ -34,11 +34,11 @@ fi
 cd "$root" || exit 0
 
 report=""
-if ! fmt=$(poetry run black -q "$f" 2>&1); then
-  report+="black failed on $f:"$'\n'"$fmt"$'\n'
+if ! fmt=$(poetry run ruff format --force-exclude -q "$f" 2>&1); then
+  report+="ruff format failed on $f:"$'\n'"$fmt"$'\n'
 fi
-lint=$(poetry run pylint --score=n "$f" 2>&1)
-[ -n "$lint" ] && report+="pylint $f:"$'\n'"$lint"
+lint=$(poetry run ruff check --force-exclude -q --output-format concise "$f" 2>&1)
+[ -n "$lint" ] && report+="ruff check $f:"$'\n'"$lint"
 
 [ -z "$report" ] && exit 0
 python3 -c 'import json, sys; print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": sys.stdin.read()}}))' <<<"$report"

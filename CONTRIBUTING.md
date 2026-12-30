@@ -111,23 +111,18 @@ To ensure maintainability and straightforward understanding of the code,
 this project adheres to PEP8 standards. Pull requests will be accepted
 only if they pass code style validations by Codacy and Code Rabbit.
 
-To locally check compliance with the standards, pylint and black libraries
-are installed in dev group. Use the following commands to verify and modify
-your code:
+The checks that CI runs (ruff, numpydoc lint, mypy and the errors of pylint) are
+in `.pre-commit-config.yaml`. Run them with:
 
-1. Verify standards:
-	
-	```bash
-	pylint your_file.py
-	```
-2. Automatic changes:
+```bash
+poetry run pre-commit run --all-files
+```
 
-	```bash
-	black your_file.py
-	```
+ruff also formats the code. To run the same checks on every commit:
 
-This is an iterative process. Periodically check that the developed code
-meets PEP8 standards.
+```bash
+poetry run pre-commit install
+```
 
 ## Update documentation
 

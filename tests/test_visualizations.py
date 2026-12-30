@@ -245,7 +245,7 @@ def test_indices_histogram_plot_empty_indices(sample_df_fixt):
         If the `indices_histogram_plot` function raises an Exception for
         empty indices.
     """
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="must be non empty"):
         visualizations.indices_histogram_plot(sample_df_fixt, indices=[])
 
 
@@ -470,7 +470,7 @@ def test_false_color_spectrogram_plot_invalid_unit():
     }
     df = pd.DataFrame(data)
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="invalid_unit is not available"):
         visualizations.false_color_spectrogram_plot(
             df,
             "timestamp",
@@ -1309,7 +1309,7 @@ def test_LOG_V30_angles_are_fractions_of_the_year():
     assert theta.max() < 360
 
     month_starts = pd.date_range(start="2023-01-01", periods=12, freq="MS").day_of_year
-    angle_of_day = dict(zip(range(1, 366), theta))
+    angle_of_day = dict(zip(range(1, 366), theta, strict=True))
     expected_ticks = [angle_of_day[day] for day in month_starts]
     np.testing.assert_allclose(fig.layout.polar.angularaxis.tickvals, expected_ticks)
 

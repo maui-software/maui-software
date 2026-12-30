@@ -32,9 +32,10 @@ poetry run pytest -m network              # only the network tests (download ~37
 poetry run pytest tests/test_io.py        # one test file
 poetry run pytest tests/test_eda.py::test_card_summary   # one test
 poetry run pytest --cov=maui              # with coverage (what CI runs)
-poetry run pylint -E maui                 # the CI lint gate (errors only)
-poetry run pylint maui/io/io.py           # lint (PEP8; PRs are gated by Codacy/CodeRabbit)
-poetry run black maui/io/io.py            # format
+poetry run pre-commit run --all-files     # the CI lint gate: ruff, numpydoc lint, mypy, pylint -E
+poetry run pre-commit install             # run the same checks on every commit
+poetry run ruff format maui/io/io.py      # format
+poetry run ruff check maui/io/io.py       # lint
 cd docs && make clean-generated-rst clean html   # build Sphinx docs into docs/build/html
 ```
 
@@ -126,10 +127,11 @@ audio file:
   (`exclude` in `pyproject.toml`). A new data file the code reads at run time
   must be kept out of that list and added to the required files in
   `.github/scripts/smoke_test_wheel.sh`.
-- Most source files use CRLF line endings and there is no `.gitattributes` yet
-  (`REPO-05`, normalized in task F1.3). Keep the line endings of the file you
-  edit: a script that rewrites a CRLF file in LF turns a small change into a
-  whole-file diff. Check with `git diff --stat` before committing.
+- Text files use LF (`.gitattributes`). `.git-blame-ignore-revs` lists the
+  formatting-only commits.
+- `mypy` and `numpydoc lint` skip the modules from before 0.3.0, listed in
+  `pyproject.toml`, and check every other one. Do not add a new module to those
+  lists.
 - Keep code minimal, but numpydoc docstrings and tests for public functions are
   required. They are the user documentation and the CI gate, not
   over-engineering.
@@ -171,9 +173,9 @@ AI use. That includes the AI used to build the software their results depend on.
 
 ## Claude Code setup (`.claude/`)
 
-- A `PostToolUse` hook (`.claude/hooks/python-lint.sh`) runs `black` on every
-  `.py` file Claude writes or edits, then feeds the full `pylint` output back
-  into context. Fix what it reports in the code you touched.
+- A `PostToolUse` hook (`.claude/hooks/python-lint.sh`) runs `ruff format` on
+  every `.py` file Claude writes or edits, then feeds the `ruff check` output
+  back into context. Fix what it reports in the code you touched.
 - Project skills:
   - `maui-public-api` is the checklist for adding, renaming or removing a public
     function.
@@ -188,12 +190,12 @@ AI use. That includes the AI used to build the software their results depend on.
 - Work on feature branches that merge into `development`. Every PR updates
   `AI_USAGE.md` (see above). CI (`.github/workflows/main_pr_from_dev.yml`)
   rejects any PR into `main` whose head isn't `development`.
-- `tests.yml` runs on pushes and PRs to `main`/`development`: a `pylint -E maui`
-  job, a `package` job (build, `twine check`, wheel contents, install in a clean
-  venv and import every subpackage, `.github/scripts/smoke_test_wheel.sh`), and
-  pytest on Python 3.11, 3.12, 3.13 and 3.14 (the range `pyproject.toml`
-  declares) with a check that the run leaves the working tree clean. Coverage
-  goes to Codacy from the 3.12 job.
+- `tests.yml` runs on pushes and PRs to `main`/`development`: a `lint` job
+  (`.pre-commit-config.yaml`), a `package` job (build, `twine check`, wheel
+  contents, install in a clean venv and import every subpackage,
+  `.github/scripts/smoke_test_wheel.sh`), and pytest on Python 3.11, 3.12, 3.13
+  and 3.14 (the range `pyproject.toml` declares) with a check that the run
+  leaves the working tree clean. Coverage goes to Codacy from the 3.12 job.
 - To release, bump the version in both `pyproject.toml` and
   `docs/source/conf.py` (`release` and `version`), then merge `development` into
   `main` and create a GitHub tag `vX.Y.Z` and release. Publishing the release
