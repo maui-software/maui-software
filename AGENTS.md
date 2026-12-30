@@ -203,8 +203,8 @@ AI use. That includes the AI used to build the software their results depend on.
   `main` and create a GitHub tag `vX.Y.Z` and release. Publishing the release
   triggers the PyPI publish (`publish_pypi.yml`), which runs only for `v*` tags,
   fails if the tag does not match both versions, and runs the same package
-  checks before uploading. The upload uses PyPI Trusted Publishing (environment
-  `pypi`), not a token. The docs build and deploy to GitHub Pages
+  checks before uploading. The upload uses the `PYPI_API_TOKEN` secret; Trusted
+  Publishing is pending (`CI-07`). The docs build and deploy to GitHub Pages
   (`documentation.yml`) builds on PRs into `development` and `main` and deploys
   only from `main`, so the merge into `main` deploys them, not the release.
 - The docs CI installs `.[docs]`, the `docs` extra of `pyproject.toml`, so a

@@ -17,10 +17,7 @@ Two workflows ship a release, on different triggers:
   `docs/source/conf.py`, and runs `.github/scripts/smoke_test_wheel.sh`
   (`twine check`, wheel contents, clean install and imports). The `package` job
   of `tests.yml` runs the same checks on every PR, so they should already pass.
-  The upload uses PyPI Trusted Publishing: the PyPI project must list this
-  repository, the workflow `publish_pypi.yml` and the environment `pypi` as a
-  trusted publisher. If the `publish` job fails with `invalid-publisher`, ask
-  the maintainer to check that setting, then re-run the job.
+  The upload uses the `PYPI_API_TOKEN` repository secret.
 - `documentation.yml` builds the Sphinx docs and pushes them to GitHub Pages. It
   runs on pushes and pull requests to `main` (and by hand, `workflow_dispatch`),
   not on the release. Merging `development` into `main` builds and deploys the
