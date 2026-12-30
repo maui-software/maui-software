@@ -93,26 +93,87 @@ def _new_template(template: str, tags: dict) -> str:
     return re.sub(names, lambda match: f"{{{match[0]}}}", template)
 
 
+def _check(condition: Any, message: str) -> None:
+    """Raise FileNameFormatError with the message, unless the condition is true."""
+    if not condition:
+        raise FileNameFormatError(message)
+
+
+def _kind(info: dict) -> str:
+    """Return the type of a tag, in lower case."""
+    return str(info.get("type", "String")).lower()
+
+
+def _check_tag(tag: str, info: Any, where: str) -> None:
+    """Check the definition of a tag."""
+    where = f"{where}, tag {tag!r}"
+    _check(isinstance(info, dict), f"{where}: it must be a mapping")
+    _check(tag not in _RESERVED, f"{where}: maui uses this name, choose another one")
+    _check(info.get("format"), f"{where}: it does not have a 'format'")
+    _check(
+        _kind(info) in _TYPES,
+        f"{where}: the type {info.get('type')!r} is not String, Integer, Float, "
+        "Date or Time",
+    )
+    try:
+        re.compile(info["format"])
+    except (re.error, TypeError) as error:
+        raise FileNameFormatError(
+            f"{where}: the 'format' is not a valid regular expression: {error}"
+        ) from error
+
+
+def _compile_template(template: str, tags: dict, where: str) -> tuple[str, list[str]]:
+    """Return the regular expression of a template, and its tags in order."""
+    try:
+        parts = list(string.Formatter().parse(template))
+    except ValueError as error:
+        raise FileNameFormatError(f"{where}: {template!r}: {error}") from error
+    pattern = ""
+    used: list[str] = []
+    for literal, tag, _, _ in parts:
+        pattern += re.escape(literal)
+        if tag is None:
+            continue
+        _check(tag in tags, f"{where}: {template!r} has an unknown tag: {tag!r}")
+        if tag in used:
+            pattern += f"(?:{tags[tag]['format']})"
+        else:
+            # Generated names, because a tag may not be a valid group name.
+            pattern += f"(?P<t{len(used)}>{tags[tag]['format']})"
+            used.append(tag)
+    return pattern, used
+
+
+def _moment(
+    kind: str, codes: dict[str, str], tags: dict, used: list[str]
+) -> tuple[str, str] | None:
+    """Return the first date or time tag that has a format, and that format."""
+    for tag in used:
+        text = tags[tag].get(f"{kind}_format")
+        if _kind(tags[tag]) == kind and text:
+            return tag, _strptime_format(str(text), codes)
+    return None
+
+
 def _compile_format(definition: Any, where: str) -> _Format:
     """Check the definition of a format and compile it."""
-
-    def check(condition: Any, message: str) -> None:
-        if not condition:
-            raise FileNameFormatError(f"{where}: {message}")
-
-    check(isinstance(definition, dict), "a format must be a mapping")
+    _check(isinstance(definition, dict), f"{where}: a format must be a mapping")
     for key in (
         "format_name",
         "file_name_format",
         "file_extension",
         "metadata_tag_info",
     ):
-        check(definition.get(key), f"'{key}' is missing or empty")
+        _check(definition.get(key), f"{where}: {key!r} is missing or empty")
     name = str(definition["format_name"])
     where = f"{where}, format {name!r}"
-    check(name != "auto", "a format cannot be called 'auto'")
+    _check(name != "auto", f"{where}: a format cannot be called 'auto'")
     tags = definition["metadata_tag_info"]
-    check(isinstance(tags, dict), "'metadata_tag_info' must be a mapping of tags")
+    _check(isinstance(tags, dict), f"{where}: 'metadata_tag_info' must be a mapping")
+    for tag, info in tags.items():
+        _check_tag(tag, info, where)
+
     template = str(definition["file_name_format"])
     if "{" not in template:
         template = _new_template(template, tags)
@@ -122,55 +183,7 @@ def _compile_format(definition: Any, where: str) -> _Format:
             MauiWarning,
             stacklevel=2,
         )
-
-    for tag, info in tags.items():
-        check(isinstance(info, dict), f"tag {tag!r} must be a mapping")
-        check(tag not in _RESERVED, f"a tag cannot be called {tag!r}: maui uses it")
-        check(info.get("format"), f"tag {tag!r} does not have a 'format'")
-        kind = str(info.get("type", "String")).lower()
-        check(
-            kind in _TYPES,
-            f"tag {tag!r} has the type {info.get('type')!r}; "
-            "use String, Integer, Float, Date or Time",
-        )
-        try:
-            re.compile(info["format"])
-        except (re.error, TypeError) as error:
-            raise FileNameFormatError(
-                f"{where}: the 'format' of tag {tag!r} is not a valid regular "
-                f"expression: {error}"
-            ) from error
-
-    pattern = ""
-    casts: list[tuple[str, str, Callable[[str], Any]]] = []
-    aliases = []
-    moments: dict[str, tuple[str, str]] = {}
-    used = set()
-    try:
-        parts = list(string.Formatter().parse(template))
-    except ValueError as error:
-        raise FileNameFormatError(f"{where}: {template!r}: {error}") from error
-    for literal, tag, _, _ in parts:
-        pattern += re.escape(literal)
-        if tag is None:
-            continue
-        check(tag in tags, f"{template!r} has a tag that is not defined: {tag!r}")
-        info = tags[tag]
-        if tag in used:
-            pattern += f"(?:{info['format']})"
-            continue
-        used.add(tag)
-        # Generated names, because a tag may not be a valid group name.
-        group = f"t{len(casts)}"
-        pattern += f"(?P<{group}>{info['format']})"
-        kind = str(info.get("type", "String")).lower()
-        casts.append((group, tag, _TYPES[kind]))
-        if "alias" in info:
-            aliases.append((tag, info["alias"]))
-        if kind in ("date", "time") and info.get(f"{kind}_format"):
-            codes = _DATE_CODES if kind == "date" else _TIME_CODES
-            text = _strptime_format(str(info[f"{kind}_format"]), codes)
-            moments.setdefault(kind, (tag, text))
+    pattern, used = _compile_template(template, tags, where)
 
     extensions = definition["file_extension"]
     if isinstance(extensions, str):
@@ -180,10 +193,14 @@ def _compile_format(definition: Any, where: str) -> _Format:
         template=template,
         extensions=frozenset(str(item).lower().lstrip(".") for item in extensions),
         pattern=re.compile(pattern),
-        casts=tuple(casts),
-        aliases=tuple(aliases),
-        date=moments.get("date"),
-        time=moments.get("time"),
+        casts=tuple(
+            (f"t{i}", tag, _TYPES[_kind(tags[tag])]) for i, tag in enumerate(used)
+        ),
+        aliases=tuple(
+            (tag, tags[tag]["alias"]) for tag in used if "alias" in tags[tag]
+        ),
+        date=_moment("date", _DATE_CODES, tags, used),
+        time=_moment("time", _TIME_CODES, tags, used),
     )
 
 

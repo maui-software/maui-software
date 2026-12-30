@@ -221,14 +221,18 @@ def test_LOG_M06_invalid_file(tmp_path, text, message):
 @pytest.mark.parametrize(
     ("template", "tags", "message"),
     [
-        ("{a}", ["a"], "mapping of tags"),
-        ("{a}", {"a": "x"}, "tag 'a' must be a mapping"),
-        ("{a}", {"a": {"type": "String"}}, "tag 'a' does not have a 'format'"),
-        ("{a}", {"a": {"format": "("}}, "tag 'a' is not a valid regular expression"),
+        ("{a}", ["a"], "'metadata_tag_info' must be a mapping"),
+        ("{a}", {"a": "x"}, "tag 'a': it must be a mapping"),
+        ("{a}", {"a": {"type": "String"}}, "tag 'a': it does not have a 'format'"),
+        ("{a}", {"a": {"format": "("}}, "tag 'a': the 'format' is not a valid regular"),
         ("{a}", {"a": {"format": "x", "type": "Number"}}, "'Number'"),
-        ("{a}_{b}", {"a": {"format": "x"}}, "not defined: 'b'"),
+        ("{a}_{b}", {"a": {"format": "x"}}, "unknown tag: 'b'"),
         ("{a", {"a": {"format": "x"}}, "expected '}'"),
-        ("{duration}", {"duration": {"format": "x"}}, "cannot be called 'duration'"),
+        (
+            "{duration}",
+            {"duration": {"format": "x"}},
+            "tag 'duration': maui uses this name",
+        ),
     ],
 )
 def test_LOG_M06_invalid_format(make_parser, template, tags, message):
