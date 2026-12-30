@@ -64,7 +64,8 @@ names the PR as `#<number>`.
 - **Pull request / branch:** #110, `ci/full-matrix`.
 - **Files:** `.github/workflows/tests.yml`, `docs/requirements.txt` (removed),
   `.github/workflows/documentation.yml`, `.github/dependabot.yml` (new),
-  `AGENTS.md`, `.claude/skills/maui-release/SKILL.md`, `review/12-plano.md`.
+  `AGENTS.md`, `.claude/skills/maui-release/SKILL.md`, `review/12-plano.md`,
+  `review/05-dependencias-build-ci.md`, `pyproject.toml`, `tests/test_eda.py`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** CI configuration, and its documentation.

@@ -139,6 +139,10 @@ e Windows.
   (`kaleido.get_chrome_sync()` ou `plotly_get_chrome`).
 - **Impacto:** o PDF e qualquer `write_image` precisam de passos extras de
   instalação, inclusive na CI.
+- **Achado na F1.2 (2026-12-30):** no Windows, o kaleido 0.2.1 trava no
+  `write_image` (3 dos 4 Pythons na primeira rodada da CI, os 4 na segunda).
+  Quem gera o PDF do LEEC no Windows fica com o processo parado, sem erro. O
+  teste do PDF é pulado no Windows até a `F1.8`.
 - **Correção:**
   - extra `[report]`;
   - uma mensagem de erro clara quando o Chrome não estiver disponível;

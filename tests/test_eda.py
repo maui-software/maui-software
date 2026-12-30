@@ -252,6 +252,10 @@ def test_histogram_analysis_alias(sample_df_fixt):
     assert fig.to_json() == expected.to_json()
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="kaleido 0.2.1 hangs on Windows; kaleido 1 replaces it in F1.8 (DEP-04)",
+)
 def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
     """
     The LEEC PDF report is written without errors (LOG-E01, DEP-01).

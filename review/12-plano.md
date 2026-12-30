@@ -604,9 +604,10 @@ necessidade.
 
 ### F1.8 · plotly 7 e kaleido 1 (P)
 
-- **Resolve:** `DEP-03` (tira o teto temporário de `plotly` e `kaleido`, e a
-  exceção em `tests/test_packaging.py`), `DEP-11` (`append_trace` →
-  `add_trace(row=, col=)`, `create_distplot` substituído), `DEP-04` parcial
+- **Resolve:** o travamento do PDF no Windows (`DEP-04`; tira o `skipif` de
+  `tests/test_eda.py`), `DEP-03` (tira o teto temporário de `plotly` e
+  `kaleido`, e a exceção em `tests/test_packaging.py`), `DEP-11` (`append_trace`
+  → `add_trace(row=, col=)`, `create_distplot` substituído), `DEP-04` parcial
   (`kaleido` só no extra `report`, com erro claro sem Chrome), `LOG-E06`
   parcial.
 - **Depende de:** `F1.1`.
