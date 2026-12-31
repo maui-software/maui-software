@@ -61,9 +61,11 @@ import pandas as pd
 import plotly.graph_objects as go
 import pytest
 from maad import sound, util
+from plotly.colors import qualitative
 from plotly.graph_objs import Figure
 
 from maui import visualizations
+from maui.errors import CategoryLimitError, SchemaError
 
 
 @pytest.fixture(name="sample_df_fixt")
@@ -139,7 +141,7 @@ def test_indices_radar_plot(sample_df_fixt):
         sample_df_fixt, indices=["index1", "index2"], agg_type="mean", show_plot=False
     )
     assert isinstance(fig, go.Figure)
-    assert "Radar Plot - Comparisson between indices" in fig.layout.title.text
+    assert "Radar Plot - Comparison between indices" in fig.layout.title.text
 
 
 def test_indices_radar_plot_invalid_agg_type(sample_df_fixt):
@@ -153,11 +155,11 @@ def test_indices_radar_plot_invalid_agg_type(sample_df_fixt):
 
     Assertions
     ----------
-    AssertionError
-        If the `indices_radar_plot` function raises an AssertionError for
+    ValueError
+        If the `indices_radar_plot` function raises a ValueError for
         invalid aggregation type.
     """
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         visualizations.indices_radar_plot(
             sample_df_fixt,
             indices=["index1", "index2"],
@@ -177,11 +179,11 @@ def test_indices_radar_plot_empty_indices(sample_df_fixt):
 
     Assertions
     ----------
-    IndexError
-        If the `indices_radar_plot` function raises an IndexError for empty
+    ValueError
+        If the `indices_radar_plot` function raises a ValueError for empty
         indices.
     """
-    with pytest.raises(IndexError):
+    with pytest.raises(ValueError):
         visualizations.indices_radar_plot(
             sample_df_fixt, indices=[], agg_type="mean", show_plot=False
         )
@@ -221,11 +223,11 @@ def test_indices_histogram_plot_invalid_group_by(sample_df_fixt):
 
     Assertions
     ----------
-    AssertionError
-        If the `indices_histogram_plot` function raises an AssertionError for
+    SchemaError
+        If the `indices_histogram_plot` function raises a SchemaError for
         invalid group parameter.
     """
-    with pytest.raises(AssertionError):
+    with pytest.raises(SchemaError):
         visualizations.indices_histogram_plot(
             sample_df_fixt, indices=["index1"], group_by="index3", show_plot=False
         )
@@ -242,11 +244,11 @@ def test_indices_histogram_plot_empty_indices(sample_df_fixt):
 
     Assertions
     ----------
-    Exception
-        If the `indices_histogram_plot` function raises an Exception for
+    ValueError
+        If the `indices_histogram_plot` function raises a ValueError for
         empty indices.
     """
-    with pytest.raises(Exception, match="must be non empty"):
+    with pytest.raises(ValueError, match="must not be empty"):
         visualizations.indices_histogram_plot(sample_df_fixt, indices=[])
 
 
@@ -283,11 +285,11 @@ def test_indices_violin_plot_invalid_group_by(sample_df_fixt):
 
     Assertions
     ----------
-    AssertionError
-        If the `indices_violin_plot` function raises an AssertionError for
+    SchemaError
+        If the `indices_violin_plot` function raises a SchemaError for
         invalid group parameter.
     """
-    with pytest.raises(AssertionError):
+    with pytest.raises(SchemaError):
         visualizations.indices_violin_plot(
             sample_df_fixt, indices=["index1"], group_by="invalid", show_plot=False
         )
@@ -304,11 +306,11 @@ def test_indices_violin_plot_empty_indices(sample_df_fixt):
 
     Assertions
     ----------
-    AttributeError
-        If the `indices_violin_plot` function raises an AttributeError for
+    ValueError
+        If the `indices_violin_plot` function raises a ValueError for
         empty indices.
     """
-    with pytest.raises(AttributeError):
+    with pytest.raises(ValueError):
         visualizations.indices_violin_plot(sample_df_fixt, indices=[], show_plot=False)
 
 
@@ -1413,3 +1415,151 @@ def test_LOG_V42_missing_number():
 
     assert (line.cmin, line.cmax) == (2, 5)
     assert not legend
+
+
+def _grouped(groups):
+    """Return a DataFrame with two indices and the given groups."""
+    return pd.DataFrame(
+        {
+            "b": [0.0, 1.0, 3.0, 4.0],
+            "a": [10.0, 20.0, 20.0, 10.0],
+            "site": pd.Series(groups),
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "plot",
+    [
+        lambda df: visualizations.indices_radar_plot(df, ["a"], "mean", ["no"]),
+        lambda df: visualizations.indices_histogram_plot(df, ["a"], "no"),
+        lambda df: visualizations.indices_violin_plot(df, ["a"], "no"),
+    ],
+    ids=["radar", "histogram", "violin"],
+)
+def test_LOG_V01_missing_column_is_named(plot):
+    """The error names the grouping column that the DataFrame does not have."""
+    with pytest.raises(SchemaError, match=r"\['no'\]"):
+        plot(_grouped(["x", "y", "x", "y"]))
+
+
+def test_radar_plot_limits_the_grouping_columns():
+    """The radar plot groups by two columns at most."""
+    with pytest.raises(CategoryLimitError):
+        visualizations.indices_radar_plot(
+            _grouped(["x"] * 4), ["a"], "mean", ["site", "a", "b"]
+        )
+
+
+@pytest.mark.parametrize("dtype", ["object", "string", "category"])
+def test_LOG_V02_radar_missing_group(dtype):
+    """Rows without a group are a group of their own, not an IndexError."""
+    df = _grouped(pd.Series(["y", None, "x", "y"], dtype=dtype))
+
+    fig = visualizations.indices_radar_plot(
+        df, ["b", "a"], "mean", ["site"], show_plot=False
+    )
+
+    assert [trace.name for trace in fig.data] == ["y", "x", "(missing)"]
+    assert [list(trace.r) for trace in fig.data] == [
+        [0.5, 0, 0.5],
+        [0.75, 1, 0.75],
+        [0.25, 1, 0.25],
+    ]
+    assert list(fig.data[0].theta) == ["b", "a", "b"]
+
+
+def test_radar_plot_two_groups():
+    """There is a panel per first group, and one legend entry per second group."""
+    df = _grouped(["x", "x", "y", None]).assign(hour=[1, 2, 2, 2])
+
+    fig = visualizations.indices_radar_plot(
+        df, ["b", "a"], "max", ["site", "hour"], max_cols=2, show_plot=False
+    )
+
+    assert [title.text for title in fig.layout.annotations] == ["x", "y", "(missing)"]
+    traces = [(t.subplot, t.name, t.showlegend, t.line.color) for t in fig.data]
+    blue, red = qualitative.Plotly[:2]
+    assert traces == [
+        ("polar", "1", True, blue),
+        ("polar", "2", True, red),
+        ("polar2", "2", False, red),
+        ("polar3", "2", False, red),
+    ]
+
+
+@pytest.mark.parametrize("agg_type", ["mean", "stddev", "max"])
+def test_LOG_V03_radar_constant_index(agg_type):
+    """An index with one value is 0 in the plot, instead of missing."""
+    df = _grouped(["x"] * 4).assign(a=7.0)
+
+    fig = visualizations.indices_radar_plot(df, ["a", "b"], agg_type, show_plot=False)
+
+    assert fig.data[0].r[0] == 0
+    assert fig.data[0].r[1] > 0
+
+
+def test_LOG_V04_histogram_groups_have_their_names():
+    """Each panel, and its legend entry, has the name of its group."""
+    df = _grouped([5, None, 3, 5])
+
+    fig = visualizations.indices_histogram_plot(df, ["b"], "site", show_plot=False)
+
+    names = ["5.0", "3.0", "(missing)"]
+    assert [trace.name for trace in fig.data] == names
+    assert [title.text for title in fig.layout.annotations] == names
+    assert [list(trace.x) for trace in fig.data] == [[0, 4], [3], [1]]
+
+
+def test_LOG_V05_layout_has_only_the_axes_of_the_plot():
+    """The histogram has no polar axis."""
+    fig = visualizations.indices_histogram_plot(
+        _grouped(["x"] * 4), ["a", "b"], show_plot=False
+    )
+
+    assert "polar" not in fig.layout.to_plotly_json()
+    assert [trace.name for trace in fig.data] == ["a", "b"]
+
+
+def test_violin_plot_groups():
+    """Each index has a violin per group, and each group one legend entry."""
+    df = _grouped([5, None, 3, 5])
+
+    fig = visualizations.indices_violin_plot(df, ["b", "a"], "site", show_plot=False)
+
+    names = ["5.0", "3.0", "(missing)"]
+    assert [trace.name for trace in fig.data] == names * 2
+    assert [trace.showlegend for trace in fig.data] == [True] * 3 + [False] * 3
+    assert [list(trace.y) for trace in fig.data[:3]] == [[0, 4], [3], [1]]
+    assert list(fig.data[0].x) == ["5.0", "5.0"]
+    # Numbers as names would be positions on a numeric axis.
+    assert fig.layout.xaxis.type == fig.layout.xaxis2.type == "category"
+
+
+def test_PERF_V01_radar_copies_only_its_columns():
+    """The radar plot does not copy the other columns, such as arrays per bin."""
+    df = _grouped(["x", "y", "x", "y"]).assign(bins=[[0.0, 1.0]] * 4)
+    copied = []
+    copy = pd.DataFrame.copy
+
+    def record(self, *args, **kwargs):
+        copied.extend(self.columns)
+        return copy(self, *args, **kwargs)
+
+    # copy.deepcopy(df) also calls DataFrame.copy.
+    with mock.patch.object(pd.DataFrame, "copy", record):
+        visualizations.indices_radar_plot(
+            df, ["a", "b"], "mean", ["site"], show_plot=False
+        )
+
+    assert "bins" not in copied
+
+
+def test_groups_with_the_same_text_are_one_group():
+    """The number 1 and the text "1" have one label, so they are one group."""
+    df = _grouped(pd.Series([1, "1", "(missing)", None], dtype=object))
+
+    fig = visualizations.indices_histogram_plot(df, ["b"], "site", show_plot=False)
+
+    assert [trace.name for trace in fig.data] == ["1", "(missing)", "((missing))"]
+    assert list(fig.data[0].x) == [0, 1]

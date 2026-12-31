@@ -26,6 +26,11 @@ Releases before 0.2.8 have no notes; see the
   `TypeError`, or accepted the name when it only had extra text at the end.
 - In your own format files, everything in `file_name_format` that is not a tag
   is literal text, no longer part of a regular expression.
+- The radar, histogram and violin plots raise `ValueError` for invalid
+  arguments: `SchemaError` for a column that the DataFrame does not have, and
+  `CategoryLimitError` for more than two grouping columns in the radar plot.
+  They were `AssertionError`, `AttributeError`, `IndexError` or a plain
+  `Exception`.
 - The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
   extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
   Without Chrome, the `plotly_get_chrome` command installs one. kaleido, which
@@ -73,6 +78,8 @@ Releases before 0.2.8 have no notes; see the
 - The false-color functions raise `ValueError` for an unknown unit, and
   `utils.false_color_spectrogram_prepare_dataset` raises `ContiguityError` for
   overlaps and gaps. Both were a plain `Exception`.
+- The radar plot shows the indices in the order you give them, not in
+  alphabetical order.
 - The warnings of `eda.daily_distribution_analysis` and of the radar, violin,
   diel and polar bar plots point to the line that called maui, not to a line
   inside it.
@@ -82,6 +89,16 @@ Releases before 0.2.8 have no notes; see the
 - `visualizations.parallel_coordinates_plot` shows missing values of `color_col`
   as a gray category, instead of moving the colors of the others. Booleans are
   categories too, and the function no longer adds a column to your DataFrame.
+- The radar, histogram and violin plots show the rows without a group as a group
+  named "(missing)". The radar plot failed with an `IndexError`, and the others
+  left them out.
+- `visualizations.indices_radar_plot` shows an index with the same value in all
+  the rows as 0, instead of leaving it out, and no longer copies the columns it
+  does not use.
+- `visualizations.indices_histogram_plot` with `group_by` names each legend
+  entry after its group, not after the index.
+- `visualizations.indices_violin_plot` gives groups with numbers as names one
+  place each on the axis, instead of placing them by their value.
 - The PDF report no longer hangs on Windows. The cause was kaleido 0.2.1.
 - `eda.duration_distribution` no longer fails when all the files have the same
   duration, or when a duration is missing.
