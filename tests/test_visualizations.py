@@ -66,7 +66,7 @@ from plotly.graph_objs import Figure
 from scipy.io import wavfile
 
 from maui import visualizations
-from maui.errors import CategoryLimitError, SchemaError
+from maui.errors import CategoryLimitError, MauiWarning, SchemaError
 
 
 @pytest.fixture(name="sample_df_fixt")
@@ -524,6 +524,17 @@ def test_display_false_color_spectrogram_plot(mock_show):
 
 
 # ------------ Test visualizations.diel_plot -------------------------------------
+def _filled_cells(fig):
+    """Return the cells of a diel plot that have a value: {(day, time): value}."""
+    heatmap = fig.data[0]
+    return {
+        (str(day)[:10], time): value
+        for day, row in zip(heatmap.y, heatmap.z, strict=True)
+        for time, value in zip(heatmap.x, row, strict=True)
+        if not np.isnan(value)
+    }
+
+
 def test_diel_plot_time_parsing():
     """
     Test that the 'time' column is correctly parsed into a 24-hour format.
@@ -564,7 +575,10 @@ def test_diel_plot_time_parsing():
     assert isinstance(fig, Figure)
 
     # Ensure that time is correctly parsed into 24-hour format
-    assert df["time"].tolist() == ["09:00", "22:30"]
+    assert _filled_cells(fig) == {
+        ("2024-01-01", "09:00"): 1,
+        ("2024-01-01", "22:30"): 1,
+    }
 
 
 def test_diel_plot_time_truncation():
@@ -600,12 +614,15 @@ def test_diel_plot_time_truncation():
         }
     )
 
-    _ = visualizations.diel_plot(
+    fig = visualizations.diel_plot(
         df, "date", "time", "length", 20, "group", show_plot=False
     )
 
-    # Check that the time column has been truncated to the nearest bin
-    assert df["time"].tolist() == ["09:00", "10:40"]
+    # Check that the times have been truncated to the start of their bin
+    assert _filled_cells(fig) == {
+        ("2024-01-01", "09:00"): 1,
+        ("2024-01-01", "10:40"): 1,
+    }
 
 
 def test_diel_plot_aggregation():
@@ -652,9 +669,9 @@ def test_diel_plot_aggregation():
 
 def test_diel_plot_invalid_time_bin_size():
     """
-    Test that an AttributeError is raised for invalid time_bin_size.
+    Test that a ValueError is raised for invalid time_bin_size.
 
-    This function checks that the diel_plot function raises an AttributeError
+    This function checks that the diel_plot function raises a ValueError
     when an invalid time_bin_size (not between 1 and 60) is provided.
 
     Parameters
@@ -667,7 +684,7 @@ def test_diel_plot_invalid_time_bin_size():
 
     Raises
     ------
-    AttributeError
+    ValueError
         If time_bin_size is not an integer between 1 and 60.
     """
     df = pd.DataFrame(
@@ -675,16 +692,16 @@ def test_diel_plot_invalid_time_bin_size():
     )
 
     with pytest.raises(
-        AttributeError, match="time_bin_size must be an integer between 1 and 60"
+        ValueError, match="time_bin_size must be an integer between 1 and 60"
     ):
         _ = visualizations.diel_plot(df, "date", "time", "length", 65, "group")
 
 
 def test_diel_plot_none_agg_type():
     """
-    Test that an AttributeError is raised when agg_type is None.
+    Test that a ValueError is raised when agg_type is None.
 
-    This function checks that the diel_plot function raises an AttributeError
+    This function checks that the diel_plot function raises a ValueError
     when agg_type is None, which is not a valid value.
 
     Parameters
@@ -697,14 +714,14 @@ def test_diel_plot_none_agg_type():
 
     Raises
     ------
-    AttributeError
+    ValueError
         If agg_type is set to None.
     """
     df = pd.DataFrame(
         {"date": ["2024-01-01"], "time": ["09:00"], "length": [5], "group": [1]}
     )
 
-    with pytest.raises(AttributeError, match="agg_type should not be None"):
+    with pytest.raises(ValueError, match="agg_type should not be None"):
         _ = visualizations.diel_plot(df, "date", "time", "length", 30, "group")
 
 
@@ -1259,17 +1276,19 @@ def test_LOG_V12_aggregation(agg_type, pandas_name):
             "date": ["2024-01-01"] * 3 + ["2024-01-02"] * 2,
             "time": ["09:00"] * 5,
             "value": [1.0, 2.0, 4.0, 3.0, 5.0],
-            "other": [10, 20, 30, 40, 50],
         }
     )
 
-    df_agg = visualizations.visualizations._aggregate_dataframe(  # pylint: disable=protected-access
-        df, ["date", "time"], "value", agg_type
+    fig = visualizations.diel_plot(
+        df, "date", "time", None, 60, "value", agg_type, show_plot=False
     )
 
-    expected = df.groupby(["date", "time"])["value"].agg(pandas_name).tolist()
-    assert list(df_agg.columns) == ["date", "time", "metric"]
-    np.testing.assert_allclose(df_agg["metric"], expected)
+    assert _filled_cells(fig) == pytest.approx(
+        {
+            ("2024-01-01", "09:00"): df["value"][:3].agg(pandas_name),
+            ("2024-01-02", "09:00"): df["value"][3:].agg(pandas_name),
+        }
+    )
 
 
 def test_LOG_V12_diel_plot_stddev():
@@ -1287,8 +1306,11 @@ def test_LOG_V12_diel_plot_stddev():
         df, "date", "time", "length", 40, "value", agg_type="stddev", show_plot=False
     )
 
-    np.testing.assert_allclose(
-        np.asarray(fig.data[0].z), [np.std([1, 3], ddof=1), np.std([2, 6], ddof=1)]
+    assert _filled_cells(fig) == pytest.approx(
+        {
+            ("2024-01-01", "08:40"): np.std([1, 3], ddof=1),
+            ("2024-01-02", "10:00"): np.std([2, 6], ddof=1),
+        }
     )
 
 
@@ -1623,3 +1645,129 @@ def test_incomplete_fig_size(sample_wav_file_fixt, plot, args, fig_size):
 
     with pytest.raises(ValueError, match="'height' and 'width'"):
         plot(data, *args, fig_size=fig_size, show_plot=False)
+
+
+def _diel(dates, times, time_bin_size=60):
+    """Return the diel plot that counts the recordings at these dates and times."""
+    df = pd.DataFrame({"date": dates, "time": times, "site": "x"})
+    return visualizations.diel_plot(
+        df, "date", "time", None, time_bin_size, "site", show_plot=False
+    )
+
+
+@pytest.mark.parametrize(
+    "time_bin_size, times, bins",
+    [
+        (45, ["09:50", "10:10", "23:59"], ["09:45", "23:15"]),
+        (7, ["00:06", "00:07", "23:59"], ["00:00", "00:07", "23:55"]),
+    ],
+)
+def test_LOG_V11_bins_have_the_same_size(time_bin_size, times, bins):
+    """The bins count from midnight, not from the start of each hour."""
+    fig = _diel(["2024-01-01"] * 3, times, time_bin_size)
+
+    assert [time for _, time in _filled_cells(fig)] == bins
+    starts = [int(t[:2]) * 60 + int(t[3:]) for t in fig.data[0].x]
+    assert set(np.diff(starts)) == {time_bin_size}
+
+
+def test_LOG_V13_times_and_days_are_in_order():
+    """The axes have the whole day, in order, whatever the order of the rows."""
+    fig = _diel(["2024-01-02", "2024-01-01", "2024-01-02"], ["12:00", "18:00", "06:00"])
+
+    heatmap = fig.data[0]
+    assert list(heatmap.x) == [f"{hour:02d}:00" for hour in range(24)]
+    assert [str(day)[:10] for day in heatmap.y] == ["2024-01-01", "2024-01-02"]
+    assert np.shape(heatmap.z) == (2, 24)
+    assert _filled_cells(fig) == {
+        ("2024-01-01", "18:00"): 1,
+        ("2024-01-02", "06:00"): 1,
+        ("2024-01-02", "12:00"): 1,
+    }
+
+
+def test_LOG_V13_days_without_recordings_are_blank():
+    """A gap has blank days next to its ends, but not a row for every day."""
+    fig = _diel(["1970-01-01", "2024-01-01", "2024-01-03"], ["12:00"] * 3)
+
+    assert [str(day)[:10] for day in fig.data[0].y] == [
+        "1970-01-01",
+        "1970-01-02",
+        "2023-12-31",
+        "2024-01-01",
+        "2024-01-02",
+        "2024-01-03",
+    ]
+    assert len(_filled_cells(fig)) == 3
+
+
+START = pd.Timestamp("2024-01-31 21:30:15")
+
+
+@pytest.mark.parametrize(
+    "date",
+    ["2024-01-31", "2024-01-31 23:00", "2024-01-31T23:00:00Z", START, START.date()],
+)
+@pytest.mark.parametrize(
+    "time",
+    ["21:30", "21:30:15", "9:30pm", "9:30 PM", str(START), START, START.time()],
+)
+def test_LOG_V14_dates_and_times(date, time):
+    """Dates and times can be text, timestamps, or the columns of get_audio_info."""
+    fig = _diel([date], [time], 30)
+
+    assert _filled_cells(fig) == {("2024-01-31", "21:30"): 1}
+
+
+def test_LOG_V14_local_timestamps():
+    """The day and time of a timestamp with a time zone are the local ones."""
+    local = pd.Series([START.tz_localize("America/Sao_Paulo")])
+
+    assert _filled_cells(_diel(local, local)) == {("2024-01-31", "21:00"): 1}
+
+
+@pytest.mark.parametrize("invalid", ["?", "am", "9", "25:00", "2024-01-31", None])
+def test_LOG_V14_invalid_times_are_left_out(invalid):
+    """An invalid or ambiguous time is a warning, not an error or midnight."""
+    with pytest.warns(MauiWarning, match="1 rows have invalid times"):
+        fig = _diel(["2024-01-31"] * 2, ["09:00", invalid])
+
+    assert _filled_cells(fig) == {("2024-01-31", "09:00"): 1}
+
+
+def test_LOG_V14_invalid_dates_are_left_out():
+    """An invalid date is a warning, and an error if there is no other."""
+    with pytest.warns(MauiWarning, match="1 rows have invalid dates"):
+        fig = _diel(["2024-01-31", "2024-00-00"], ["09:00"] * 2)
+    assert _filled_cells(fig) == {("2024-01-31", "09:00"): 1}
+
+    with (
+        pytest.warns(MauiWarning),
+        pytest.raises(ValueError, match="No row has a valid date"),
+    ):
+        _diel(["?"], ["09:00"])
+
+
+def test_LOG_V14_count_includes_missing_categories():
+    """The count does not depend on the content of the color column."""
+    df = pd.DataFrame(
+        {"date": "2024-01-31", "time": ["09:00", "09:10"], "site": ["x", None]}
+    )
+
+    fig = visualizations.diel_plot(
+        df, "date", "time", None, 60, "site", show_plot=False
+    )
+
+    assert _filled_cells(fig) == {("2024-01-31", "09:00"): 2}
+
+
+def test_diel_plot_invalid_arguments():
+    """Missing columns and unknown aggregations are named."""
+    df = pd.DataFrame({"date": ["2024-01-31"], "time": ["09:00"], "value": [1.0]})
+
+    with pytest.raises(SchemaError, match="'length'"):
+        visualizations.diel_plot(df, "date", "time", "length", 60, "value", "mean")
+    with pytest.raises(ValueError, match="'sum' is not in"):
+        visualizations.diel_plot(df, "date", "time", None, 60, "value", "sum")
+    with pytest.raises(ValueError, match="must be an integer"):
+        visualizations.diel_plot(df, "date", "time", None, 7.5, "value", "mean")

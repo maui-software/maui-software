@@ -26,8 +26,8 @@ Releases before 0.2.8 have no notes; see the
   `TypeError`, or accepted the name when it only had extra text at the end.
 - In your own format files, everything in `file_name_format` that is not a tag
   is literal text, no longer part of a regular expression.
-- The radar, histogram, violin and spectrogram plots raise `ValueError` for
-  invalid arguments: `SchemaError` for a column that the DataFrame does not
+- The radar, histogram, violin, spectrogram and diel plots raise `ValueError`
+  for invalid arguments: `SchemaError` for a column that the DataFrame does not
   have, and `CategoryLimitError` for more than two grouping columns in the radar
   plot. They were `AssertionError`, `AttributeError`, `IndexError` or a plain
   `Exception`.
@@ -84,11 +84,23 @@ Releases before 0.2.8 have no notes; see the
   diel and polar bar plots point to the line that called maui, not to a line
   inside it.
 
+- `visualizations.diel_plot` needs clear times, such as `09:00`, `21:30:00`,
+  `9am` or `9:30 PM`. It leaves out the rows with other times, with a warning.
+  Before, one invalid time stopped it, and `9` was midnight.
+- `visualizations.diel_plot` accepts `None` as `duration_col`, which only served
+  for a warning.
 - `visualizations.spectrogram_plot` labels the axes and the color bar with their
   units.
 
 ### Fixed
 
+- `visualizations.diel_plot` shows the whole day, in order, and leaves the days
+  without recordings blank. The times were in the order in which they appeared.
+- `visualizations.diel_plot` makes bins of the same size when `time_bin_size`
+  does not divide an hour. With 45 minutes, they had 45 and 15 minutes in turn.
+- `visualizations.diel_plot` accepts the `time` column of `io.get_audio_info`,
+  and timestamps for the date and the time. It no longer changes your DataFrame,
+  and a million rows take about a second.
 - `visualizations.spectrogram_plot` explains what is wrong when the recording is
   too short for `nperseg`, or `noverlap` is not smaller than it. They were an
   `IndexError` and a `ZeroDivisionError`.
@@ -111,8 +123,9 @@ Releases before 0.2.8 have no notes; see the
 
 ### Removed
 
-- The `fastparquet`, `matplotlib`, `objgraph` and `pydub` dependencies. maui did
-  not use them; matplotlib is still installed by scikit-maad.
+- The `fastparquet`, `matplotlib`, `objgraph`, `pydub` and `python-dateutil`
+  dependencies. maui does not use them; matplotlib is still installed by
+  scikit-maad, and python-dateutil by pandas.
 
 ## [0.2.8] - 2026-12-26
 
