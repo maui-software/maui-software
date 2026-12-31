@@ -655,7 +655,10 @@ nada se perde.
 - **F1.9a — radar, histograma e violino (P):** `LOG-V01` a `LOG-V05`,
   `PERF-V01`, `UX-01`.
 - **F1.9b — `spectrogram_plot` (P):** `LOG-V08` (o que sobrar de `F0.8b`:
-  `complex` com `abs()`, `hoverinfo`).
+  `complex` com `abs()`, `hoverinfo`). Na implementação, a `F0.8b` já tinha
+  resolvido os dois; sobraram os erros de `noverlap` e de gravação curta
+  (`ZeroDivisionError` e `IndexError`), e as unidades nos eixos (`UX-13`
+  parcial).
 - **F1.9c — `diel_plot` (M):** `LOG-V10`, `LOG-V11` (`dt.floor`), `LOG-V12` (se
   não entrou na 0.2.8), `LOG-V13` (matriz completa via pivot), `LOG-V14`,
   `PERF-V05`, `UX-01`.
