@@ -553,8 +553,9 @@ def spectrogram_plot(
       Power Spectral Density ('psd'), Amplitude Spectrogram ('amplitude'),
       or Complex Spectrogram ('complex'). The 'mean' mode was listed before but
       never worked: scikit-maad has no such mode.
-    - In dB, the three modes give the same values: the power is the square of the
-      amplitude, which is the magnitude of the complex spectrogram.
+    - In dB, the three modes give the same values, except for rounding and for
+      digital silence, whose very low value depends on the mode: the power is the
+      square of the amplitude, which is the magnitude of the complex spectrogram.
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 

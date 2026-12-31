@@ -1604,3 +1604,22 @@ def test_LOG_V08_short_recording(tmp_path, noverlap, shortest):
     assert plot(shortest).data[0].z.shape[1] >= 2
     with pytest.raises(ValueError, match=f"at least {shortest}"):
         plot(shortest - 1)
+
+
+@pytest.mark.parametrize("fig_size", [{"height": 300}, {"width": 400}])
+@pytest.mark.parametrize(
+    "plot, args",
+    [
+        (visualizations.indices_radar_plot, (["a"], "mean")),
+        (visualizations.indices_histogram_plot, (["a"],)),
+        (visualizations.indices_violin_plot, (["a"],)),
+        (visualizations.spectrogram_plot, ()),
+    ],
+)
+def test_incomplete_fig_size(sample_wav_file_fixt, plot, args, fig_size):
+    """A figure size without a height or a width is a ValueError."""
+    is_spectrogram = plot is visualizations.spectrogram_plot
+    data = str(sample_wav_file_fixt) if is_spectrogram else _grouped(["x"] * 4)
+
+    with pytest.raises(ValueError, match="'height' and 'width'"):
+        plot(data, *args, fig_size=fig_size, show_plot=False)
