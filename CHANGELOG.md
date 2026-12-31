@@ -26,10 +26,10 @@ Releases before 0.2.8 have no notes; see the
   `TypeError`, or accepted the name when it only had extra text at the end.
 - In your own format files, everything in `file_name_format` that is not a tag
   is literal text, no longer part of a regular expression.
-- The radar, histogram and violin plots raise `ValueError` for invalid
-  arguments: `SchemaError` for a column that the DataFrame does not have, and
-  `CategoryLimitError` for more than two grouping columns in the radar plot.
-  They were `AssertionError`, `AttributeError`, `IndexError` or a plain
+- The radar, histogram, violin and spectrogram plots raise `ValueError` for
+  invalid arguments: `SchemaError` for a column that the DataFrame does not
+  have, and `CategoryLimitError` for more than two grouping columns in the radar
+  plot. They were `AssertionError`, `AttributeError`, `IndexError` or a plain
   `Exception`.
 - The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
   extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
@@ -84,8 +84,14 @@ Releases before 0.2.8 have no notes; see the
   diel and polar bar plots point to the line that called maui, not to a line
   inside it.
 
+- `visualizations.spectrogram_plot` labels the axes and the color bar with their
+  units.
+
 ### Fixed
 
+- `visualizations.spectrogram_plot` explains what is wrong when the recording is
+  too short for `nperseg`, or `noverlap` is not smaller than it. They were an
+  `IndexError` and a `ZeroDivisionError`.
 - `visualizations.parallel_coordinates_plot` shows missing values of `color_col`
   as a gray category, instead of moving the colors of the others. Booleans are
   categories too, and the function no longer adds a column to your DataFrame.

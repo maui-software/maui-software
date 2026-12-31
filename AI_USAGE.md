@@ -59,6 +59,22 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-31 · Spectrogram plot (F1.9b)
+
+- **Pull request / branch:** #117, `fix/spectrogram-plot`.
+- **Files:** `maui/visualizations/visualizations.py`,
+  `tests/test_visualizations.py`, `CHANGELOG.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the checks and the axes of the spectrogram
+  plot), docstring and tests.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.9b) and reviews the PR before merging.
+- **Verification:** 285 tests pass, and 4 fail as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and the text dtype of
+  pandas 3, and on 3.14 with the newest versions (network test deselected).
+
 ### 2026-12-30 · Radar, histogram and violin plots (F1.9a)
 
 - **Pull request / branch:** #116, `fix/radar-histogram-violin`.

@@ -63,6 +63,7 @@ import pytest
 from maad import sound, util
 from plotly.colors import qualitative
 from plotly.graph_objs import Figure
+from scipy.io import wavfile
 
 from maui import visualizations
 from maui.errors import CategoryLimitError, SchemaError
@@ -350,9 +351,9 @@ def test_spectrogram_plot_invalid_mode(sample_wav_file_fixt):
     ----------
     AssertionError
         If the call to spectrogram_plot with an invalid mode
-        parameter does not raise AssertionError.
+        parameter does not raise ValueError.
     """
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         visualizations.spectrogram_plot(
             file_path=str(sample_wav_file_fixt), mode="invalid", show_plot=False
         )
@@ -1223,7 +1224,7 @@ def test_LOG_V08_complex_mode_is_real(sample_wav_file_fixt):
 
 def test_LOG_V08_mean_mode_rejected(sample_wav_file_fixt):
     """The mean mode, which scikit-maad does not have, fails at the check."""
-    with pytest.raises(AssertionError, match="'mean' is not in"):
+    with pytest.raises(ValueError, match="'mean' is not in"):
         visualizations.spectrogram_plot(
             str(sample_wav_file_fixt), mode="mean", show_plot=False
         )
@@ -1563,3 +1564,62 @@ def test_groups_with_the_same_text_are_one_group():
 
     assert [trace.name for trace in fig.data] == ["1", "(missing)", "((missing))"]
     assert list(fig.data[0].x) == [0, 1]
+
+
+def test_spectrogram_plot_finds_the_tone(sample_wav_file_fixt):
+    """The loudest frequency is that of the recording, on axes with units."""
+    fig = visualizations.spectrogram_plot(str(sample_wav_file_fixt), show_plot=False)
+
+    heatmap = fig.data[0]
+    assert heatmap.z.shape == (len(heatmap.y), len(heatmap.x))
+    loudest = heatmap.y[heatmap.z.mean(axis=1).argmax()]
+    assert loudest == pytest.approx(440, abs=44100 / 1024)
+    assert 0 < heatmap.x[0] < heatmap.x[-1] < 1
+    assert fig.layout.xaxis.title.text == "Time (s)"
+    assert fig.layout.yaxis.title.text == "Frequency (Hz)"
+    assert heatmap.colorbar.title.text == "dB"
+
+
+@pytest.mark.parametrize("noverlap", [-1, 1024, 2000])
+def test_LOG_V08_invalid_overlap(sample_wav_file_fixt, noverlap):
+    """An overlap as long as the block is not a ZeroDivisionError."""
+    with pytest.raises(ValueError, match="noverlap must be from 0 to 1023"):
+        visualizations.spectrogram_plot(
+            str(sample_wav_file_fixt), noverlap=noverlap, show_plot=False
+        )
+
+
+@pytest.mark.parametrize("noverlap, shortest", [(None, 96), (0, 192), (48, 80)])
+def test_LOG_V08_short_recording(tmp_path, noverlap, shortest):
+    """A recording that is too short gives a clear error, not an IndexError."""
+    path = tmp_path / "short.wav"
+
+    def plot(n_samples):
+        samples = (np.sin(np.arange(n_samples)) * 10000).astype(np.int16)
+        wavfile.write(path, 8000, samples)
+        return visualizations.spectrogram_plot(
+            str(path), nperseg=64, noverlap=noverlap, show_plot=False
+        )
+
+    assert plot(shortest).data[0].z.shape[1] >= 2
+    with pytest.raises(ValueError, match=f"at least {shortest}"):
+        plot(shortest - 1)
+
+
+@pytest.mark.parametrize("fig_size", [{"height": 300}, {"width": 400}])
+@pytest.mark.parametrize(
+    "plot, args",
+    [
+        (visualizations.indices_radar_plot, (["a"], "mean")),
+        (visualizations.indices_histogram_plot, (["a"],)),
+        (visualizations.indices_violin_plot, (["a"],)),
+        (visualizations.spectrogram_plot, ()),
+    ],
+)
+def test_incomplete_fig_size(sample_wav_file_fixt, plot, args, fig_size):
+    """A figure size without a height or a width is a ValueError."""
+    is_spectrogram = plot is visualizations.spectrogram_plot
+    data = str(sample_wav_file_fixt) if is_spectrogram else _grouped(["x"] * 4)
+
+    with pytest.raises(ValueError, match="'height' and 'width'"):
+        plot(data, *args, fig_size=fig_size, show_plot=False)

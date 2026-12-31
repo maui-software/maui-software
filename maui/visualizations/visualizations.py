@@ -66,13 +66,18 @@ def _label_groups(values: pd.Series) -> pd.Categorical:
     return pd.Categorical.from_codes(codes, labels)
 
 
+def _check_fig_size(fig_size) -> None:
+    """Raise a ValueError if `fig_size` does not have a height and a width."""
+    if fig_size is not None and not {"height", "width"} <= set(fig_size):
+        raise ValueError("fig_size must have the keys 'height' and 'width'.")
+
+
 def _check_index_plot(df, indices, group_by, fig_size) -> None:
     """Raise a ValueError if the arguments of a plot of indices are not valid."""
     if indices is None or len(indices) == 0:
         raise ValueError("The list of indices must not be empty.")
     _require_columns(df, [*indices, *group_by])
-    if fig_size is not None and not {"height", "width"} <= set(fig_size):
-        raise ValueError("fig_size must have the keys 'height' and 'width'.")
+    _check_fig_size(fig_size)
 
 
 def _warn_repeated_colors(n_groups: int, colors: list) -> None:
@@ -452,6 +457,38 @@ def indices_violin_plot(
 # -----------------------------------------------------------------------
 
 
+def _prepare_spectrogram(s, fs, mode, window, nperseg, noverlap, verbose) -> tuple:
+    """Return the spectrogram of a signal in dB, and its times and frequencies."""
+    if noverlap is None:
+        noverlap = nperseg // 2
+    if not 0 <= noverlap < nperseg:
+        raise ValueError(
+            f"noverlap must be from 0 to {nperseg - 1} (nperseg - 1), not {noverlap}."
+        )
+    # scikit-maad needs two frames, and leaves out the last one without overlap.
+    step = nperseg - noverlap
+    shortest = max(nperseg + step, 3 * step)
+    if len(s) < shortest:
+        raise ValueError(
+            f"The recording has {len(s)} samples, and its spectrogram needs at least "
+            f"{shortest}. Use a smaller nperseg."
+        )
+
+    sxx, times, frequencies, _ = sound.spectrogram(
+        s,
+        fs,
+        nperseg=nperseg,
+        noverlap=noverlap,
+        verbose=verbose,
+        mode=mode,
+        window=window,
+    )
+    if mode == "psd":
+        return util.power2dB(sxx), times, frequencies
+    # The dB of a complex number is complex, so it needs the magnitude (LOG-V08).
+    return util.amplitude2dB(np.abs(sxx)), times, frequencies
+
+
 def spectrogram_plot(
     file_path: str,
     mode: str = "psd",
@@ -481,7 +518,8 @@ def spectrogram_plot(
     nperseg : int, optional
         The number of data points used in each block for the FFT. Default is 1024.
     noverlap : int, optional
-        The number of points of overlap between blocks. Default is None.
+        The number of points of overlap between blocks. Default is None, which is
+        half of `nperseg`.
     verbose : bool, optional
         Whether to display verbose information during computation. Default is False.
     fig_size : dict, optional
@@ -497,10 +535,9 @@ def spectrogram_plot(
 
     Raises
     ------
-    AssertionError
-        If the arguments are not correctly specified.
-    Exception
-        If there are errors in the file loading or spectrogram computation.
+    ValueError
+        If `mode` is not valid, `fig_size` does not have both keys, `noverlap` is
+        not from 0 to ``nperseg - 1``, or the recording is too short for `nperseg`.
 
     Examples
     --------
@@ -516,61 +553,41 @@ def spectrogram_plot(
       Power Spectral Density ('psd'), Amplitude Spectrogram ('amplitude'),
       or Complex Spectrogram ('complex'). The 'mean' mode was listed before but
       never worked: scikit-maad has no such mode.
+    - In dB, the three modes give the same values, except for rounding and for
+      digital silence, whose very low value depends on the mode: the power is the
+      square of the amplitude, which is the magnitude of the complex spectrogram.
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 
-    # 0. Validations
-    # 0.1. available modes
     mode_options = ["psd", "amplitude", "complex"]
-    assert mode in mode_options, f"'{mode}' is not in {mode_options}"
+    if mode not in mode_options:
+        raise ValueError(f"'{mode}' is not in {mode_options}")
+    _check_fig_size(fig_size)
 
-    # 0.2. Verify if fig_size is correctly defined (has two keys, height and width)
-    if fig_size is not None:
-        if "height" not in fig_size.keys() or "width" not in fig_size.keys():
-            raise AttributeError("fig_size must contain width and height keys.")
-
-    # --------------------------------------------
-
-    # 1. Load file
     s, fs = sound.load(file_path)
-
-    # 2. Calculate spectrogram
-    sxx, tn, fn, _ = sound.spectrogram(
-        s,
-        fs,
-        nperseg=nperseg,
-        noverlap=noverlap,
-        verbose=verbose,
-        mode=mode,
-        window=window,
+    z, times, frequencies = _prepare_spectrogram(
+        s, fs, mode, window, nperseg, noverlap, verbose
     )
 
-    if mode == "psd":
-        sxx_disp = util.power2dB(sxx)
-    elif mode == "amplitude":
-        sxx_disp = util.amplitude2dB(sxx)
-    else:  # complex: the dB of its magnitude, as dB of a complex number is complex
-        sxx_disp = util.amplitude2dB(np.abs(sxx))
-
-    if fig_size is None:
-        fig_size = {"height": 500, "width": 1200}
-
     fig = go.Figure(
-        data=go.Heatmap(
-            z=sxx_disp,
-            x=tn,
-            y=fn,
+        go.Heatmap(
+            z=z,
+            x=times,
+            y=frequencies,
             colorscale="gray",
+            colorbar_title="dB",
+            hovertemplate="%{x:.3f} s<br>%{y:.0f} Hz<br>%{z:.1f} dB<extra></extra>",
         )
     )
 
     fig.update_layout(
         title=f"""Spectrogram generated from the file {os.path.basename(file_path)}""",
         title_x=0.5,
+        xaxis_title="Time (s)",
+        yaxis_title="Frequency (Hz)",
+        height=500 if fig_size is None else fig_size["height"],
+        width=1200 if fig_size is None else fig_size["width"],
     )
-
-    if fig_size is not None:
-        fig.update_layout(height=fig_size["height"], width=fig_size["width"])
 
     if show_plot:
         fig.show()
