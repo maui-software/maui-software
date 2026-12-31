@@ -671,6 +671,7 @@ nada se perde.
   o eixo radial ia só até a maior categoria do dia, mas as barras são empilhadas
   e saíam cortadas.
 - **F1.9e — `parallel_coordinates_plot` (P):** `LOG-V40` (depois de `F1.7`).
+  Resolvida na `F1.7` (#115), sem PR própria.
 - **Arquivos:** `maui/visualizations/visualizations.py`,
   `tests/test_visualizations.py`.
 - **Testes:** `TEST-05`: asserções sobre o conteúdo (traços, ordem dos eixos,
