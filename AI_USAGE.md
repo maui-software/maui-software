@@ -59,12 +59,13 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
-### 2026-12-31 · Diel plot (F1.9c)
+### 2026-12-31 · Fix the axes, bins and parsing of the diel plot (F1.9c)
 
 - **Pull request / branch:** #118, `fix/diel-plot`.
 - **Files:** `maui/visualizations/visualizations.py`,
   `tests/test_visualizations.py`, `tests/test_contract.py`, `pyproject.toml`,
-  `poetry.lock`, `CHANGELOG.md`, `review/12-plano.md`.
+  `poetry.lock`, `README.md`, `docs/source/index.rst`, `CHANGELOG.md`,
+  `review/12-plano.md`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** code (the grid, the bins and the parsing of dates
@@ -72,7 +73,7 @@ names the PR as `#<number>`.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer set the task in the development plan
   (F1.9c) and reviews the PR before merging.
-- **Verification:** 335 tests pass, and 3 fail as expected, on Python 3.12 with
+- **Verification:** 359 tests pass, and 3 fail as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions and the text dtype of
   pandas 3, and on 3.14 with the newest versions (network test deselected). The
   AI also looked at a rendered figure.

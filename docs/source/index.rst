@@ -59,7 +59,6 @@ Dependencies
 * pooch = >=1.8
 * platformdirs = >=3
 * requests = >=2.31
-* python-dateutil = >=2.8.2
 * pyarrow = >=17
 * dask = >=2026.1
 * distributed = >=2026.1

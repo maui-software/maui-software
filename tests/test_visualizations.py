@@ -1710,7 +1710,19 @@ START = pd.Timestamp("2024-01-31 21:30:15")
 )
 @pytest.mark.parametrize(
     "time",
-    ["21:30", "21:30:15", "9:30pm", "9:30 PM", str(START), START, START.time()],
+    [
+        "21:30",
+        "21:30:15",
+        "9:30pm",
+        "9:30 PM",
+        str(START),
+        "2024-01-31T21:30",
+        "2024-01-31 21:30:15.123",
+        "2024-01-31T21:30:15Z",
+        "2024-01-31T21:30:15.123-03:00",
+        START,
+        START.time(),
+    ],
 )
 def test_LOG_V14_dates_and_times(date, time):
     """Dates and times can be text, timestamps, or the columns of get_audio_info."""
@@ -1724,6 +1736,40 @@ def test_LOG_V14_local_timestamps():
     local = pd.Series([START.tz_localize("America/Sao_Paulo")])
 
     assert _filled_cells(_diel(local, local)) == {("2024-01-31", "21:00"): 1}
+
+
+def test_LOG_V14_same_instant_in_two_time_zones():
+    """Two local dates of the same instant stay apart."""
+    dates = [
+        pd.Timestamp("2024-01-31 23:30:00-02:00"),
+        pd.Timestamp("2024-02-01 01:30:00+00:00"),
+    ]
+    column = pd.Series(dates, dtype=object)
+
+    assert _filled_cells(_diel(column, column)) == {
+        ("2024-01-31", "23:00"): 1,
+        ("2024-02-01", "01:00"): 1,
+    }
+
+
+@pytest.mark.parametrize("dtype", ["boolean", "Int64", "Float64"])
+def test_LOG_V12_nullable_numbers(dtype):
+    """A missing value in a nullable column is left out of the aggregation."""
+    df = pd.DataFrame(
+        {
+            "date": "2024-01-31",
+            "time": "09:00",
+            "value": pd.Series([1, 0, None], dtype=dtype),
+        }
+    )
+
+    fig = visualizations.diel_plot(
+        df, "date", "time", None, 60, "value", "stddev", show_plot=False
+    )
+
+    assert _filled_cells(fig) == pytest.approx(
+        {("2024-01-31", "09:00"): np.std([1, 0], ddof=1)}
+    )
 
 
 @pytest.mark.parametrize("invalid", ["?", "am", "9", "25:00", "2024-01-31", None])

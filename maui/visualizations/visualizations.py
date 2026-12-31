@@ -610,6 +610,10 @@ def _parse_unique(values: pd.Series, parse) -> np.ndarray:
 
     It parses each distinct value once. Missing values stay missing.
     """
+    if values.dtype == object:
+        # Timestamps of the same instant in two time zones are equal, but their
+        # local days and times are not.
+        values = values.map(str, na_action="ignore")
     codes, uniques = pd.factorize(values)
     # The code of a missing value is -1, which is not in the index.
     return parse(pd.Series(uniques).astype(str)).reindex(codes).to_numpy()
@@ -629,18 +633,11 @@ def _parse_days(dates: pd.Series) -> np.ndarray:
     return _parse_unique(dates, parse)
 
 
-# The spaces are removed before parsing.
-_TIME_FORMATS = [
-    "%H:%M",
-    "%H:%M:%S",
-    "%H:%M:%S.%f",
-    "%I%p",
-    "%I:%M%p",
-    "%I:%M:%S%p",
-    "%Y-%m-%d%H:%M",
-    "%Y-%m-%d%H:%M:%S",
-    "%Y-%m-%dT%H:%M:%S",
-]
+_TIME_FORMATS = ["%H:%M", "%H:%M:%S", "%I%p", "%I:%M%p", "%I:%M:%S%p"]
+# What a timestamp has around its local time: the date, and the fraction of a second
+# with the time zone.
+_BEFORE_TIME = r"^\d{4}-\d{2}-\d{2}[T ]"
+_AFTER_TIME = r"(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$"
 
 
 def _parse_minutes(times: pd.Series) -> np.ndarray:
@@ -653,7 +650,8 @@ def _parse_minutes(times: pd.Series) -> np.ndarray:
         return minutes(times).to_numpy()
 
     def parse(text):
-        text = text.str.replace(" ", "")
+        text = text.str.replace(_BEFORE_TIME, "", regex=True).str.replace(" ", "")
+        text = text.str.replace(_AFTER_TIME, "", regex=True)
         result = pd.Series(np.nan, index=text.index)
         for time_format in _TIME_FORMATS:
             parsed = pd.to_datetime(text, format=time_format, errors="coerce")
@@ -671,7 +669,7 @@ def _diel_colors(colors: pd.Series, agg_type: str | None) -> tuple:
         raise ValueError("agg_type should not be None when the colors are numbers")
     if agg_type not in _AGGREGATIONS:
         raise ValueError(f"'{agg_type}' is not in {list(_AGGREGATIONS)}")
-    return colors.to_numpy(), _AGGREGATIONS[agg_type], f"{agg_type} of {colors.name}"
+    return colors.array, _AGGREGATIONS[agg_type], f"{agg_type} of {colors.name}"
 
 
 def _prepare_diel(days, minutes, values, time_bin_size: int, agg: str) -> pd.DataFrame:
