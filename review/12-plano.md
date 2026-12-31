@@ -667,7 +667,9 @@ nada se perde.
   os dias vizinhos de cada lacuna: um gravador que perdeu o relógio (1970) daria
   milhares de linhas vazias.
 - **F1.9d — `polar_bar_plot` (P):** `LOG-V30`/`V31` (se não entraram na 0.2.8),
-  `LOG-V32` a `LOG-V34`, `PERF-V06`.
+  `LOG-V32` a `LOG-V34`, `PERF-V06`. Achado na implementação e corrigido junto:
+  o eixo radial ia só até a maior categoria do dia, mas as barras são empilhadas
+  e saíam cortadas.
 - **F1.9e — `parallel_coordinates_plot` (P):** `LOG-V40` (depois de `F1.7`).
 - **Arquivos:** `maui/visualizations/visualizations.py`,
   `tests/test_visualizations.py`.

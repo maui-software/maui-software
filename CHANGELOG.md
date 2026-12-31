@@ -26,11 +26,11 @@ Releases before 0.2.8 have no notes; see the
   `TypeError`, or accepted the name when it only had extra text at the end.
 - In your own format files, everything in `file_name_format` that is not a tag
   is literal text, no longer part of a regular expression.
-- The radar, histogram, violin, spectrogram and diel plots raise `ValueError`
-  for invalid arguments: `SchemaError` for a column that the DataFrame does not
-  have, and `CategoryLimitError` for more than two grouping columns in the radar
-  plot. They were `AssertionError`, `AttributeError`, `IndexError` or a plain
-  `Exception`.
+- The radar, histogram, violin, spectrogram, diel and polar bar plots raise
+  `ValueError` for invalid arguments: `SchemaError` for a column that the
+  DataFrame does not have, and `CategoryLimitError` for more than two grouping
+  columns in the radar plot. They were `AssertionError`, `AttributeError`,
+  `IndexError` or a plain `Exception`.
 - The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
   extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
   Without Chrome, the `plotly_get_chrome` command installs one. kaleido, which
@@ -94,6 +94,13 @@ Releases before 0.2.8 have no notes; see the
 
 ### Fixed
 
+- `visualizations.polar_bar_plot` puts each date in the same place in every
+  year. In leap years, the dates from 29 February on were one day off.
+- The axis of `visualizations.polar_bar_plot` reaches the sum of the categories
+  of a day. The bars were cut when a day had more than one category.
+- `visualizations.polar_bar_plot` accepts dates with a time as text, and shows
+  rows without a category as "(missing)". It dropped the former, and failed with
+  the latter.
 - `visualizations.diel_plot` shows the whole day, in order, and leaves the days
   without recordings blank. The times were in the order in which they appeared.
 - `visualizations.diel_plot` makes bins of the same size when `time_bin_size`

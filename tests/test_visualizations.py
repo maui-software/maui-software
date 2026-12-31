@@ -811,7 +811,7 @@ def test_missing_column():
 
     Raises
     ------
-    AssertionError
+    SchemaError
         If the returned object is not a plotly Figure.
 
     """
@@ -823,8 +823,8 @@ def test_missing_column():
         }
     )
 
-    # Expect an AssertionError due to the missing category column
-    with pytest.raises(AssertionError):
+    # Expect a SchemaError due to the missing category column
+    with pytest.raises(SchemaError):
         visualizations.polar_bar_plot(
             df, "date", "category", percent=False, show_plot=False
         )
@@ -834,7 +834,7 @@ def test_invalid_category_type():
     """
     Test the `polar_bar_plot` function with invalid category types.
 
-    This test checks that the function raises an `AttributeError` when the
+    This test checks that the function raises a `ValueError` when the
     `categories_col` contains continuous data instead of discrete categories.
 
     Parameters
@@ -843,7 +843,7 @@ def test_invalid_category_type():
 
     Raises
     ------
-    AttributeError
+    ValueError
         If the `categories_col` contains continuous data instead of discrete categories.
     """
     # Create a DataFrame with invalid category type (continuous instead of discrete)
@@ -856,8 +856,8 @@ def test_invalid_category_type():
         }
     )
 
-    # Expect an AttributeError due to continuous data in the category column
-    with pytest.raises(AttributeError):
+    # Expect a ValueError due to continuous data in the category column
+    with pytest.raises(ValueError):
         visualizations.polar_bar_plot(
             df, "date", "category", percent=False, show_plot=False
         )
@@ -889,7 +889,7 @@ def test_invalid_dates_warning():
     )
 
     # Expect a warning due to the invalid date
-    with pytest.warns(UserWarning, match="Warning: 1 rows have invalid dates"):
+    with pytest.warns(UserWarning, match="1 rows have invalid dates"):
         visualizations.polar_bar_plot(
             df, "date", "category", percent=False, show_plot=False
         )
@@ -1817,3 +1817,69 @@ def test_diel_plot_invalid_arguments():
         visualizations.diel_plot(df, "date", "time", None, 60, "value", "sum")
     with pytest.raises(ValueError, match="must be an integer"):
         visualizations.diel_plot(df, "date", "time", None, 7.5, "value", "mean")
+
+
+def _polar(dates, categories, **kwargs):
+    """Return the polar bar plot of these dates and categories."""
+    df = pd.DataFrame({"date": dates, "category": categories})
+    return visualizations.polar_bar_plot(
+        df, "date", "category", show_plot=False, **kwargs
+    )
+
+
+def test_LOG_V32_dates_have_one_place_in_every_year():
+    """A leap year does not move the dates after 29 February."""
+    dates = ["2023-03-01", "2024-02-28", "2024-02-29", "2024-03-01", "2023-12-31"]
+
+    trace = _polar(dates, "x").data[0]
+
+    assert [day for day, _ in trace.customdata] == [
+        "28 Feb",
+        "29 Feb",
+        "01 Mar",
+        "31 Dec",
+    ]
+    assert list(trace.r) == [1, 1, 2, 1]
+    np.testing.assert_allclose(trace.theta, np.array([58, 59, 60, 365]) / 366 * 360)
+
+
+@pytest.mark.parametrize("date", ["2024-01-31 10:00:00", START, START.date()])
+def test_LOG_V33_dates_with_a_time(date):
+    """A date with a time is not dropped."""
+    trace = _polar([date], "x").data[0]
+
+    assert [day for day, _ in trace.customdata] == ["31 Jan"]
+
+
+def test_LOG_V34_missing_category():
+    """Rows without a category are a category, not an error about its type."""
+    fig = _polar(["2024-01-01"] * 4, [2, None, 1, 2])
+
+    assert [trace.name for trace in fig.data] == ["2.0", "1.0", "(missing)"]
+    assert [list(trace.r) for trace in fig.data] == [[2], [1], [1]]
+
+
+def test_LOG_V34_no_valid_date():
+    """A column without dates is an error, not an empty plot."""
+    with pytest.raises(ValueError, match="No row has a valid date in 'date'"):
+        _polar(["?", None], "x")
+
+
+@pytest.mark.parametrize("percent, highest", [(False, 4), (True, 100)])
+def test_polar_bar_plot_axis_reaches_the_stacked_bars(percent, highest):
+    """The radial axis fits the sum of the categories of a day, not the largest."""
+    fig = _polar(["2024-01-01"] * 4 + ["2024-01-02"], list("xxyyx"), percent=percent)
+
+    x, y = fig.data
+    assert x.r[0] + y.r[0] == highest
+    assert highest < fig.layout.polar.radialaxis.range[1] < highest * 1.1
+
+
+def test_polar_bar_plot_category_named_like_a_column():
+    """The name of the category column cannot clash with those of the plot."""
+    df = pd.DataFrame({"count": ["2024-01-01"], "day_of_year": ["x"]})
+
+    fig = visualizations.polar_bar_plot(df, "count", "day_of_year", show_plot=False)
+
+    assert [trace.name for trace in fig.data] == ["x"]
+    assert fig.layout.legend.title.text == "day_of_year"
