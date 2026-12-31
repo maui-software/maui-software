@@ -141,7 +141,6 @@ CHANGES_INPUT = {
     "eda.daily_distribution_analysis": "F1.10",
     "eda.export_file_names_summary_pdf_leec": "F1.10",
     "utils.false_color_spectrogram_prepare_dataset": "F4.6",
-    "visualizations.diel_plot": "F1.9c",
 }
 
 

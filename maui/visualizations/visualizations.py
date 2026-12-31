@@ -33,13 +33,22 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from dateutil import parser
 from maad import sound, util
 from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 
 from maui.errors import CategoryLimitError, MauiWarning
 from maui.schema import UNITS, _require_columns
+
+# The value of `agg_type` -> the name of the aggregation in pandas.
+_AGGREGATIONS = {
+    "mean": "mean",
+    "median": "median",
+    "stddev": "std",
+    "var": "var",
+    "max": "max",
+    "min": "min",
+}
 
 
 def _missing_label(labels) -> str:
@@ -102,7 +111,7 @@ def _prepare_radar(df, indices: list, agg_type: str, group_by: list) -> pd.DataF
     # A constant index has no range to divide by: it is 0 (LOG-V03).
     values = (values - lowest) / (values.max() - lowest).replace(0, 1)
 
-    agg = "std" if agg_type == "stddev" else agg_type
+    agg = _AGGREGATIONS[agg_type]
     if not group_by:
         return values.agg(agg).to_frame().T
     groups = [_label_groups(df[column]) for column in group_by]
@@ -190,9 +199,8 @@ def indices_radar_plot(
     - 'fig_size' should be a dictionary with 'height' and 'width' keys.
     """
 
-    agg_options = ["mean", "median", "stddev", "var", "max", "min"]
-    if agg_type not in agg_options:
-        raise ValueError(f"'{agg_type}' is not in {agg_options}")
+    if agg_type not in _AGGREGATIONS:
+        raise ValueError(f"'{agg_type}' is not in {list(_AGGREGATIONS)}")
     group_by = list(group_by or [])
     if len(group_by) > 2:
         raise CategoryLimitError("The maximum number of columns to group by is 2.")
@@ -597,124 +605,104 @@ def spectrogram_plot(
 # -----------------------------------------------------------------------
 
 
-def _parse_time_format(time_str: str):
+def _parse_unique(values: pd.Series, parse) -> np.ndarray:
+    """Return what `parse` makes of the text of each value.
+
+    It parses each distinct value once. Missing values stay missing.
     """
-    Parse a time string into a 24-hour format (HH:MM).
+    if values.dtype == object:
+        # Timestamps of the same instant in two time zones are equal, but their
+        # local days and times are not.
+        values = values.map(str, na_action="ignore")
+    codes, uniques = pd.factorize(values)
+    # The code of a missing value is -1, which is not in the index.
+    return parse(pd.Series(uniques).astype(str)).reindex(codes).to_numpy()
 
-    Parameters
-    ----------
-    time_str : str
-        The time string to parse. Can be in various formats (e.g., '9am', '09:00').
 
-    Returns
-    -------
-    str
-        The parsed time in HH:MM format.
+def _parse_days(dates: pd.Series) -> np.ndarray:
+    """Return the day of each date, or NaT if it is not valid."""
+    if isinstance(dates.dtype, pd.DatetimeTZDtype):
+        dates = dates.dt.tz_localize(None)
+    if pd.api.types.is_datetime64_dtype(dates):
+        return dates.dt.normalize().to_numpy()
 
-    Raises
-    ------
-    ValueError
-        If the input time string is invalid or cannot be parsed.
+    def parse(text):
+        day = text.str.split(r"[T ]", n=1, regex=True).str[0]
+        return pd.to_datetime(day, format="%Y-%m-%d", errors="coerce")
+
+    return _parse_unique(dates, parse)
+
+
+_TIME_FORMATS = ["%H:%M", "%H:%M:%S", "%I%p", "%I:%M%p", "%I:%M:%S%p"]
+# What a timestamp has around its local time: the date, and the fraction of a second
+# with the time zone.
+_BEFORE_TIME = r"^\d{4}-\d{2}-\d{2}[T ]"
+_AFTER_TIME = r"(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$"
+
+
+def _parse_minutes(times: pd.Series) -> np.ndarray:
+    """Return the minutes from midnight of each time, or NaN if it is not valid."""
+
+    def minutes(parsed):
+        return parsed.dt.hour * 60 + parsed.dt.minute
+
+    if pd.api.types.is_datetime64_any_dtype(times):
+        return minutes(times).to_numpy()
+
+    def parse(text):
+        text = text.str.replace(_BEFORE_TIME, "", regex=True).str.replace(" ", "")
+        text = text.str.replace(_AFTER_TIME, "", regex=True)
+        result = pd.Series(np.nan, index=text.index)
+        for time_format in _TIME_FORMATS:
+            parsed = pd.to_datetime(text, format=time_format, errors="coerce")
+            result = result.fillna(minutes(parsed))
+        return result
+
+    return _parse_unique(times, parse)
+
+
+def _diel_colors(colors: pd.Series, agg_type: str | None) -> tuple:
+    """Return the values to aggregate, the pandas aggregation, and its title."""
+    if not pd.api.types.is_numeric_dtype(colors):
+        return 1, "size", "Number of samples"
+    if agg_type is None:
+        raise ValueError("agg_type should not be None when the colors are numbers")
+    if agg_type not in _AGGREGATIONS:
+        raise ValueError(f"'{agg_type}' is not in {list(_AGGREGATIONS)}")
+    return colors.array, _AGGREGATIONS[agg_type], f"{agg_type} of {colors.name}"
+
+
+def _prepare_diel(days, minutes, values, time_bin_size: int, agg: str) -> pd.DataFrame:
+    """Return the aggregated values: one row per day, one column per time bin.
+
+    There is a column for every bin of the day, and a cell without recordings is
+    NaN. Rows whose day or time is missing are left out.
     """
-    try:
-        # Use dateutil's parser to interpret different time formats
-        parsed_time = parser.parse(time_str)
-        # Format the time in HH:MM (24-hour format)
-        return parsed_time.strftime("%H:%M")
-    except (ValueError, TypeError) as exc:
-        # Raise an exception if the format can't be parsed
-        raise ValueError(f"Invalid time format: {time_str}") from exc
+    day_bin = minutes // time_bin_size * time_bin_size
+    data = pd.DataFrame({"day": days, "bin": day_bin, "value": values})
+    grid = data.groupby(["day", "bin"])["value"].agg(agg).unstack("bin")
 
-
-def _truncate_time_to_bin(time_str: str, time_bin_size: int) -> str:
-    """
-    Truncate the given time string to the nearest time bin based on `time_bin_size`.
-
-    Parameters
-    ----------
-    time_str : str
-        The time string in HH:MM format.
-    time_bin_size : int
-        The size of the time bin in minutes (e.g., 5, 10, 15).
-
-    Returns
-    -------
-    str
-        The truncated time string in HH:MM format.
-    """
-    # Parse the time string to a datetime object
-    parsed_time = pd.to_datetime(time_str, format="%H:%M")
-
-    # Extract hour and minute
-    minute = parsed_time.minute
-
-    # Truncate minute to the nearest bin
-    truncated_minute = (minute // time_bin_size) * time_bin_size
-
-    # Replace the minute in the parsed time
-    truncated_time = parsed_time.replace(minute=truncated_minute)
-
-    # Return the formatted truncated time in HH:MM format
-    return truncated_time.strftime("%H:%M")
-
-
-def _aggregate_dataframe(
-    df: pd.DataFrame, gb_cols: list, grouped_col: str, agg_type: str
-) -> pd.DataFrame:
-    """
-    Aggregate a DataFrame by specified columns and aggregation type.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        The DataFrame to aggregate.
-    gb_cols : list
-        List of columns to group by.
-    grouped_col : str
-        The column to aggregate.
-    agg_type : str
-        The type of aggregation to perform. Options: "mean", "median",
-        "stddev", "var", "max", "min".
-
-    Returns
-    -------
-    pd.DataFrame
-        The aggregated DataFrame.
-
-    Raises
-    ------
-    AttributeError
-        If the `agg_type` is not one of the supported options.
-    """
-
-    # Only grouped_col is aggregated. The column name used to be passed as the
-    # first positional argument: ddof for std and var (a TypeError), numeric_only
-    # for the others, which then aggregated every numeric column (LOG-V12).
-    agg_functions = {
-        "mean": "mean",
-        "median": "median",
-        "stddev": "std",
-        "var": "var",
-        "max": "max",
-        "min": "min",
-    }
-    if agg_type not in agg_functions:
-        raise AttributeError(f"'{agg_type}' is not in {list(agg_functions)}.")
-    df_agg = df.groupby(gb_cols)[grouped_col].agg(agg_functions[agg_type]).reset_index()
-
-    df_agg = df_agg.rename(columns={grouped_col: "metric"})
-
-    return df_agg
+    # plotly stretches the cells over the days that are not in the grid. The days
+    # around each gap are enough to leave it blank, however long it is: a recorder
+    # that lost its clock may put years between two days.
+    one_day = pd.Timedelta(days=1)
+    grid_days = grid.index.union(grid.index - one_day).union(grid.index + one_day)
+    grid_days = grid_days[
+        (grid_days >= grid.index.min()) & (grid_days <= grid.index.max())
+    ]
+    grid = grid.reindex(index=grid_days, columns=range(0, 24 * 60, time_bin_size))
+    grid.columns = [f"{start // 60:02d}:{start % 60:02d}" for start in grid.columns]
+    return grid
 
 
 def diel_plot(
     df: pd.DataFrame,
     date_col: str,
     time_col: str,
-    duration_col: str,
+    duration_col: str | None,
     time_bin_size: int,
     color_map_col: str,
-    agg_type: str = None,
+    agg_type: str | None = None,
     show_plot: bool = True,
     **kwargs,
 ):
@@ -726,17 +714,24 @@ def diel_plot(
     df : pd.DataFrame
         Input DataFrame containing date, time, and color mapping columns.
     date_col : str
-        Column name for the date in the DataFrame.
+        Column name for the date in the DataFrame: dates, timestamps, or text that
+        starts with a date such as '2024-01-31'.
     time_col : str
-        Column name for the time in the DataFrame.
-    duration_col : str
-        Column name for the duration of each event in the DataFrame.
+        Column name for the time in the DataFrame: times, timestamps, or text such
+        as '09:00', '21:30:00', '9am' or '9:30 PM'.
+    duration_col : str or None
+        Column name for the duration of each recording, in seconds. It only serves
+        to warn about recordings longer than `time_bin_size`; None skips the check.
     time_bin_size : int
-        The size of the time bin in minutes. Must be between 1 and 60.
+        The size of the time bin in minutes. Must be between 1 and 60. The bins
+        start at midnight; if they do not divide the day, the last one is shorter.
     color_map_col : str
-        Column used to color the plot. Can be numeric or categorical.
+        Column used to color the plot. If it is numeric, the color is its value,
+        aggregated with `agg_type`. Otherwise the color is the number of rows, and
+        the content of the column is not used.
     agg_type : str, optional
-        Aggregation type for numeric `color_map_col`. Default is None.
+        Aggregation of a numeric `color_map_col`, which requires it: 'mean',
+        'median', 'stddev', 'var', 'max' or 'min'. Default is None.
     show_plot : bool, optional
         Whether to show the plot. Default is True.
     **kwargs : dict
@@ -749,104 +744,71 @@ def diel_plot(
 
     Raises
     ------
-    AttributeError
-        If the `time_bin_size` is not between 1 and 60, or if `color_map_col` is
-        not of numeric or string type.
+    maui.errors.SchemaError
+        If one of the columns is not in `df`.
+    ValueError
+        If `time_bin_size` is not an integer between 1 and 60, `agg_type` is not
+        valid, or no row has a valid date and time.
 
     Warnings
     --------
-    UserWarning
-        If any rows have durations greater than the `time_bin_size`, or if the
-        date column contains invalid dates.
+    MauiWarning
+        If any rows have durations greater than the `time_bin_size`, or invalid
+        dates or times, which are left out.
 
     Examples
     --------
-    >>> from maui import samples, utils, visualizations
+    >>> from maui import samples, visualizations
     >>> df = samples.get_audio_sample(dataset="leec")
-    >>> def convert_to_seconds(duration_str):
-    >>> try:
-    >>>     minutes, seconds = map(int, duration_str.split(':'))
-    >>>     return minutes * 60 + seconds
-    >>> except ValueError:
-    >>>     # Handle the case where the input is not in "mm:ss" format
-    >>>     raise ValueError(f"Invalid duration format: {duration_str}")
-    >>>
-    >>> # Apply the function to the 'duration' column
-    >>> df = pd.read_csv('xc_data.csv')
-    >>> df['length'] = df['length'].apply(convert_to_seconds)
-    >>>
-    >>> df = df[~df['time'].str.contains(r'?', na=False)]
-    >>> df = df[df['time'] != 'am']
-    >>> df = df[df['time'] != 'pm']
-    >>> df = df[df['time'] != 'xx:xx']
-    >>> df = df[df['time'] != '?:?']
-    >>> fig = visualizations.diel_plot(df, date_col='date',
-    >>>                                 time_col='time', duration_col='length',
-    >>>                                 time_bin_size=1, color_map_col='group',
-    >>>                                 show_plot= True)
-
+    >>> fig = visualizations.diel_plot(df, date_col='timestamp_init',
+    ...                                time_col='timestamp_init',
+    ...                                duration_col='duration', time_bin_size=30,
+    ...                                color_map_col='landscape')
     """
 
-    # 0. Prepare date and time columns
-    # 0.1. Parse time column
-
-    df[time_col] = df[time_col].apply(_parse_time_format)
-
-    # 0.2. Verify overlaps
-    if time_bin_size < 1 or time_bin_size > 60:
-        raise AttributeError(
+    if not 1 <= time_bin_size <= 60 or time_bin_size != int(time_bin_size):
+        raise ValueError(
             "time_bin_size must be an integer between 1 and 60, representing minutes"
         )
-    df_time_check = df[df[duration_col] > time_bin_size * 60]
+    time_bin_size = int(time_bin_size)
+    columns = [date_col, time_col, color_map_col]
+    _require_columns(df, columns if duration_col is None else [*columns, duration_col])
 
-    if len(df_time_check) > 0:
-        warnings.warn(
-            f"Warning: {len(df_time_check)} rows have a duration greater than the "
-            f"time_bin_size of {time_bin_size} minutes. The time will be "
-            "truncated according to time_bin_size. You should consider "
-            "segmenting audio files so each one does not exceed "
-            "time_bin_size duration.",
-            MauiWarning,
-            stacklevel=2,
+    values, agg, color_title = _diel_colors(df[color_map_col], agg_type)
+
+    if duration_col is not None:
+        n_long = (df[duration_col] > time_bin_size * 60).sum()
+        if n_long > 0:
+            warnings.warn(
+                f"{n_long} rows have a duration greater than the time_bin_size of "
+                f"{time_bin_size} minutes, and count only in the bin where they "
+                "start. Consider segmenting the audio files so that none is longer "
+                "than time_bin_size.",
+                MauiWarning,
+                stacklevel=2,
+            )
+
+    days = _parse_days(df[date_col])
+    minutes = _parse_minutes(df[time_col])
+    for name, parsed in [("dates", days), ("times", minutes)]:
+        n_invalid = pd.isna(parsed).sum()
+        if n_invalid > 0:
+            warnings.warn(
+                f"{n_invalid} rows have invalid {name}. They are not in the plot.",
+                MauiWarning,
+                stacklevel=2,
+            )
+    if (pd.isna(days) | pd.isna(minutes)).all():
+        raise ValueError(
+            f"No row has a valid date in '{date_col}' and a valid time in '{time_col}'."
         )
 
-    # 0.3. Truncate time column according to time_bin_size
-    df[time_col] = df[time_col].apply(lambda t: _truncate_time_to_bin(t, time_bin_size))
-
-    # 0.4. Force date format
-    df[date_col] = pd.to_datetime(df[date_col], format="%Y-%m-%d", errors="coerce")
-    invalid_dates = df[date_col].isna().sum()
-    if invalid_dates > 0:
-        warnings.warn(
-            f"Warning: {invalid_dates} rows have invalid dates. This rows "
-            "will be ignored in the visualization.",
-            MauiWarning,
-            stacklevel=2,
-        )
-    df = df.dropna(subset=[date_col])
-
-    # 1. Aggregate dataframe
-    if pd.api.types.is_string_dtype(df[color_map_col]):
-        # count by color_map_col
-        df_plot = df.groupby([date_col, time_col]).size().reset_index(name="metric")
-        color_title = "Number of samples"
-    elif pd.api.types.is_numeric_dtype(df[color_map_col]):
-        # aggregate color_map_col
-        if agg_type is None:
-            raise AttributeError("agg_type should not be None")
-        df_plot = _aggregate_dataframe(
-            df, [date_col, time_col], color_map_col, agg_type
-        )
-        color_title = f"{agg_type} of {color_map_col}"
-    else:
-        raise AttributeError(f"'{color_map_col}' should be string or numeric type.")
-
-    #  2. Plot image
+    grid = _prepare_diel(days, minutes, values, time_bin_size, agg)
     fig = go.Figure(
-        data=go.Heatmap(
-            z=df_plot["metric"],
-            x=df_plot[time_col],
-            y=df_plot[date_col],
+        go.Heatmap(
+            z=grid.to_numpy(dtype=float, na_value=np.nan),
+            x=grid.columns,
+            y=grid.index,
             colorscale="Viridis",
             colorbar={"title": color_title},
         )
@@ -855,8 +817,7 @@ def diel_plot(
     fig.update_layout(
         title="Diel Plot", title_x=0.5, xaxis_title="Time of day", yaxis_title="Date"
     )
-    if "height" in kwargs and "width" in kwargs:
-        fig.update_layout(height=kwargs["height"], width=kwargs["width"])
+    fig.update_layout(height=kwargs.get("height"), width=kwargs.get("width"))
 
     if show_plot:
         fig.show()

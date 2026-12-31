@@ -661,7 +661,11 @@ nada se perde.
   parcial).
 - **F1.9c — `diel_plot` (M):** `LOG-V10`, `LOG-V11` (`dt.floor`), `LOG-V12` (se
   não entrou na 0.2.8), `LOG-V13` (matriz completa via pivot), `LOG-V14`,
-  `PERF-V05`, `UX-01`.
+  `PERF-V05`, `UX-01`. Na implementação, os bins contam a partir da meia-noite
+  (o `dt.floor` conta desde 1970, e o primeiro bin mudaria de um dia para o
+  outro quando o tamanho não divide 24 h), e a grade tem todos os bins, mas só
+  os dias vizinhos de cada lacuna: um gravador que perdeu o relógio (1970) daria
+  milhares de linhas vazias.
 - **F1.9d — `polar_bar_plot` (P):** `LOG-V30`/`V31` (se não entraram na 0.2.8),
   `LOG-V32` a `LOG-V34`, `PERF-V06`.
 - **F1.9e — `parallel_coordinates_plot` (P):** `LOG-V40` (depois de `F1.7`).

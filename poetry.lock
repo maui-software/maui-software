@@ -6299,4 +6299,4 @@ report = ["fpdf", "kaleido"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11"
-content-hash = "e25f7f5792467d03732d57591f8f2379a0abde335dd109db850289fef9c09f12"
+content-hash = "3a1d7eb5b8306a12455d87a8ab879024d43f191663dcca623f092e481a820a48"
