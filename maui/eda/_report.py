@@ -223,15 +223,13 @@ def _write_pdf(
     pdf.output(path)
 
 
-# `format` is the name that other libraries use for this argument.
-# pylint: disable-next=redefined-builtin
 def summary_report(
     df: pd.DataFrame,
     path: str | PathLike[str],
     categories: Sequence[str] = (),
     title: str = "Summary of the recordings",
     logo: str | PathLike[str] | None = None,
-    format: Literal["html", "pdf"] = "html",
+    format: Literal["html", "pdf"] = "html",  # pylint: disable=redefined-builtin
     *,
     date_column: str = DATE,
     duration_column: str = DURATION,
