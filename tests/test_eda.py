@@ -475,19 +475,21 @@ def test_LOG_E06_duration_column():
 
 def test_LOG_E07_E10_heatmap_counts_rows_with_x_on_the_x_axis():
     """It needs no file_path column, and x_axis is the horizontal axis."""
-    df = _eda_table(site=list("AABBB")).drop(columns="file_path")
+    df = _eda_table(site=list("AABBB"), hour=[9, 9, 9, 10, 10]).drop(
+        columns="file_path"
+    )
 
     table, fig = eda.heatmap_analysis(df, "site", "hour", show_plot=False)
 
     assert table.to_dict("list") == {
         "site": ["A", "A", "B", "B"],
         "hour": [9, 10, 9, 10],
-        "count": [1, 1, 1, 2],
+        "count": [2, 0, 1, 2],
     }
     assert fig.layout.xaxis.title.text == "site"
     assert fig.layout.yaxis.title.text == "hour"
     assert list(fig.data[0].x) == ["A", "B"]
-    np.testing.assert_array_equal(fig.data[0].z, [[1, 1], [1, 2]])
+    np.testing.assert_array_equal(fig.data[0].z, [[2, 1], [0, 2]])
     # Complete numbers keep their numeric axis.
     assert fig.layout.yaxis.type is None
     assert fig.layout.title.text == ("Heatmap - Number of audio files by site and hour")
@@ -531,3 +533,15 @@ def test_LOG_E09_bars_and_boxes_show_rows_without_category():
     assert [trace.name for trace in colors.data] == ["A", "B", "(missing)"]
     assert list(boxes.data[0].x) == ["A", "A", "B", "(missing)", "B"]
     assert {bars.layout.xaxis.type, boxes.layout.xaxis.type} == {"category"}
+
+
+@pytest.mark.parametrize("values", [[True, False, True, True, False], [True] * 5])
+def test_LOG_E07_heatmap_boolean_categories(values):
+    """pandas must not take the categories for a mask of rows."""
+    df = _eda_table(site=values, hour=values[::-1])
+
+    table, fig = eda.heatmap_analysis(df, "site", "hour", show_plot=False)
+
+    size = len(set(values))
+    assert fig.data[0].z.shape == (size, size)
+    assert fig.data[0].z.sum() == table["count"].sum() == 5
