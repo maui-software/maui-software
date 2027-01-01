@@ -275,12 +275,6 @@ def summary_report(
     pathlib.Path
         The file that was written.
 
-    Warns
-    -----
-    MauiWarning
-        If some dates are missing or not valid. These recordings are not in the
-        plots of the days.
-
     Raises
     ------
     SchemaError
@@ -292,6 +286,12 @@ def summary_report(
         If the report is a PDF and the `report` extra is not installed.
     RuntimeError
         If the report is a PDF and there is no Chrome or Chromium.
+
+    Warns
+    -----
+    MauiWarning
+        If some dates are missing or not valid. These recordings are not in the
+        plots of the days.
 
     Examples
     --------
