@@ -212,7 +212,8 @@ def _write_pdf(
     with tempfile.TemporaryDirectory() as directory:
         images = [Path(directory) / f"{i}.png" for i in range(len(figures))]
         # One call for all the images, so Chrome starts only once.
-        pio.write_images(figures, images, width=1200, height=450)
+        # At this width, the text of the plots is about 8 pt on the page.
+        pio.write_images(figures, images, width=800, height=330, scale=2.5)
         remaining = iter(images)
         for heading, group in sections:
             pdf.add_page()
@@ -229,7 +230,7 @@ def summary_report(
     categories: Sequence[str] = (),
     title: str = "Summary of the recordings",
     logo: str | PathLike[str] | None = None,
-    format: Literal["html", "pdf"] = "html",
+    format: Literal["html", "pdf"] = "html",  # pylint: disable=redefined-builtin
     *,
     date_column: str = DATE,
     duration_column: str = DURATION,
