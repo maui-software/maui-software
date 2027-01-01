@@ -77,7 +77,7 @@ names the PR as `#<number>`.
 - **Human oversight:** the maintainer set the task in the development plan
   (F1.12), approved the removal of the files, and authorized the agent to merge
   the PRs of Phase 1 when all the checks pass.
-- **Verification:** the docs build from a clean clone with no warnings. 437
+- **Verification:** the docs build from a clean clone with no warnings. 438
   tests pass, and 1 fails as expected, on Python 3.12 with the lock, on 3.11
   with the lowest declared versions, and on 3.14 with the newest versions
   (network test deselected).
