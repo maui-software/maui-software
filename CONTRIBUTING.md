@@ -45,17 +45,6 @@ Here you can find some steps to contributing with maui.
     poetry run plotly_get_chrome
     ```
 
-5. Install git lfs
-	Due to the presence of large files within the samples module, we utilize
-	Git LFS to manage them effectively. To install Git LFS, please use the
-	following commands:
-
-
-	```bash
-	sudo apt update
-	sudo apt install git-lfs
-	```
-
 
 ## Managing dependencies
 
@@ -68,11 +57,11 @@ If you have to add a new dependency in your development process,
 	poetry add dependency_name
 	```
 
-	* If you want to add a dependency just for test or dev environment, use one of the following commands:
+	Poetry may write an upper bound, such as `>=2.0,<3.0`. Keep only the lower
+	one (`>=2.0`): maui is a library, and a cap blocks newer versions for its
+	users.
 
-	```bash
-	poetry add dependency_name --group test
-	```
+	* If you want to add a dependency just for development, such as a test tool, use the following command:
 
 	```bash
 	poetry add dependency_name --group dev
@@ -95,8 +84,12 @@ If you have to add a new dependency in your development process,
 3. Install dependencies
 
 	```bash
-	poetry install --sync
+	poetry sync --with dev --all-extras
 	```
+
+	Unlike `poetry install`, `poetry sync` also removes the packages that are
+	not in `poetry.lock`, so your environment is the same as the one in CI.
+	Install nothing in it with `pip`.
 
 ## Making changes
 
@@ -109,7 +102,20 @@ If everything is ok, run the following command to install the changes:
 poetry install
 ```
 
-It is important that all changes are properly tested and works correctly.
+It is important that all changes are properly tested and work correctly.
+
+## Tests
+
+Run the tests from the root of the repository:
+
+```bash
+poetry run pytest                      # all the tests, except the ones that download data
+poetry run pytest tests/test_eda.py    # one file
+```
+
+For recordings in a test, use `maui.testing.make_synthetic_dataset`, which
+writes small files. A new public function also needs a case in
+`tests/test_contract.py`.
 
 
 ## Code Style
@@ -152,27 +158,28 @@ Verify if the documentation is correct and easy to understand!
 It is not allowed to push new developments right into main branch. 
 You should create a new branch, commit and push 
 that new branch and just then create a new Pull request in GitHub. 
-If the Pull request is accepted, it will be merged into dev branch, 
+If the Pull request is accepted, it will be merged into the development branch, 
 and will be part of the package in the next release.
+
+Every pull request adds an entry to `AI_USAGE.md`, also when no AI was used, and
+user-visible changes go in `CHANGELOG.md`.
 
 Remember that the branch name should indicate the objective of that branch.
 
 ## New Releases
 
-Once enough changes has been made and it is time to create a new release,
+Once enough changes have been made and it is time to create a new release,
 the following steps should be performed:
 
 1. Commit the new version to the development branch
 
-   The changes should be done in two files:
-   * pyproject.toml: change the version tag to the new version
-   * docs/source/conf.py: change the release and version to the new version
+   Change the version in pyproject.toml. The documentation reads it from there.
 
 2. Merge development branch into main branch
 3. Create a new tag in github in main branch with the new version
 4. Create a new release in github from the created tag
 
-Once this steps were performed, the docs will be automaticaly updated and
-the new release will be uploaded to PyPi.
+The merge into main updates the documentation, and the release uploads the new
+version to PyPI.
 
 IMPORTANT: Only project admins can create new releases.

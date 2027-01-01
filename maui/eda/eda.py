@@ -1,32 +1,4 @@
-"""
-This module provides utilities for Exploratory Data Analysis (EDA) with an
-emphasis on visual and summary outputs for categorical data within a DataFrame.
-Utilizing Plotly for dynamic visualizations, it supports the creation of summary cards and plots, enhancing data
-understanding and presentation.
-
-Features include:
-- Generation of summary cards for data overview.
-- Creation of various plots (scatter, bar, etc.) for data comparison and trend
-  analysis.
-- HTML and PDF report generation for easy sharing and presentation.
-
-Exceptions:
-- CategoryLimitError: Raised when an attempt is made to process more than the
-  allowed number of categories.
-
-Dependencies:
-- plotly: For creating interactive plots.
-- fpdf2: For generating PDF reports (in the `report` extra).
-- pandas: Assumed for DataFrame manipulation and input.
-
-Functions:
-- card_summary(df, categories, show_plot=True): Generates a summary card and
-  plots for specified categories.
-
-Note:
-- This module is designed to work with pandas DataFrames and expects a specific
-  structure/format for input data.
-"""
+"""Exploratory plots over the metadata of audio files, and the LEEC PDF report."""
 
 import contextlib
 import importlib.metadata
@@ -80,8 +52,8 @@ def card_summary(
     duration_column: str = "duration",
 ):
     """
-    Generates a summary card and plots for specified categories from a
-    DataFrame.
+    Show the main numbers of the recordings.
+
     This function processes the input DataFrame to compute various statistics, including the
     number of samples, distinct days, total and mean duration (in minutes) of some activities.
     It also dynamically incorporates additional specified categories into its computations and
@@ -91,39 +63,39 @@ def card_summary(
     Parameters
     ----------
     df : pandas.DataFrame
-            The input DataFrame. It must have the column 'file_path', `date_column`,
-            `duration_column` and the specified categories, if any.
+        The input DataFrame. It must have the column 'file_path', `date_column`,
+        `duration_column` and the specified categories, if any.
     categories : list of str
-            A list of category names (column names in `df`) to include in the summary and plot.
-            At most two categories can be specified.
+        A list of category names (column names in `df`) to include in the summary and plot.
+        At most two categories can be specified.
     show_plot : bool, optional
-            If True (default), the function will generate and show a Plotly plot representing the
-            calculated statistics and specified categories. If False, no plot will be displayed.
+        If True (default), the function will generate and show a Plotly plot representing the
+        calculated statistics and specified categories. If False, no plot will be displayed.
     date_column : str, optional
-            The column with the date, or the date and time, of each recording. Default: 'dt'.
+        The column with the date, or the date and time, of each recording. Default: 'dt'.
     duration_column : str, optional
-            The column with the durations, in seconds. Default: 'duration'.
-
-    Raises
-    ------
-    CategoryLimitError
-            If more than two categories are specified, due to plotting limitations.
-    SchemaError
-            If the DataFrame does not have one of the columns.
+        The column with the durations, in seconds. Default: 'duration'.
 
     Returns
     -------
     tuple
-            Returns a tuple containing:
+        Returns a tuple containing:
 
-            - card_dict (dict): A dictionary with keys for 'n_samples',
-                'distinct_days', 'total_time_duration',
-                'mean_time_duration', and one key per category specified.
-                The values are the respective
-                computed statistics.
+        - card_dict (dict): A dictionary with keys for 'n_samples',
+            'distinct_days', 'total_time_duration',
+            'mean_time_duration', and one key per category specified.
+            The values are the respective
+            computed statistics.
 
-            - fig (plotly.graph_objs._figure.Figure): A Plotly figure object with indicators
-                for each of the statistics and categories specified.
+        - fig (plotly.graph_objs._figure.Figure): A Plotly figure object with indicators
+            for each of the statistics and categories specified.
+
+    Raises
+    ------
+    CategoryLimitError
+        If more than two categories are specified, due to plotting limitations.
+    SchemaError
+        If the DataFrame does not have one of the columns.
 
     Notes
     -----
@@ -233,8 +205,7 @@ def heatmap_analysis(
     **kwargs,
 ):
     """
-    Generates a heatmap to analyze the relationship between two categorical
-    variables in a DataFrame.
+    Generate a heatmap of the number of files by two categorical columns.
 
     This function groups the data by the specified `x_axis` and `y_axis`
     categories, counts the occurrences of each group, and then creates a
@@ -245,34 +216,34 @@ def heatmap_analysis(
     Parameters
     ----------
     df : pandas.DataFrame
-            The input DataFrame containing the data to be analyzed.
-            Must include the columns specified by `x_axis` and `y_axis`.
+        The input DataFrame containing the data to be analyzed.
+        Must include the columns specified by `x_axis` and `y_axis`.
     x_axis : str
-            The name of the column in `df` to be used as the x-axis in the heatmap.
+        The name of the column in `df` to be used as the x-axis in the heatmap.
     y_axis : str
-            The name of the column in `df` to be used as the y-axis in the heatmap.
+        The name of the column in `df` to be used as the y-axis in the heatmap.
     color_continuous_scale : str, optional
-            The name of the color scale to use for the heatmap.
-            Defaults to 'Viridis'. For more options, refer
-            to Plotly's documentation on color scales.
+        The name of the color scale to use for the heatmap.
+        Defaults to 'Viridis'. For more options, refer
+        to Plotly's documentation on color scales.
     show_plot : bool, optional
-            If True (default), displays the heatmap plot.
-            If False, the plot is not displayed but is still returned.
+        If True (default), displays the heatmap plot.
+        If False, the plot is not displayed but is still returned.
     **kwargs : dict
-            Additional arguments for plot customization, such as `height` and `width`.
+        Additional arguments for plot customization, such as `height` and `width`.
 
     Returns
     -------
     tuple
-            A tuple containing:
-            - df_group (pandas.DataFrame): A DataFrame with the grouped counts
-            for each combination of `x_axis` and `y_axis` values.
-            - fig (plotly.graph_objs._figure.Figure): A Plotly figure object containing the heatmap.
+        A tuple containing:
+        - df_group (pandas.DataFrame): A DataFrame with the grouped counts
+        for each combination of `x_axis` and `y_axis` values.
+        - fig (plotly.graph_objs._figure.Figure): A Plotly figure object containing the heatmap.
 
     Raises
     ------
     SchemaError
-            If the DataFrame does not have one of the columns.
+        If the DataFrame does not have one of the columns.
 
     Notes
     -----
@@ -333,8 +304,7 @@ def stacked_bar_analysis(
     df, x_axis: str, category_column: str | None, show_plot: bool = True
 ):
     """
-    Generates a stacked bar plot for data distribution across a specified axis,
-    optionally segmented by categories.
+    Generate a bar plot of the number of files, optionally segmented by category.
 
     This function creates a stacked bar to visualize the distribution of data
     in `df` along the `x_axis`, with data optionally segmented by
@@ -345,30 +315,30 @@ def stacked_bar_analysis(
     Parameters
     ----------
     df : pandas.DataFrame
-            The DataFrame containing the data to plot.
-            Must include the columns specified by `x_axis`
-            and `category_column`.
+        The DataFrame containing the data to plot.
+        Must include the columns specified by `x_axis`
+        and `category_column`.
     x_axis : str
-            The name of the column in `df` to be used for the x-axis of the stacked bar.
+        The name of the column in `df` to be used for the x-axis of the stacked bar.
     category_column : str or None
-            The name of the column in `df` that contains categorical data for
-            segmenting the stacked bar. Each category will be represented with
-            a different color. With None, the bars are not segmented.
+        The name of the column in `df` that contains categorical data for
+        segmenting the stacked bar. Each category will be represented with
+        a different color. With None, the bars are not segmented.
     show_plot : bool, optional
-            If True (default), the generated plot will be immediately displayed.
-            If False, the plot will not be displayed but will still be returned
-            by the function.
+        If True (default), the generated plot will be immediately displayed.
+        If False, the plot will not be displayed but will still be returned
+        by the function.
 
     Returns
     -------
     plotly.graph_objs._figure.Figure
-            The Plotly figure object for the generated stacked bar.
-            This object can be further customized or saved after the function returns.
+        The Plotly figure object for the generated stacked bar.
+        This object can be further customized or saved after the function returns.
 
     Raises
     ------
     SchemaError
-            If the DataFrame does not have one of the columns.
+        If the DataFrame does not have one of the columns.
 
     Notes
     -----
@@ -462,7 +432,7 @@ def histogram_analysis(df, x_axis: str, category_column: str, show_plot: bool = 
 
 def duration_analysis(df, category_column: str, duration_column: str, show_plot=True):
     """
-    Generates a box plot visualizing the distribution of durations across different categories.
+    Generate a box plot visualizing the distribution of durations across different categories.
 
     This function takes a DataFrame and creates a box plot to analyze
     the distribution of durations (or any numerical data) across specified
@@ -472,32 +442,32 @@ def duration_analysis(df, category_column: str, duration_column: str, show_plot=
     Parameters
     ----------
     df : pandas.DataFrame
-            The DataFrame containing the data to be analyzed.
-            It should include at least two columns:
-            one for the category and one for the duration
-            (or any numerical data to be analyzed).
+        The DataFrame containing the data to be analyzed.
+        It should include at least two columns:
+        one for the category and one for the duration
+        (or any numerical data to be analyzed).
     category_column : str
-            The name of the column in `df` that contains the categorical data. This column will be
-            used to group the numerical data into different categories for the box plot.
+        The name of the column in `df` that contains the categorical data. This column will be
+        used to group the numerical data into different categories for the box plot.
     duration_column : str
-            The name of the column in `df` that contains the numerical data to
-            be analyzed. This data will be distributed into boxes according to
-            the categories specified by `category_column`.
+        The name of the column in `df` that contains the numerical data to
+        be analyzed. This data will be distributed into boxes according to
+        the categories specified by `category_column`.
     show_plot : bool, optional
-            If True (default), the function will display the generated box plot. If False, the plot
-            will not be displayed, but the figure object will still be returned.
+        If True (default), the function will display the generated box plot. If False, the plot
+        will not be displayed, but the figure object will still be returned.
 
     Returns
     -------
     plotly.graph_objs._figure.Figure
-            The generated Plotly figure object containing the box plot.
-            This object can be used for further customization or to display
-            the plot at a later time if `show_plot` is False.
+        The generated Plotly figure object containing the box plot.
+        This object can be used for further customization or to display
+        the plot at a later time if `show_plot` is False.
 
     Raises
     ------
     SchemaError
-            If the DataFrame does not have one of the columns.
+        If the DataFrame does not have one of the columns.
 
     Notes
     -----
@@ -542,7 +512,7 @@ def daily_distribution_analysis(
     df, date_column: str, category_column: str | None, show_plot=True
 ):
     """
-    Analyzes and visualizes the daily distribution of samples by categories.
+    Show the daily distribution of samples by categories.
 
     This function generates a bar plot that shows the number of samples in each day, separated
     by a specified category. It provides insights into how the frequency of samples varies daily
@@ -551,33 +521,33 @@ def daily_distribution_analysis(
     Parameters
     ----------
     df : pandas.DataFrame
-            The DataFrame containing the data to be analyzed.
-            It must include the specified `date_column` and `category_column`.
+        The DataFrame containing the data to be analyzed.
+        It must include the specified `date_column` and `category_column`.
     date_column : str
-            The name of the column in `df` that contains date information. The values in this column
-            should be in a date or datetime format.
+        The name of the column in `df` that contains date information. The values in this column
+        should be in a date or datetime format.
     category_column : str or None
-            The name of the column in `df` that contains categorical data,
-            which will be used to color the bars. With None, there is one bar per day.
+        The name of the column in `df` that contains categorical data,
+        which will be used to color the bars. With None, there is one bar per day.
     show_plot : bool, optional
-            If True (default), the function will display the generated plot. If False, the plot will
-            not be displayed but will still be returned.
+        If True (default), the function will display the generated plot. If False, the plot will
+        not be displayed but will still be returned.
 
     Returns
     -------
     plotly.graph_objs._figure.Figure
-            A Plotly figure object with one bar per day and category. The bars are colored
-            based on the categories in the `category_column`.
-
-    Warns
-    -----
-    MauiWarning
-            If some dates are missing or invalid. Their rows are left out.
+        A Plotly figure object with one bar per day and category. The bars are colored
+        based on the categories in the `category_column`.
 
     Raises
     ------
     SchemaError
-            If the DataFrame does not have one of the columns.
+        If the DataFrame does not have one of the columns.
+
+    Warns
+    -----
+    MauiWarning
+        If some dates are missing or invalid. Their rows are left out.
 
     Notes
     -----
@@ -639,7 +609,7 @@ def duration_distribution(
     df, time_unit="s", show_plot=True, *, duration_column: str = "duration"
 ):
     """
-    Generates a distribution plot for the durations in the provided DataFrame.
+    Generate a distribution plot for the durations in the provided DataFrame.
 
     This function creates a distribution plot, including a
     histogram and a kernel density estimate (KDE),
@@ -652,28 +622,28 @@ def duration_distribution(
     Parameters
     ----------
     df : pandas.DataFrame
-            The DataFrame containing the data to be analyzed.
-            It must include `duration_column`, which contains numeric data.
-    time_unit: string
-            The time unit of the audio duration column. It is used to make it explicit in the
-            visualization which is the time unit. Default: 's'
+        The DataFrame containing the data to be analyzed.
+        It must include `duration_column`, which contains numeric data.
+    time_unit : str, optional
+        The time unit of the audio duration column. It is used to make it explicit in the
+        visualization which is the time unit. Default: 's'.
     show_plot : bool, optional
-            If True (default), the function will display the generated plot. If False, the plot will
-            not be displayed but will still be returned.
+        If True (default), the function will display the generated plot. If False, the plot will
+        not be displayed but will still be returned.
     duration_column : str, optional
-            The column with the durations. Default: 'duration'.
+        The column with the durations. Default: 'duration'.
 
     Returns
     -------
     plotly.graph_objs._figure.Figure
-            A Plotly figure object representing the distribution plot of
-            the durations. The plot includes both a histogram of
-            the data and a kernel density estimate (KDE) curve.
+        A Plotly figure object representing the distribution plot of
+        the durations. The plot includes both a histogram of
+        the data and a kernel density estimate (KDE) curve.
 
     Raises
     ------
     SchemaError
-            If the DataFrame does not have one of the columns.
+        If the DataFrame does not have one of the columns.
 
     Notes
     -----
@@ -744,14 +714,14 @@ def _create_pdf():
     return PDF()  # A4 (210 by 297 mm)
 
 
-def create_letterhead(pdf, width, image):
+def _create_letterhead(pdf, width, image):
     """
     Generate title of the PDF.
     """
     pdf.image(image, 0, 0, width)
 
 
-def create_title(pdf, title, subtitle=None):
+def _create_title(pdf, title, subtitle=None):
     """
     Generate title of the PDF.
     """
@@ -778,7 +748,7 @@ def create_title(pdf, title, subtitle=None):
     pdf.ln(30)
 
 
-def write_to_pdf(pdf, words):
+def _write_to_pdf(pdf, words):
     """
     Write data.
     """
@@ -790,7 +760,7 @@ def write_to_pdf(pdf, words):
     pdf.write(5, words)
 
 
-def write_subtitle(pdf, words):
+def _write_subtitle(pdf, words):
     """
     Write subtitle.
     """
@@ -822,10 +792,6 @@ def export_file_names_summary_pdf_leec(
     width : int, optional
         Width of the PDF document in millimeters.
 
-    Returns
-    -------
-    None
-
     Raises
     ------
     ImportError
@@ -854,7 +820,7 @@ def export_file_names_summary_pdf_leec(
     Examples
     --------
     >>> export_file_names_summary_pdf_leec(df, 'summary_report.pdf',
-                                           analysis_title='Audio Files Analysis')
+                                       analysis_title='Audio Files Analysis')
     """
 
     warnings.warn(
@@ -916,9 +882,9 @@ def export_file_names_summary_pdf_leec(
             stack.enter_context(resources.as_file(data_dir / "letterhead.png"))
         )
 
-        # Add lettterhead and title
-        create_letterhead(pdf, width, letterhead_cover)
-        create_title(pdf, title, subtitle)
+        # Add letterhead and title
+        _create_letterhead(pdf, width, letterhead_cover)
+        _create_title(pdf, title, subtitle)
 
         # Add table
         w = 200
@@ -936,14 +902,14 @@ def export_file_names_summary_pdf_leec(
             "summarization can be performed with Maui Software analysis and "
             "visualization tools."
         )
-        write_to_pdf(pdf, intro_text)
+        _write_to_pdf(pdf, intro_text)
 
         pdf.add_page()
 
-        create_letterhead(pdf, width, letterhead)
+        _create_letterhead(pdf, width, letterhead)
 
         pdf.ln(20)
-        write_subtitle(pdf, "1. Landscape Analysis")
+        _write_subtitle(pdf, "1. Landscape Analysis")
         pdf.ln(20)
         pdf.image(f"""{temp_dir}/landscape1.png""", w=w, x=(width - w) / 2)
         pdf.ln(5)
@@ -953,10 +919,10 @@ def export_file_names_summary_pdf_leec(
         pdf.ln(10)
 
         pdf.add_page()
-        create_letterhead(pdf, width, letterhead)
+        _create_letterhead(pdf, width, letterhead)
 
         pdf.ln(20)
-        write_subtitle(pdf, "2. Environment Analysis")
+        _write_subtitle(pdf, "2. Environment Analysis")
         pdf.ln(20)
         pdf.image(f"""{temp_dir}/environment1.png""", w=w, x=(width - w) / 2)
         pdf.ln(5)
@@ -966,10 +932,10 @@ def export_file_names_summary_pdf_leec(
         pdf.ln(10)
 
         pdf.add_page()
-        create_letterhead(pdf, width, letterhead)
+        _create_letterhead(pdf, width, letterhead)
 
         pdf.ln(20)
-        write_subtitle(pdf, "3. Duration Analysis")
+        _write_subtitle(pdf, "3. Duration Analysis")
         pdf.ln(20)
         pdf.image(f"""{temp_dir}/duration1.png""", w=w, x=(width - w) / 2)
 

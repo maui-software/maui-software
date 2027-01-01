@@ -165,8 +165,6 @@ exclude = ['\._']
 exclude_files = [
     '^maui/acoustic_indices/__init__\.py$',
     '^maui/acoustic_indices/acoustic_indices\.py$',
-    '^maui/eda/__init__\.py$',
-    '^maui/eda/eda\.py$',
     '^maui/files_metadata/__init__\.py$',
     '^maui/files_metadata/files_metadata\.py$',
     '^maui/io/__init__\.py$',

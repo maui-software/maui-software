@@ -1293,9 +1293,9 @@ def parallel_coordinates_plot(
     Notes
     -----
     - For categorical colors, colors and legend associations are assigned
-    automatically. Booleans are categories, and missing values are a gray one.
+      automatically. Booleans are categories, and missing values are a gray one.
     - The legend for categories appears below the plot and is adjusted to
-    avoid overlapping plot elements.
+      avoid overlapping plot elements.
     - If the coloring column is numerical, a standard colorbar is shown.
     - Only numerical columns can be used for parallel axes.
     """

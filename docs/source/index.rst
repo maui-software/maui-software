@@ -11,7 +11,7 @@
 Acoustic Ecology Visualization
 ==============================
 
-**maui-software** maui-software is an open-source Python package to visualize eco-acoustic data. This work intends to help ecology specialists to perform data analysis with no need to implement visualizations, enabling faster analysis.
+**maui-software** is an open-source Python package to visualize eco-acoustic data. This work intends to help ecology specialists to perform data analysis with no need to implement visualizations, enabling faster analysis.
 
 
 .. toctree::
@@ -22,6 +22,7 @@ Acoustic Ecology Visualization
    maui.eda
    maui.io
    maui.formats
+   files_metadata
    maui.visualizations
    maui.samples
    maui.utils
@@ -66,7 +67,7 @@ Dependencies
 Installation
 ============
 
-``maui-software`` is available in PyPi and cand installed as following::
+``maui-software`` is available in PyPI and can be installed as follows::
 
    pip install maui-software
 

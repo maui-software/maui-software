@@ -20,6 +20,4 @@ help:
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
 clean-generated-rst:
-	echo
-	echo Removing everything under ./source/generated
-	find ./source/generated/ -name "*.rst" -type f -delete
+	rm -rf ./source/generated

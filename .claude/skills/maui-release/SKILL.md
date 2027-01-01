@@ -13,11 +13,11 @@ Two workflows ship a release, on different triggers:
 
 - `publish_pypi.yml` builds with Poetry and uploads to PyPI. It runs when the
   GitHub release is published, only for `v*` tags. Before uploading it fails if
-  the tag is not `v` + the version in `pyproject.toml` and
-  `docs/source/conf.py`, and runs `.github/scripts/smoke_test_wheel.sh`
-  (`twine check`, wheel contents, clean install and imports). The `package` job
-  of `tests.yml` runs the same checks on every PR, so they should already pass.
-  The upload uses the `PYPI_API_TOKEN` repository secret.
+  the tag is not `v` + the version in `pyproject.toml`, and runs
+  `.github/scripts/smoke_test_wheel.sh` (`twine check`, wheel contents, clean
+  install and imports). The `package` job of `tests.yml` runs the same checks on
+  every PR, so they should already pass. The upload uses the `PYPI_API_TOKEN`
+  repository secret.
 - `documentation.yml` builds the Sphinx docs and pushes them to GitHub Pages. It
   runs on pushes and pull requests to `main` (and by hand, `workflow_dispatch`),
   not on the release. Merging `development` into `main` builds and deploys the
@@ -59,14 +59,12 @@ git log --merges --format='%h %s' $(git describe --tags --abbrev=0)..development
 If an entry is missing, stop and ask the user. Do not release with gaps, because
 the tag's `AI_USAGE.md` is what papers cite.
 
-## 2. Bump the version in both files
+## 2. Bump the version
 
 - `pyproject.toml`: `version = "X.Y.Z"` under `[project]`
-- `docs/source/conf.py`: both `release = 'X.Y.Z'` and `version = 'X.Y.Z'`
+- `CHANGELOG.md`: rename `Unreleased` to `[X.Y.Z] - YYYY-MM-DD`
 
-```bash
-grep -n '^version' pyproject.toml; grep -nE '^(release|version) =' docs/source/conf.py
-```
+The docs read the version from the installed package.
 
 Commit on `development`, for example `bump version to X.Y.Z`, and push.
 
