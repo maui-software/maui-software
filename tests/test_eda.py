@@ -41,7 +41,7 @@ import plotly.graph_objs as go
 import pytest
 
 from maui import eda
-from maui.eda.eda import CategoryLimitError
+from maui.errors import CategoryLimitError, MauiWarning, SchemaError
 
 
 @pytest.fixture(name="sample_df_fixt")
@@ -320,3 +320,214 @@ def test_LOG_E06_duration_distribution_without_spread(durations):
 
     assert [trace.type for trace in fig.data] == ["histogram"]
     assert fig.layout.yaxis.title.text == "Probability density"
+
+
+def _eda_table(**columns):
+    """Return a table of five recordings, one of them without site."""
+    return pd.DataFrame(
+        {
+            "file_path": list("abcde"),
+            "dt": [
+                "2024-01-01",
+                "2024-01-01",
+                "2024-01-02",
+                "2024-01-20",
+                "2024-03-01",
+            ],
+            "duration": [60.0, 60.0, 120.0, 60.0, 60.0],
+            "site": ["A", "A", "B", None, "B"],
+            "hour": [9, 10, 9, 10, 10],
+        }
+        | columns
+    )
+
+
+def test_LOG_E03_card_summary_ignores_other_columns():
+    """Arrays in a column that is not used are not an error."""
+    df = _eda_table(bins=[np.arange(3)] * 5)
+
+    card, fig = eda.card_summary(df, ["site"], show_plot=False)
+
+    assert card == {
+        "n_samples": 5,
+        "distinct_days": 4,
+        "total_time_duration": 6,
+        "mean_time_duration": pytest.approx(1.2),
+        "site": 2,
+    }
+    assert all(trace.delta.reference is None for trace in fig.data)
+
+
+def test_LOG_E03_card_summary_columns():
+    """The columns can have other names, and the days are days, not timestamps."""
+    df = pd.DataFrame(
+        {
+            "file_path": list("abc"),
+            "start": pd.to_datetime(
+                ["2024-01-01 09:00", "2024-01-01 10:00", "2024-01-02 09:00"]
+            ),
+            "seconds": [60, 60, 60],
+        }
+    )
+
+    card, _ = eda.card_summary(
+        df, [], show_plot=False, date_column="start", duration_column="seconds"
+    )
+
+    assert card["distinct_days"] == 2
+    assert card["total_time_duration"] == 3
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda df: eda.card_summary(df, ["nope"], show_plot=False),
+        lambda df: eda.heatmap_analysis(df, "site", "nope", show_plot=False),
+        lambda df: eda.stacked_bar_analysis(df, "site", "nope", show_plot=False),
+        lambda df: eda.duration_analysis(df, "site", "nope", show_plot=False),
+        lambda df: eda.daily_distribution_analysis(df, "nope", "site", show_plot=False),
+        lambda df: eda.duration_distribution(
+            df, show_plot=False, duration_column="nope"
+        ),
+    ],
+)
+def test_UX_05_missing_column(call):
+    """The error names the column that the DataFrame does not have."""
+    with pytest.raises(SchemaError, match="nope"):
+        call(_eda_table())
+
+
+def test_LOG_E05_one_bar_per_day():
+    """Each day has its own bar, also when there are days without recordings."""
+    fig = eda.daily_distribution_analysis(_eda_table(), "dt", "site", show_plot=False)
+
+    bars = {
+        trace.name: dict(
+            zip(pd.to_datetime(trace.x).strftime("%m-%d"), trace.y, strict=True)
+        )
+        for trace in fig.data
+    }
+    assert bars == {
+        "A": {"01-01": 2},
+        "B": {"01-02": 1, "03-01": 1},
+        "(missing)": {"01-20": 1},
+    }
+    # Less than a day, in milliseconds, so the bars of two days never overlap.
+    assert {trace.width for trace in fig.data} == {0.9 * 86_400_000}
+    assert fig.layout.xaxis.title.text == "dt"
+
+
+def test_LOG_E05_times_are_in_the_bar_of_their_day():
+    """Timestamps count in the day they belong to."""
+    df = _eda_table(
+        dt=pd.to_datetime(
+            [
+                "2024-01-01 00:00",
+                "2024-01-01 23:59",
+                "2024-01-02 00:01",
+                "2024-01-02 12:00",
+                "2024-01-02 23:00",
+            ]
+        ),
+        site="A",
+    )
+
+    (bars,) = eda.daily_distribution_analysis(df, "dt", "site", show_plot=False).data
+
+    assert list(bars.y) == [2, 3]
+
+
+def test_LOG_E05_dates_in_another_format():
+    """Dates that are not ISO ones still work."""
+    df = _eda_table(
+        dt=["01/15/2024", "01/15/2024", "01/16/2024", "01/17/2024", "01/18/2024"],
+        site="A",
+    )
+
+    (bars,) = eda.daily_distribution_analysis(df, "dt", "site", show_plot=False).data
+
+    assert list(bars.y) == [2, 1, 1, 1]
+
+
+@pytest.mark.parametrize("date", ["not a date", None, "2024-02-30"])
+def test_LOG_E04_invalid_dates_are_left_out(date):
+    """An invalid date leaves only its row out, with a warning."""
+    df = _eda_table(dt=[date, *_eda_table()["dt"][1:]])
+
+    with pytest.warns(MauiWarning, match="Found 1 invalid dates out of 5") as caught:
+        fig = eda.daily_distribution_analysis(df, "dt", "site", show_plot=False)
+
+    assert sum(sum(trace.y) for trace in fig.data) == 4
+    assert caught[0].filename == __file__
+
+
+def test_LOG_E06_duration_column():
+    """The durations can be in a column with another name."""
+    df = pd.DataFrame({"seconds": [1.0, 2.0, 4.0]})
+
+    histogram, _ = eda.duration_distribution(
+        df, show_plot=False, duration_column="seconds"
+    ).data
+
+    assert histogram.name == "seconds"
+    assert list(histogram.x) == [1, 2, 4]
+
+
+def test_LOG_E07_E10_heatmap_counts_rows_with_x_on_the_x_axis():
+    """It needs no file_path column, and x_axis is the horizontal axis."""
+    df = _eda_table(site=list("AABBB")).drop(columns="file_path")
+
+    table, fig = eda.heatmap_analysis(df, "site", "hour", show_plot=False)
+
+    assert table.to_dict("list") == {
+        "site": ["A", "A", "B", "B"],
+        "hour": [9, 10, 9, 10],
+        "count": [1, 1, 1, 2],
+    }
+    assert fig.layout.xaxis.title.text == "site"
+    assert fig.layout.yaxis.title.text == "hour"
+    assert list(fig.data[0].x) == ["A", "B"]
+    np.testing.assert_array_equal(fig.data[0].z, [[1, 1], [1, 2]])
+    # Complete numbers keep their numeric axis.
+    assert fig.layout.yaxis.type is None
+    assert fig.layout.title.text == ("Heatmap - Number of audio files by site and hour")
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        (["A", None, "B", "B", None], {"A": 1, "B": 2, "(missing)": 2}),
+        ([10, 9, "x", 9, "x"], {"10": 1, "9": 2, "x": 2}),
+        ([10, 9, np.nan, 9, 9], {"9.0": 3, "10.0": 1, "(missing)": 1}),
+        (
+            pd.to_datetime(["2024-01-02", None, "2024-01-01", None, None]),
+            {"2024-01-01 00:00:00": 1, "2024-01-02 00:00:00": 1, "(missing)": 3},
+        ),
+        (pd.Categorical(["b", "a", "a", "a", None]), {"a": 3, "b": 1, "(missing)": 1}),
+    ],
+    ids=["missing", "mixed", "numbers", "dates", "categorical"],
+)
+def test_LOG_E07_heatmap_missing_and_mixed_values(values, expected):
+    """Missing values are the last category, and mixed types are text."""
+    df = _eda_table(site=values, hour=1)
+
+    table, fig = eda.heatmap_analysis(df, "site", "hour", show_plot=False)
+
+    assert list(zip(table["site"], table["count"], strict=True)) == list(
+        expected.items()
+    )
+    assert list(fig.data[0].x) == list(expected)
+    assert fig.layout.xaxis.type == "category"
+
+
+def test_LOG_E09_bars_and_boxes_show_rows_without_category():
+    """Rows without a category were left out, with no warning."""
+    bars = eda.stacked_bar_analysis(_eda_table(), "site", "hour", show_plot=False)
+    colors = eda.stacked_bar_analysis(_eda_table(), "hour", "site", show_plot=False)
+    boxes = eda.duration_analysis(_eda_table(), "site", "duration", show_plot=False)
+
+    assert bars.layout.xaxis.categoryarray == ("A", "B", "(missing)")
+    assert sum(len(trace.x) for trace in bars.data) == 5
+    assert [trace.name for trace in colors.data] == ["A", "B", "(missing)"]
+    assert list(boxes.data[0].x) == ["A", "A", "B", "(missing)", "B"]
+    assert {bars.layout.xaxis.type, boxes.layout.xaxis.type} == {"category"}

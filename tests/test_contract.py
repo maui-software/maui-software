@@ -138,8 +138,6 @@ CASES = {
 # Functions that still change the DataFrame they receive (UX-01), and the task
 # that fixes each one. The fix removes the entry: the xfail is strict.
 CHANGES_INPUT = {
-    "eda.daily_distribution_analysis": "F1.10",
-    "eda.export_file_names_summary_pdf_leec": "F1.10",
     "utils.false_color_spectrogram_prepare_dataset": "F4.6",
 }
 
@@ -156,9 +154,7 @@ def table_fixture(request, duty_cycle_dataset, contiguous_dataset):
     df["time_of_day"] = df["timestamp_init"].dt.strftime("%H:%M:%S")
     for index in INDICES:
         df[index] = rng.random(len(df))
-    # Only where they are used: eda.card_summary fails with arrays in any column,
-    # until F1.10 (LOG-E03).
-    for index in BINS if "false_color" in request.param else []:
+    for index in BINS:
         df[index] = list(rng.random((len(df), 4)))
     # Neither sorted nor with a default index.
     return df.sample(frac=1, random_state=0)
@@ -204,6 +200,7 @@ def test_every_public_function_has_a_case():
     modules = {
         module.name: importlib.import_module(f"maui.{module.name}")
         for module in pkgutil.iter_modules(maui.__path__)
+        if not module.name.startswith("_")
     }
     public = {
         f"{module_name}.{name}"

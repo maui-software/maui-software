@@ -31,6 +31,8 @@ Releases before 0.2.8 have no notes; see the
   DataFrame does not have, and `CategoryLimitError` for more than two grouping
   columns in the radar plot. They were `AssertionError`, `AttributeError`,
   `IndexError` or a plain `Exception`.
+- The plots of `maui.eda` raise a `SchemaError`, a `ValueError`, for a column
+  that the DataFrame does not have. Some raised `KeyError`.
 - The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
   extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
   Without Chrome, the `plotly_get_chrome` command installs one. kaleido, which
@@ -43,6 +45,9 @@ Releases before 0.2.8 have no notes; see the
   and Song Meter recorders, besides LEEC, and `format_name="auto"` recognizes
   which one a file has. `formats.list_formats()` lists the formats, and the
   documentation has a guide to write your own.
+- `eda.card_summary` has the arguments `date_column` and `duration_column`, and
+  `eda.duration_distribution` has `duration_column`, for tables with other
+  column names.
 - Support for Python 3.13 and 3.14.
 - The `docs` and `report` extras.
 - `maui.testing.make_synthetic_dataset` writes a small dataset of synthetic
@@ -71,6 +76,8 @@ Releases before 0.2.8 have no notes; see the
   versions of them. The minimum versions are now audioread 3.1, numpy 2.0,
   pandas 2.2, plotly 6.1.1 and scikit-maad 1.5.
 - maui supports plotly 7.
+- `eda.daily_distribution_analysis` returns a figure with bars that are already
+  counted, not a histogram with one value per file.
 - `eda.duration_distribution` no longer draws a mark for each file under the
   plot, and lets plotly choose the width of the bins. The y axis is labelled
   "Probability density", which is what it always showed.
@@ -94,6 +101,16 @@ Releases before 0.2.8 have no notes; see the
 
 ### Fixed
 
+- `eda.heatmap_analysis` draws `x_axis` on the horizontal axis and `y_axis` on
+  the vertical one. They were swapped. It also works without a `file_path`
+  column and with mixed types, and its title is in English.
+- `eda.daily_distribution_analysis` has one bar per day. When some days had no
+  recordings, a bar could cover several days. It no longer changes your
+  DataFrame.
+- `eda.card_summary` works when other columns have arrays, such as indices per
+  frequency bin. It counts days, not timestamps, when the dates have a time.
+- The heatmap, bar and box plots of `maui.eda` show the rows without a category
+  as "(missing)". They left them out with no warning.
 - `visualizations.polar_bar_plot` puts each date in the same place in every
   year. In leap years, the dates from 29 February on were one day off.
 - The axis of `visualizations.polar_bar_plot` reaches the sum of the categories

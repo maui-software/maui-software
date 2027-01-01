@@ -683,7 +683,10 @@ nada se perde.
 
 - **Resolve:** `LOG-E03` (`nunique` só das colunas usadas), `LOG-E04`/`UX-01`,
   `LOG-E05` (um bin por dia), `LOG-E06` (rótulo, coluna parametrizada),
-  `LOG-E07` (contagem e título em inglês), `PERF-E01`, `UX-12`.
+  `LOG-E07` (contagem e título em inglês), `PERF-E01`, `UX-12`. Achados na
+  implementação e corrigidos junto: `LOG-E09` (linhas sem categoria sumiam) e
+  `LOG-E10` (eixos do heatmap trocados). Os auxiliares de categorias e datas da
+  `F1.9` passaram para `maui/_columns.py`, usado pelos dois módulos.
 - **Depende de:** `F1.4`, `F1.5`.
 
 ### F1.11 · `eda.summary_report` genérico, HTML ou PDF (M)
@@ -1160,7 +1163,7 @@ correções de visualização (`F1.7` a `F1.10`), o store (`F2.4`) e a pirâmide
 | LOG-V40                                       | F1.9e                                                               |
 | LOG-V41, V42, DEP-10                          | F1.7                                                                |
 | LOG-E01, E02, DEP-01                          | F0.2                                                                |
-| LOG-E03 a E07, PERF-E01                       | F1.10 (E06 também em F1.8)                                          |
+| LOG-E03 a E07, E09, E10, PERF-E01             | F1.10 (E06 também em F1.8)                                          |
 | LOG-E08, DEP-05                               | F1.11                                                               |
 | LOG-S01 a S03, DEP-02                         | F0.6                                                                |
 | LOG-S04, DEP-08                               | F0.5 (o zip de teste sai do wheel em F0.7)                          |

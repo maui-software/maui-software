@@ -37,6 +37,12 @@ from maad import sound, util
 from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 
+from maui._columns import (
+    _label_groups,
+    _missing_label,
+    _parse_days,
+    _parse_unique,
+)
 from maui.errors import CategoryLimitError, MauiWarning
 from maui.schema import UNITS, _require_columns
 
@@ -49,30 +55,6 @@ _AGGREGATIONS = {
     "max": "max",
     "min": "min",
 }
-
-
-def _missing_label(labels) -> str:
-    """Return a label for the missing values that none of `labels` has."""
-    label = "(missing)"
-    while label in labels:
-        label = f"({label})"
-    return label
-
-
-def _label_groups(values: pd.Series) -> pd.Categorical:
-    """Return the text label of each value, with missing values as the last group.
-
-    The groups are in the order in which they first appear in `values`.
-    """
-    codes, uniques = pd.factorize(values)
-    # 1 and "1" have the same label, so they are the same group.
-    merged, labels = pd.factorize(np.array([str(v) for v in uniques], dtype=object))
-    labels = list(labels)
-    # The code of a missing value is -1, the last position.
-    codes = np.append(merged, len(labels))[codes]
-    if (codes == len(labels)).any():
-        labels.append(_missing_label(labels))
-    return pd.Categorical.from_codes(codes, labels)
 
 
 def _check_fig_size(fig_size) -> None:
@@ -603,34 +585,6 @@ def spectrogram_plot(
 
 
 # -----------------------------------------------------------------------
-
-
-def _parse_unique(values: pd.Series, parse) -> np.ndarray:
-    """Return what `parse` makes of the text of each value.
-
-    It parses each distinct value once. Missing values stay missing.
-    """
-    if values.dtype == object:
-        # Timestamps of the same instant in two time zones are equal, but their
-        # local days and times are not.
-        values = values.map(str, na_action="ignore")
-    codes, uniques = pd.factorize(values)
-    # The code of a missing value is -1, which is not in the index.
-    return parse(pd.Series(uniques).astype(str)).reindex(codes).to_numpy()
-
-
-def _parse_days(dates: pd.Series) -> np.ndarray:
-    """Return the day of each date, or NaT if it is not valid."""
-    if isinstance(dates.dtype, pd.DatetimeTZDtype):
-        dates = dates.dt.tz_localize(None)
-    if pd.api.types.is_datetime64_dtype(dates):
-        return dates.dt.normalize().to_numpy()
-
-    def parse(text):
-        day = text.str.split(r"[T ]", n=1, regex=True).str[0]
-        return pd.to_datetime(day, format="%Y-%m-%d", errors="coerce")
-
-    return _parse_unique(dates, parse)
 
 
 _TIME_FORMATS = ["%H:%M", "%H:%M:%S", "%I%p", "%I:%M%p", "%I:%M:%S%p"]

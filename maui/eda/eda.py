@@ -45,10 +45,30 @@ from fpdf import FPDF
 from plotly.subplots import make_subplots
 from scipy.stats import gaussian_kde
 
+from maui._columns import _label_groups, _parse_days, _sort_categories
 from maui.errors import CategoryLimitError, MauiWarning
+from maui.schema import _require_columns
+
+_DAY_MS = 24 * 60 * 60 * 1000
 
 
-def card_summary(df, categories, show_plot: bool = True):
+def _read_days(dates: pd.Series) -> np.ndarray:
+    """Return the day of each date, or NaT if it is not valid."""
+    days = _parse_days(dates)
+    if pd.isna(days).all():
+        # No ISO date: let pandas find out the format.
+        days = _parse_days(pd.to_datetime(dates.astype(str), errors="coerce"))
+    return days
+
+
+def card_summary(
+    df,
+    categories,
+    show_plot: bool = True,
+    *,
+    date_column: str = "dt",
+    duration_column: str = "duration",
+):
     """
     Generates a summary card and plots for specified categories from a
     DataFrame.
@@ -61,20 +81,25 @@ def card_summary(df, categories, show_plot: bool = True):
     Parameters
     ----------
     df : pandas.DataFrame
-            The input DataFrame containing at least the following columns: 'file_path', 'dt',
-            and 'duration'. Additional columns should match the specified categories if any.
+            The input DataFrame. It must have the column 'file_path', `date_column`,
+            `duration_column` and the specified categories, if any.
     categories : list of str
             A list of category names (column names in `df`) to include in the summary and plot.
             At most two categories can be specified.
     show_plot : bool, optional
             If True (default), the function will generate and show a Plotly plot representing the
             calculated statistics and specified categories. If False, no plot will be displayed.
+    date_column : str, optional
+            The column with the date, or the date and time, of each recording. Default: 'dt'.
+    duration_column : str, optional
+            The column with the durations, in seconds. Default: 'duration'.
 
     Raises
     ------
-    Exception
-            If more than two categories are specified, an exception is
-            raised due to plotting limitations.
+    CategoryLimitError
+            If more than two categories are specified, due to plotting limitations.
+    SchemaError
+            If the DataFrame does not have one of the columns.
 
     Returns
     -------
@@ -89,14 +114,13 @@ def card_summary(df, categories, show_plot: bool = True):
 
             - fig (plotly.graph_objs._figure.Figure): A Plotly figure object with indicators
                 for each of the statistics and categories specified.
-                Only returned if `show_plot` is True.
 
     Notes
     -----
     The function is designed to work with data pertaining to
     durations and occurrences across
     different categories. It's particularly useful for analyzing time series or event data.
-    The 'duration' column is expected to be in seconds.
+    'distinct_days' counts the days, not the times, and leaves out invalid dates.
 
     Examples
     --------
@@ -109,13 +133,13 @@ def card_summary(df, categories, show_plot: bool = True):
     if len(categories) > 2:
         raise CategoryLimitError("At most two categories should be selected.")
 
-    df_count = df.nunique(axis=0)
-    duration_mean = df["duration"].mean() / 60
-    duration_total = df["duration"].sum() / 60
+    _require_columns(df, ["file_path", date_column, duration_column, *categories])
+    duration_mean = df[duration_column].mean() / 60
+    duration_total = df[duration_column].sum() / 60
 
     card_dict = {
-        "n_samples": df_count["file_path"],
-        "distinct_days": df_count["dt"],
+        "n_samples": df["file_path"].nunique(),
+        "distinct_days": pd.Series(_read_days(df[date_column])).nunique(),
         "total_time_duration": duration_total,
         "mean_time_duration": duration_mean,
     }
@@ -123,7 +147,7 @@ def card_summary(df, categories, show_plot: bool = True):
     subplot_titles = ["Distinct Days", "Total Duration", "Mean Duration", "Samples"]
 
     for category in categories:
-        card_dict[category] = df_count[category]
+        card_dict[category] = df[category].nunique()
         subplot_titles.append(category)
 
     specs = [
@@ -137,7 +161,6 @@ def card_summary(df, categories, show_plot: bool = True):
         mode="number",
         value=card_dict["distinct_days"],
         number={"suffix": ""},
-        delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
     fig.add_trace(trace0, 1, 1)
@@ -146,7 +169,6 @@ def card_summary(df, categories, show_plot: bool = True):
         mode="number",
         value=card_dict["total_time_duration"],
         number={"suffix": " min"},
-        delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
     fig.add_trace(trace1, row=1, col=2)
@@ -155,7 +177,6 @@ def card_summary(df, categories, show_plot: bool = True):
         mode="number",
         value=card_dict["mean_time_duration"],
         number={"suffix": " min"},
-        delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
     fig.add_trace(trace2, row=1, col=3)
@@ -164,7 +185,6 @@ def card_summary(df, categories, show_plot: bool = True):
         mode="number",
         value=card_dict["n_samples"],
         number={"prefix": ""},
-        delta={"position": "top", "reference": 320},
         domain={"x": [0, 1], "y": [0, 1]},
     )
     fig.add_trace(trace3, row=2, col=1)
@@ -177,7 +197,6 @@ def card_summary(df, categories, show_plot: bool = True):
             mode="number",
             value=card_dict[category],
             number={"prefix": ""},
-            delta={"position": "top", "reference": 320},
             domain={"x": [0, 1], "y": [0, 1]},
         )
         fig.add_trace(trace_tmp, row=i, col=j)
@@ -186,7 +205,6 @@ def card_summary(df, categories, show_plot: bool = True):
         if j == 1:
             i = i + 1
 
-    # fig.update_layout(paper_bgcolor = "lightgray")
     if show_plot:
         fig.show()
 
@@ -218,8 +236,7 @@ def heatmap_analysis(
     ----------
     df : pandas.DataFrame
             The input DataFrame containing the data to be analyzed.
-            Must include the columns specified by `x_axis` and `y_axis`,
-            as well as a 'file_path' column used for counting occurrences.
+            Must include the columns specified by `x_axis` and `y_axis`.
     x_axis : str
             The name of the column in `df` to be used as the x-axis in the heatmap.
     y_axis : str
@@ -244,8 +261,8 @@ def heatmap_analysis(
 
     Notes
     -----
-    The 'file_path' column in the input DataFrame is used to count occurrences
-    of each group formed by the specified `x_axis` and `y_axis` values.
+    Each row of the DataFrame counts as one audio file. Rows without a value in
+    one of the columns are in the category "(missing)".
     This function is useful for visualizing the distribution and
     relationship between two categorical variables.
 
@@ -256,36 +273,32 @@ def heatmap_analysis(
     >>> df_group, fig = eda.heatmap_analysis(df, 'landscape', 'environment')
     """
 
-    # Aggregates the count of occurrences based on the columns specified
-    df_group = df.groupby([x_axis, y_axis], as_index=False)["file_path"].count()
-    df_group = df_group.rename(columns={"file_path": "count"})
+    _require_columns(df, [x_axis, y_axis])
+    x, x_order, x_type = _sort_categories(df[x_axis])
+    y, y_order, y_type = _sort_categories(df[y_axis])
 
-    # Creates all possible combinations of the categorical values
-    categorias_x = sorted(df[x_axis].unique())
-    categorias_y = sorted(df[y_axis].unique())
-    indice_completo = pd.MultiIndex.from_product(
-        [categorias_x, categorias_y], names=[x_axis, y_axis]
-    )
-
-    # Reindexes to ensure all combinations exist, filling in zeros where missing
+    # All the combinations, with 0 for the ones without files.
     df_group_complete = (
-        df_group.set_index([x_axis, y_axis])
-        .reindex(indice_completo, fill_value=0)
-        .reset_index()
+        pd.DataFrame({x_axis: x, y_axis: y})
+        .groupby([x_axis, y_axis], observed=True)
+        .size()
+        .reindex(
+            pd.MultiIndex.from_product([x_order, y_order], names=[x_axis, y_axis]),
+            fill_value=0,
+        )
+        .reset_index(name="count")
     )
 
-    # Creates the pivot table for generating the heatmap
-    df_group_pivot = df_group_complete.pivot(
-        index=x_axis, columns=y_axis, values="count"
-    )
-
-    # Builds the heatmap using Plotly Express
     fig = px.imshow(
-        df_group_pivot,
+        df_group_complete.pivot(index=y_axis, columns=x_axis, values="count").loc[
+            y_order, x_order
+        ],
         color_continuous_scale=color_continuous_scale,
         text_auto=True,
-        title=f"Heatmap - Número de arquivos de áudio por {x_axis} e {y_axis}",
+        title=f"Heatmap - Number of audio files by {x_axis} and {y_axis}",
     )
+    fig.update_xaxes(type=x_type)
+    fig.update_yaxes(type=y_type)
     fig.update_layout(
         title_x=0.5,
         height=kwargs.get("height", 600),
@@ -341,6 +354,7 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
     the distribution of data in a DataFrame along a specified axis.
     It is particularly useful for exploratory data analysis and
     for identifying patterns or outliers in dataset segments.
+    Rows without a value in one of the columns are in the category "(missing)".
 
     Examples
     --------
@@ -349,11 +363,16 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
     >>> fig = eda.stacked_bar_analysis(df, 'landscape', 'environment')
     """
 
-    totals = df.groupby(x_axis).size().sort_values(ascending=False)
+    _require_columns(df, [x_axis, category_column])
+    x, _, x_type = _sort_categories(df[x_axis])
+    data = pd.DataFrame(
+        {x_axis: x, category_column: _sort_categories(df[category_column])[0]}
+    )
+    totals = data.groupby(x_axis, observed=True).size().sort_values(ascending=False)
     order = totals.index.tolist()
 
     fig = px.histogram(
-        df,
+        data,
         x=x_axis,
         color=category_column,
         opacity=0.7,
@@ -361,6 +380,7 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
         category_orders={x_axis: order},
     )
     fig.update_layout(bargap=0.1, title_x=0.5)
+    fig.update_xaxes(type=x_type)
 
     if show_plot:
         fig.show()
@@ -455,6 +475,7 @@ def duration_analysis(df, category_column: str, duration_column: str, show_plot=
     The box plot generated by this function can help identify the range, interquartile range,
     median, and potential outliers within each category. This visual analysis is crucial for
     understanding the distribution characteristics of numerical data across different groups.
+    Rows without a category are in the category "(missing)".
 
     Examples
     --------
@@ -463,13 +484,21 @@ def duration_analysis(df, category_column: str, duration_column: str, show_plot=
     >>> fig = eda.duration_analysis(df, 'landscape', 'duration')
     """
 
+    _require_columns(df, [category_column, duration_column])
+    categories, _, x_type = _sort_categories(df[category_column])
     fig = px.box(
-        df,
+        pd.DataFrame(
+            {
+                category_column: categories,
+                duration_column: df[duration_column],
+            }
+        ),
         x=category_column,
         y=duration_column,
         title=f"""Duration distribution by {category_column}""",
     )
     fig.update_layout(title_x=0.5)
+    fig.update_xaxes(type=x_type)
 
     if show_plot:
         fig.show()
@@ -486,7 +515,7 @@ def daily_distribution_analysis(
     """
     Analyzes and visualizes the daily distribution of samples by categories.
 
-    This function generates a histogram that shows the distribution of samples over days, separated
+    This function generates a bar plot that shows the number of samples in each day, separated
     by a specified category. It provides insights into how the frequency of samples varies daily
     and according to the categories within the specified category column.
 
@@ -500,7 +529,7 @@ def daily_distribution_analysis(
             should be in a date or datetime format.
     category_column : str
             The name of the column in `df` that contains categorical data,
-            which will be used to color the bars in the histogram.
+            which will be used to color the bars.
     show_plot : bool, optional
             If True (default), the function will display the generated plot. If False, the plot will
             not be displayed but will still be returned.
@@ -508,15 +537,20 @@ def daily_distribution_analysis(
     Returns
     -------
     plotly.graph_objs._figure.Figure
-            A Plotly figure object representing the histogram of daily sample distribution by
-            the specified category. The histogram bars are colored based on the categories
-            in the `category_column`.
+            A Plotly figure object with one bar per day and category. The bars are colored
+            based on the categories in the `category_column`.
+
+    Warns
+    -----
+    MauiWarning
+            If some dates are missing or invalid. Their rows are left out.
 
     Notes
     -----
     The function leverages Plotly for plotting, thus ensuring interactive plots that can be further
     explored in a web browser. It's particularly useful for time series data where understanding the
     distribution of events or samples over time and across different categories is crucial.
+    Days without samples have no bar. Rows without a category are in the category "(missing)".
 
     Examples
     --------
@@ -525,35 +559,38 @@ def daily_distribution_analysis(
     >>> fig = eda.daily_distribution_analysis(df, 'dt', 'landscape')
     """
 
-    # Convert with errors='coerce' to transform invalid dates to NaT (Not a Time)
-    df_original_size = len(df)
-    df[date_column] = pd.to_datetime(df[date_column], errors="coerce")
-
-    # Check for invalid dates and generate warning
-    invalid_dates_count = df[date_column].isna().sum()
+    _require_columns(df, [date_column, category_column])
+    data = pd.DataFrame(
+        {
+            "day": _read_days(df[date_column]),
+            "group": _label_groups(df[category_column]),
+        }
+    )
+    invalid_dates_count = data["day"].isna().sum()
     if invalid_dates_count > 0:
         warnings.warn(
-            f"Found {invalid_dates_count} invalid dates out of {df_original_size} total records. "
+            f"Found {invalid_dates_count} invalid dates out of {len(df)} total records. "
             f"These will be removed from the analysis.",
             MauiWarning,
             stacklevel=2,
         )
 
-    # Remove rows with invalid dates (optional)
-    df = df.dropna(subset=[date_column])
-
-    # Calculate number of unique days
-    num_days = df[date_column].dt.date.nunique()
-
-    fig = px.histogram(
-        df,
-        x=date_column,
-        color=category_column,
+    # groupby leaves out the rows without a day.
+    counts = (
+        data.groupby(["day", "group"], observed=True).size().reset_index(name="count")
+    )
+    fig = px.bar(
+        counts,
+        x="day",
+        y="count",
+        color="group",
         opacity=0.7,
         title=f"""Amount of samples by Day and {category_column}""",
-        nbins=num_days,  # Força um bin por dia
+        labels={"day": date_column, "group": category_column},
+        category_orders={"group": data["group"].cat.categories.tolist()},
     )
-    fig.update_layout(bargap=0.1, title_x=0.5)
+    fig.update_traces(width=0.9 * _DAY_MS)
+    fig.update_layout(title_x=0.5)
 
     if show_plot:
         fig.show()
@@ -564,13 +601,15 @@ def daily_distribution_analysis(
 # ----------------------------------------------------------------------------
 
 
-def duration_distribution(df, time_unit="s", show_plot=True):
+def duration_distribution(
+    df, time_unit="s", show_plot=True, *, duration_column: str = "duration"
+):
     """
-    Generates a distribution plot for the 'duration' column in the provided DataFrame.
+    Generates a distribution plot for the durations in the provided DataFrame.
 
     This function creates a distribution plot, including a
     histogram and a kernel density estimate (KDE),
-    for the 'duration' column in the input DataFrame.
+    for `duration_column` in the input DataFrame.
     Missing durations are ignored. If all the durations are equal, there is no
     density to estimate, and the plot has only the histogram.
     It is designed to give a visual understanding of the
@@ -580,20 +619,21 @@ def duration_distribution(df, time_unit="s", show_plot=True):
     ----------
     df : pandas.DataFrame
             The DataFrame containing the data to be analyzed.
-            It must include a column named 'duration',
-            which contains numeric data.
+            It must include `duration_column`, which contains numeric data.
     time_unit: string
             The time unit of the audio duration column. It is used to make it explicit in the
             visualization which is the time unit. Default: 's'
     show_plot : bool, optional
             If True (default), the function will display the generated plot. If False, the plot will
             not be displayed but will still be returned.
+    duration_column : str, optional
+            The column with the durations. Default: 'duration'.
 
     Returns
     -------
     plotly.graph_objs._figure.Figure
             A Plotly figure object representing the distribution plot of
-            the 'duration' column. The plot includes both a histogram of
+            the durations. The plot includes both a histogram of
             the data and a kernel density estimate (KDE) curve.
 
     Notes
@@ -609,10 +649,14 @@ def duration_distribution(df, time_unit="s", show_plot=True):
     >>> fig = eda.duration_distribution(df)
     """
 
-    durations = df["duration"].dropna().to_numpy(dtype=float)
+    _require_columns(df, [duration_column])
+    durations = df[duration_column].dropna().to_numpy(dtype=float)
     fig = go.Figure(
         go.Histogram(
-            x=durations, histnorm="probability density", name="duration", opacity=0.7
+            x=durations,
+            histnorm="probability density",
+            name=duration_column,
+            opacity=0.7,
         )
     )
     # The density estimate needs at least two different values.
