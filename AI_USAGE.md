@@ -59,6 +59,23 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2026-12-31 · Fix the days, categories and axis of the polar bar plot (F1.9d)
+
+- **Pull request / branch:** #119, `fix/polar-bar-plot`.
+- **Files:** `maui/visualizations/visualizations.py`,
+  `tests/test_visualizations.py`, `CHANGELOG.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the days, the categories and the radial axis
+  of the polar bar plot), docstring and tests.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F1.9d) and reviews the PR before merging.
+- **Verification:** 368 tests pass, and 3 fail as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and the text dtype of
+  pandas 3, and on 3.14 with the newest versions (network test deselected). The
+  AI also compared rendered figures from before and after.
+
 ### 2026-12-31 · Fix the axes, bins and parsing of the diel plot (F1.9c)
 
 - **Pull request / branch:** #118, `fix/diel-plot`.

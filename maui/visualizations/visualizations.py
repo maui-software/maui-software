@@ -1140,6 +1140,34 @@ def _day_of_year_to_angle(day_of_year):
     return (day_of_year - 1) / 366 * 360
 
 
+def _prepare_polar_bar(days, categories: pd.Categorical) -> pd.DataFrame:
+    """Return the number of rows of each category on each day of the year.
+
+    The columns are the category, the count, its percentage of the day, the day as
+    text and its angle. Rows whose day is missing are left out.
+    """
+    days = pd.Series(days)
+    # The same date has the same place every year, and 29 February has its own:
+    # from March on, the days of the other years move by one (LOG-V32).
+    day_of_year = days.dt.day_of_year + (~days.dt.is_leap_year & (days.dt.month > 2))
+    data = pd.DataFrame({"day_of_year": day_of_year, "category": categories})
+    counts = (
+        data.groupby(["day_of_year", "category"], observed=True)
+        .size()
+        .reset_index(name="count")
+    )
+    total = counts.groupby("day_of_year")["count"].transform("sum")
+    counts["percent"] = counts["count"] / total * 100
+    in_leap_year = pd.Timestamp("2000-01-01") + pd.to_timedelta(
+        counts["day_of_year"] - 1, unit="D"
+    )
+    # month_name is in English whatever the locale, unlike strftime("%b").
+    month = in_leap_year.dt.month_name().str[:3]
+    counts["day"] = in_leap_year.dt.strftime("%d ") + month
+    counts["angle"] = _day_of_year_to_angle(counts["day_of_year"])
+    return counts
+
+
 def polar_bar_plot(
     df: pd.DataFrame,
     date_time_col: str,
@@ -1158,7 +1186,8 @@ def polar_bar_plot(
     df : pandas.DataFrame
         The input dataframe containing the data to plot.
     date_time_col : str
-        The name of the column in `df` containing date or datetime values.
+        The name of the column in `df` containing dates, timestamps, or text that
+        starts with a date such as '2024-01-31'.
     categories_col : str
         The name of the column in `df` representing the categorical variable.
     percent : bool, optional, default: False
@@ -1178,21 +1207,22 @@ def polar_bar_plot(
 
     Raises
     ------
-    AssertionError
+    maui.errors.SchemaError
         If `date_time_col` or `categories_col` is not in `df`.
-    AttributeError
-        If `categories_col` contains continuous data instead of discrete categories.
+    ValueError
+        If `categories_col` has numbers with decimals, or no row has a valid date.
 
     Warns
     -----
-    UserWarning
+    MauiWarning
         If `date_time_col` contains invalid date values, a warning is issued, and those rows
         are ignored in the plot.
 
     Notes
     -----
-    - The `date_time_col` is converted to the day of the year
-      (1 to 366, to account for leap years).
+    - A date has the same place in every year. 29 February has its own place,
+      which is empty in the years that do not have it.
+    - Rows with a missing category form the category '(missing)'.
     - If `percent=True`, the data is normalized by day to represent the
       proportion of occurrences.
 
@@ -1206,135 +1236,67 @@ def polar_bar_plot(
     >>> fig.show()
 
     """
-    # 0. Verify columns
-    for col in [date_time_col, categories_col]:
-        assert col in df.columns, (
-            f"'{col}' is not in {df.columns}. "
-            "Verify if it is correctly spelled and if it has been calculated already."
+    _require_columns(df, [date_time_col, categories_col])
+    # Numbers with decimals are measurements. Integers become floats when there are
+    # missing values, so the type is not enough.
+    if any(
+        isinstance(value, (float, np.floating)) and value % 1 != 0
+        for value in df[categories_col].dropna().unique()
+    ):
+        raise ValueError(
+            f"The values of '{categories_col}' should be discrete, not continuous."
         )
 
-    # 0.2. Verify if categories_col is categoric
-    # if not pd.api.types.is_string_dtype(df[categories_col]):
-    if not df[categories_col].apply(lambda x: isinstance(x, (int, str, bool))).all():
-        raise AttributeError(
-            "The values of categories_col in the dataframe should be descrite, not continuous"
-        )
-
-    # 1. Convert datetime to day of the year
-    # 1.1. Convert date_time_col to datetime if not already
-    df = df.copy()
-    df[date_time_col] = pd.to_datetime(
-        df[date_time_col], format="%Y-%m-%d", errors="coerce"
-    )
-    invalid_dates = df[date_time_col].isna().sum()
-    if invalid_dates > 0:
+    days = _parse_days(df[date_time_col])
+    n_invalid = pd.isna(days).sum()
+    if n_invalid == len(days):
+        raise ValueError(f"No row has a valid date in '{date_time_col}'.")
+    if n_invalid > 0:
         warnings.warn(
-            f"Warning: {invalid_dates} rows have invalid dates. This rows "
-            "will be ignored in the visualization.",
+            f"{n_invalid} rows have invalid dates. They are not in the plot.",
             MauiWarning,
             stacklevel=2,
         )
-    df = df.dropna(subset=[date_time_col])
 
-    # 1.2. Create a 'day_of_year' column
+    categories = _label_groups(df[categories_col])
+    colors = px.colors.qualitative.Plotly
+    _warn_repeated_colors(len(categories.categories), colors)
 
-    df["day_of_year"] = df[date_time_col].dt.day_of_year
-
-    # 2. Aggregate dataframe by day of year and categories. Days without data get
-    # no bar; they used to be merged in with every column filled with 0, which
-    # added a category "0" to the plot (LOG-V31).
-    df_full = (
-        df.groupby(["day_of_year", categories_col]).size().reset_index(name="count")
-    )
-    df_full = df_full.sort_values(by="day_of_year")
-
-    # 3. The angle is the fraction of the year: day 1 at 0 degrees, day 366 just
-    # before 360. The day of the year itself, read as degrees, put days 361 to 366
-    # on top of days 1 to 6 (LOG-V30).
-    df_full["angle"] = _day_of_year_to_angle(df_full["day_of_year"])
-
-    # 5. Create a new column for the day of the month
-    df_full["date"] = pd.to_datetime(df_full["day_of_year"].astype(str), format="%j")
-    df_full["day_of_month"] = df_full["date"].dt.day
-
-    # 6. Calculate percentages if needed
-    if percent:
-        total_counts = df_full.groupby("day_of_year")["count"].transform("sum")
-        df_full["percent"] = (
-            df_full["count"] / total_counts * 100
-        )  # Convert to percentage
-        r_value = "percent"  # Use the 'percent' column for the plot
-    else:
-        r_value = "count"  # Use the 'count' column for the plot
-
-    # 7. Create polar plot
+    counts = _prepare_polar_bar(days, categories)
+    r_value = "percent" if percent else "count"
     fig = px.bar_polar(
-        df_full,
+        counts,
         r=r_value,
         theta="angle",
-        color=categories_col,
-        color_discrete_sequence=px.colors.qualitative.Plotly,
-        hover_data={"day_of_year": True, "day_of_month": True, "count": True},
+        color="category",
+        category_orders={"category": list(categories.categories)},
+        color_discrete_sequence=colors,
+        custom_data=["day", "count"],
+        labels={"category": categories_col},
     )
-
-    # 8. Set custom hover text
-    # 8.1. Primary data
-    hovertemplate = (
-        "<b>Day of month</b>: %{customdata[1]}<br><b>Count</b>: %{customdata[2]}"
-    )
-
-    # 8.2. Add percentage to hovertemplate if percent=True
+    hovertemplate = "<b>Day</b>: %{customdata[0]}<br><b>Count</b>: %{customdata[1]}"
     if percent:
         hovertemplate += "<br><b>Percentage</b>: %{r:.2f}%"
-
-    # 8.3. update hover template
     fig.update_traces(hovertemplate=hovertemplate)
 
-    # 9. Final plot customization
+    # The bars of a day are stacked, so the axis has to reach their sum.
+    highest = counts.groupby("day_of_year")[r_value].sum().max()
+    month_starts = pd.date_range("2000-01-01", periods=12, freq="MS")
     fig.update_layout(
         title=f"Polar Bar Plot - {categories_col} over the year",
         title_x=0.5,
         polar={
-            "radialaxis": {
-                "visible": True,
-                "range": [
-                    0,
-                    (df_full["percent"] if percent else df_full["count"]).max() + 1,
-                ],
-            },
+            "radialaxis": {"visible": True, "range": [0, highest * 1.02]},
             "angularaxis": {
-                # First day of each month (in a non-leap year), as an angle
-                "tickvals": list(
-                    _day_of_year_to_angle(
-                        np.array(
-                            [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
-                        )
-                    )
-                ),
-                "ticktext": [
-                    "Jan",
-                    "Feb",
-                    "Mar",
-                    "Apr",
-                    "May",
-                    "Jun",
-                    "Jul",
-                    "Aug",
-                    "Sep",
-                    "Oct",
-                    "Nov",
-                    "Dec",
-                ],
+                "tickvals": list(_day_of_year_to_angle(month_starts.day_of_year)),
+                "ticktext": list(month_starts.month_name().str[:3]),
                 "rotation": 90,  # Align Jan at the top
             },
         },
     )
 
-    # 9.2. Change fig size if custom fig size provided
-    if "height" in kwargs and "width" in kwargs:
-        fig.update_layout(height=kwargs["height"], width=kwargs["width"])
+    fig.update_layout(height=kwargs.get("height"), width=kwargs.get("width"))
 
-    # 10. Show plot
     if show_plot:
         fig.show()
 
