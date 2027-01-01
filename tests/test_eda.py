@@ -854,3 +854,29 @@ def test_LOG_E08_short_names_stay_different():
     names = ["ABCDEFGHI_one_KLMNOPQR", "ABCDEFGHI_two_KLMNOPQR", "A"]
 
     assert len(set(_shorten_all(names).values())) == 3
+
+
+def test_LOG_E11_report_has_a_bar_for_each_numeric_site():
+    """Plotly does not add up the sites with near numbers."""
+    df = _eda_table(site=[101, 102, 103, 103, 250])
+    has_date = pd.Series(True, df.index)
+
+    sections = dict(_make_sections(df, has_date, ["site"], "dt", "duration"))
+
+    for _, figure in sections["By site"][:2]:
+        assert figure.layout.xaxis.type == "category"
+        assert figure.layout.xaxis.categoryarray == ("103", "101", "102", "250")
+        assert set(figure.data[0].x) == {"101", "102", "103", "250"}
+
+
+def test_LOG_E08_short_names_are_the_same_in_every_plot():
+    """A site without a valid date does not change the name of another one."""
+    one, two = "ABCDEFGHI_one_KLMNOPQR", "ABCDEFGHI_two_KLMNOPQR"
+    df = _eda_table(site=[one, one, one, two, two])
+    has_date = df["site"] == one
+
+    sections = dict(_make_sections(df, has_date, ["site"], "dt", "duration"))
+
+    (_, bars), _, (_, daily) = sections["By site"]
+    assert bars.layout.xaxis.ticktext is None  # the full names
+    assert daily.data[0].name == one

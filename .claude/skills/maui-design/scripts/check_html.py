@@ -35,18 +35,20 @@ FIND_PROBLEMS = """() => {
     const text = [...element.childNodes].some(
       (node) => node.nodeType === 3 && node.data.trim());
     const box = element.getBoundingClientRect();
-    if (!text || !box.width || element.closest("script, style, .modebar")) continue;
+    if (!box.width || element.closest("script, style, .modebar")) continue;
     const name = `"${element.textContent.trim().slice(0, 40)}"`;
     const style = getComputedStyle(element);
+    const wide = element.scrollWidth > element.clientWidth + 1;
+    const tall = element.scrollHeight > element.clientHeight + 2;
+    if (name !== '""' && ((wide && style.overflowX !== "visible")
+        || (tall && style.overflowY !== "visible")))
+      problems.push(`${name} is cut by its own box`);
+    if (!text) continue;
     const size = parseFloat(style.fontSize);
     if (size < (element.closest(".js-plotly-plot") ? 11 : 14))
       problems.push(`${name} has ${size} px`);
     if (box.left < -1 || box.right > width + 1)
       problems.push(`${name} goes from ${box.left | 0} to ${box.right | 0} px`);
-    const wide = element.scrollWidth > element.clientWidth + 1;
-    const tall = element.scrollHeight > element.clientHeight + 2;
-    if ((wide && style.overflowX !== "visible") || (tall && style.overflowY !== "visible"))
-      problems.push(`${name} is cut by its own box`);
   }
   return problems;
 }"""
@@ -105,12 +107,12 @@ def check(browser, url, name, size, directory):
     page.goto(url)
     page.wait_for_timeout(2000)
     page.screenshot(path=directory / f"{name}.png", full_page=True)
-    problems = errors + page.evaluate(FIND_PROBLEMS)
+    problems = page.evaluate(FIND_PROBLEMS)
     if touch and page.locator(".js-plotly-plot .nsewdrag").count():
         if not scroll_over_plot(page):
             problems.append("a finger on a plot does not scroll the page")
     context.close()
-    return problems
+    return errors + problems
 
 
 def main(path, directory):
