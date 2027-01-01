@@ -45,7 +45,7 @@ import pytest
 
 from maui import eda
 from maui._design import COLORS
-from maui.eda._report import _color_groups, _make_sections
+from maui.eda._report import _color_groups, _make_sections, _shorten_all
 from maui.errors import CategoryLimitError, MauiWarning, SchemaError
 from maui.testing import make_synthetic_dataset
 
@@ -847,3 +847,10 @@ def test_LOG_E08_report_with_names_that_it_uses():
     sections = dict(_make_sections(df, has_date, ["(day)"], "dt", "duration"))
     daily = sections["By (day)"][2][1]
     assert sum(sum(trace.y) for trace in daily.data) == len(df)
+
+
+def test_LOG_E08_short_names_stay_different():
+    """Names that differ only in the middle keep the part that differs."""
+    names = ["ABCDEFGHI_one_KLMNOPQR", "ABCDEFGHI_two_KLMNOPQR", "A"]
+
+    assert len(set(_shorten_all(names).values())) == 3

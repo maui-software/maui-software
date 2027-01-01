@@ -6,7 +6,7 @@ import mimetypes
 import tempfile
 import time
 import warnings
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from os import PathLike
 from pathlib import Path
 from typing import Any, Literal
@@ -125,6 +125,17 @@ def _shorten(text: str, length: int = 20) -> str:
     return f"{text[: length - 3 - end].rstrip()}...{text[-end:].lstrip()}"
 
 
+def _shorten_all(names: Iterable[str]) -> dict[str, str]:
+    """Return the short form of each name. Different names stay different."""
+    names = set(names)
+    length = 20
+    while len(short := {name: _shorten(name, length) for name in names}) > len(
+        set(short.values())
+    ):
+        length += 4
+    return short
+
+
 def _style_figure(
     figure: go.Figure, y_title: str, colors: dict[str, str] | None = None
 ) -> go.Figure:
@@ -144,7 +155,8 @@ def _style_figure(
             # A white line around thin bars, on a phone, would make them pale.
             trace.marker.line = {"width": 0}
     figure.update_layout(plot_layout(), bargap=0.1)
-    figure.for_each_trace(lambda trace: trace.update(name=_shorten(trace.name or "")))
+    short = _shorten_all(trace.name or "" for trace in figure.data)
+    figure.for_each_trace(lambda trace: trace.update(name=short[trace.name or ""]))
     figure.update_xaxes(title=None)
     figure.update_yaxes(title=y_title)
     return figure
@@ -173,10 +185,11 @@ def _shorten_ticks(figure: go.Figure) -> None:
     """Write short names on the axis of the categories."""
     names = figure.layout.xaxis.categoryarray
     if any(isinstance(name, str) and len(name) > 20 for name in names):
+        short = _shorten_all(str(name) for name in names)
         figure.update_xaxes(
             tickmode="array",
             tickvals=names,
-            ticktext=[_shorten(str(name)) for name in names],
+            ticktext=[short[str(name)] for name in names],
         )
 
 
