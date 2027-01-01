@@ -53,6 +53,7 @@ Releases before 0.2.8 have no notes; see the
   `eda.duration_distribution` has `duration_column`, for tables with other
   column names.
 - Support for Python 3.13 and 3.14.
+- `CITATION.cff`: GitHub shows how to cite maui.
 - The `docs` and `report` extras.
 - `maui.testing.make_synthetic_dataset` writes a small dataset of synthetic
   recordings, with gaps, unreadable files and several sites if you ask for them.

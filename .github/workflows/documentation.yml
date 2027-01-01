@@ -33,9 +33,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install ".[docs]"
 
-      - name: Clean orphaned .rst files
-        run: python .github/workflows/cleanup_rst.py
-
       - name: Build HTML
         run: |
           cd docs/
