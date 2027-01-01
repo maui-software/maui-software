@@ -59,6 +59,26 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2027-01-01 · Add eda.summary_report, as HTML or PDF (F1.11)
+
+- **Pull request / branch:** #121, `feat/summary-report`.
+- **Files:** `maui/eda/_report.py`, `maui/eda/eda.py`, `maui/eda/__init__.py`,
+  `pyproject.toml`, `poetry.lock`, `tests/test_eda.py`,
+  `tests/test_contract.py`, `tests/test_packaging.py`, `README.md`,
+  `docs/source/index.rst`, `AGENTS.md`, `CHANGELOG.md`, `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** code (the HTML and PDF report, and the change from
+  fpdf to fpdf2), docstrings, documentation and tests.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer decided the function and its formats in
+  the development plan (F1.11), and authorized the agent to merge the PRs of
+  Phase 1 when all the checks pass.
+- **Verification:** 419 tests pass, and 1 fails as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions and the text dtype of
+  pandas 3, and on 3.14 with the newest versions (network test deselected). The
+  AI also looked at the rendered HTML and PDF reports.
+
 ### 2027-01-01 · Fix the counts, days and axes of the eda plots (F1.10)
 
 - **Pull request / branch:** #120, `fix/eda-plots`.
