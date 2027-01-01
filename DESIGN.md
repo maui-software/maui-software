@@ -62,7 +62,9 @@ stripe, they are always in this order, in equal parts.
 - Use `maui._design.plot_layout()` and `CHART_COLORS`.
 - **One series:** blue. **Categories:** `CHART_COLORS`, always in that order.
   The four brand colors come first.
-- A category has the same color in every plot of a page.
+- When color shows the categories, each one has the same color in every plot of
+  the page. If the axis already has their names, as in the box plots, the plot
+  is one series, in blue.
 - There are eight colors. With more categories, show the largest seven and put
   the rest in "(other)", in gray. Never repeat a color. Rows without a category
   are "(missing)", in light gray.

@@ -15,7 +15,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-from maui._columns import _label_groups, _sort_categories
+from maui._columns import _label_groups, _sort_categories, _unused_label
 from maui._design import (
     CHART_COLORS,
     COLORS,
@@ -39,8 +39,6 @@ from maui.schema import DATE, DURATION, _require_columns
 # Title and figures of each section. Each figure has its own title.
 _Sections = list[tuple[str, list[tuple[str, go.Figure]]]]
 
-_OTHER = "(other)"
-_DAY = "(day)"  # a name that no column of the user has
 
 _INTRODUCTION = (
     "An overview of this set of recordings: how many there are, when they were made "
@@ -108,9 +106,11 @@ def _color_groups(values: pd.Series) -> tuple[pd.Series, dict[str, str]]:
     if len(largest) > len(CHART_COLORS):
         largest = largest[: len(CHART_COLORS) - 1]
     colors = dict(zip(largest, CHART_COLORS, strict=False))
-    groups = labels.astype(object).where(labels.isin([*largest, *missing]), _OTHER)
-    if (groups == _OTHER).any():
-        colors.setdefault(_OTHER, COLORS["other"])
+    shown = [*largest, *missing]
+    other = _unused_label("(other)", shown)
+    groups = labels.astype(object).where(labels.isin(shown), other)
+    if (groups == other).any():
+        colors[other] = COLORS["other"]
     return groups, colors | dict.fromkeys(missing, COLORS["missing"])
 
 
@@ -189,8 +189,9 @@ def _make_sections(
 ) -> _Sections:
     """Return the sections of the report. `has_date` is False for invalid dates."""
     seconds = "Duration (s)"
-    dates = pd.DataFrame({_DAY: df[date_column]})
-    daily = daily_distribution_analysis(dates[has_date], _DAY, None, show_plot=False)
+    day = _unused_label("(day)", categories)
+    dates = pd.DataFrame({day: df[date_column]})
+    daily = daily_distribution_analysis(dates[has_date], day, None, show_plot=False)
     durations = duration_distribution(
         df, show_plot=False, duration_column=duration_column
     )
@@ -230,7 +231,7 @@ def _make_sections(
         _shorten_ticks(bars)
         _shorten_ticks(boxes)
         daily = daily_distribution_analysis(
-            days[has_date], _DAY, column, show_plot=False
+            days[has_date], day, column, show_plot=False
         )
         _style_figure(daily, "Recordings", day_colors)
         figures = [

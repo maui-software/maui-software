@@ -44,7 +44,8 @@ import plotly.graph_objs as go
 import pytest
 
 from maui import eda
-from maui.eda._report import _make_sections
+from maui._design import COLORS
+from maui.eda._report import _color_groups, _make_sections
 from maui.errors import CategoryLimitError, MauiWarning, SchemaError
 from maui.testing import make_synthetic_dataset
 
@@ -828,3 +829,21 @@ def test_LOG_E08_report_has_no_line_around_thin_bars():
     thin = [figure for _, figure in sections["Overview"]] + [sections["By site"][2][1]]
     bars = [t for figure in thin for t in figure.data if t.type != "scatter"]
     assert {trace.marker.line.width for trace in bars} == {0}
+
+
+def test_LOG_E08_report_with_names_that_it_uses():
+    """A category called "(other)" or "(day)" is not mixed with those of the report."""
+    sites = ["(other)", *"ABCDEFGH"]
+    values = pd.Series([site for i, site in enumerate(sites) for _ in range(10 - i)])
+
+    groups, colors = _color_groups(values)
+
+    assert (groups == "(other)").sum() == 10
+    assert (groups == "((other))").sum() == 3 + 2
+    assert colors["(other)"] != colors["((other))"] == COLORS["other"]
+
+    df = _eda_table().rename(columns={"site": "(day)"})
+    has_date = pd.Series(True, df.index)
+    sections = dict(_make_sections(df, has_date, ["(day)"], "dt", "duration"))
+    daily = sections["By (day)"][2][1]
+    assert sum(sum(trace.y) for trace in daily.data) == len(df)
