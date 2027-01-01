@@ -5,8 +5,8 @@ It needs Google Chrome, and playwright, which is not a dependency of maui:
     uvx --with playwright python .claude/skills/maui-design/scripts/check_html.py \
         report.html screenshots/
 
-It fails if the page is wider than the screen, a text is smaller than 11 px, text
-is cut, a finger on a plot does not scroll the page, or the console has errors.
+It fails if the page is wider than the screen, a text is smaller than 14 px (11 px in
+a plot), text is cut, a finger on a plot does not scroll the page, or the console has errors.
 Look at the screenshots too: a script does not see everything.
 """
 
@@ -37,23 +37,33 @@ FIND_PROBLEMS = """() => {
     const box = element.getBoundingClientRect();
     if (!text || !box.width || element.closest("script, style, .modebar")) continue;
     const name = `"${element.textContent.trim().slice(0, 40)}"`;
-    const size = parseFloat(getComputedStyle(element).fontSize);
-    if (size < 11) problems.push(`${name} has ${size} px`);
+    const style = getComputedStyle(element);
+    const size = parseFloat(style.fontSize);
+    if (size < (element.closest(".js-plotly-plot") ? 11 : 14))
+      problems.push(`${name} has ${size} px`);
     if (box.left < -1 || box.right > width + 1)
       problems.push(`${name} goes from ${box.left | 0} to ${box.right | 0} px`);
+    if (style.overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1)
+      problems.push(`${name} is cut by its own box`);
   }
   return problems;
 }"""
 
 
 def scroll_over_plot(page):
-    """Swipe up over the first plot, and return how much the page scrolled."""
+    """Swipe over the first plot, and return if the page scrolled."""
     plot = page.locator(".js-plotly-plot .nsewdrag").first
     plot.scroll_into_view_if_needed()
     box = plot.bounding_box()
     x = box["x"] + box["width"] / 2
     y = min(box["y"] + box["height"] / 2, page.viewport_size["height"] - 20)
     before = page.evaluate("scrollY")
+    below = (
+        page.evaluate("document.documentElement.scrollHeight - innerHeight") - before
+    )
+    if max(before, below) < 50:
+        return True  # the whole page is on the screen
+    direction = 1 if below >= 50 else -1
     session = page.context.new_cdp_session(page)
 
     def touch(kind, *points):
@@ -64,10 +74,10 @@ def scroll_over_plot(page):
 
     touch("touchStart", {"x": x, "y": y})
     for step in range(1, 11):
-        touch("touchMove", {"x": x, "y": y - 20 * step})
+        touch("touchMove", {"x": x, "y": y - 20 * step * direction})
     touch("touchEnd")
     page.wait_for_timeout(400)
-    return page.evaluate("scrollY") - before
+    return abs(page.evaluate("scrollY") - before) >= 50
 
 
 def check(browser, url, name, size, directory):
@@ -89,7 +99,7 @@ def check(browser, url, name, size, directory):
     page.screenshot(path=directory / f"{name}.png", full_page=True)
     problems = errors + page.evaluate(FIND_PROBLEMS)
     if touch and page.locator(".js-plotly-plot .nsewdrag").count():
-        if scroll_over_plot(page) < 50:
+        if not scroll_over_plot(page):
             problems.append("a finger on a plot does not scroll the page")
     context.close()
     return problems

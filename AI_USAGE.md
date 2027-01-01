@@ -101,7 +101,7 @@ names the PR as `#<number>`.
   the development plan (F1.11), and authorized the agent to merge the PRs of
   Phase 1 when all the checks pass. They reviewed two versions of the report,
   and chose its identity and its colors.
-- **Verification:** 437 tests pass, and 1 fails as expected, on Python 3.12 with
+- **Verification:** 438 tests pass, and 1 fails as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions and the text dtype of
   pandas 3, and on 3.14 with the newest versions (network test deselected). The
   AI also looked at the rendered PDF, and at the HTML on a phone, a tablet and a
