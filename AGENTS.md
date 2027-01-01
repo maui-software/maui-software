@@ -129,10 +129,8 @@ audio file:
   case there. When you fix a function in `CHANGES_INPUT`, remove its entry.
 - `tests-local/`, `docs/build/` and `tmp_maui_ac_files/` are local/scratch
   outputs, so don't treat them as source. `dist/` holds built wheels (ignored by
-  git). `docs/source/generated/` is still tracked in git (until task F1.12
-  removes it): after a local docs build, delete newly generated `.rst` files so
-  they do not end up in a commit. Tests write only to `tmp_path`; CI fails if a
-  test run leaves files in the repository.
+  git). Sphinx writes `docs/source/generated/`, which git ignores. Tests write
+  only to `tmp_path`; CI fails if a test run leaves files in the repository.
 - The wheel ships only the code, `files_formats.yaml`, the PDF letterheads and
   the design files (`exclude` in `pyproject.toml`). A new data file the code
   reads at run time must be kept out of that list and added to the required
@@ -192,7 +190,10 @@ AI use. That includes the AI used to build the software their results depend on.
 - A `PostToolUse` hook (`.claude/hooks/python-lint.sh`) runs `ruff format` on
   every `.py` file Claude writes or edits, then feeds the `ruff check` output
   back into context. Fix what it reports in the code you touched.
-- Project skills:
+- Project skills (plain Markdown and scripts, so any agent can follow them):
+  - `maui-pull-request` is the whole procedure of a change: the checks before
+    the push, the reviews, and what needs the authorization of the maintainer.
+    Read it before you open, update or merge a PR.
   - `maui-public-api` is the checklist for adding, renaming or removing a public
     function.
   - `maui-design` is how to make anything visual: the steps, and the script that
@@ -205,7 +206,9 @@ AI use. That includes the AI used to build the software their results depend on.
 
 ## Branches and releases
 
-- Work on feature branches that merge into `development`. Every PR updates
+- Work on feature branches that merge into `development`, one small PR per task,
+  with the `maui-pull-request` skill. Merges, tags, releases, GitHub settings
+  and deletions need the authorization of the maintainer. Every PR updates
   `AI_USAGE.md` (see above). CI (`.github/workflows/main_pr_from_dev.yml`)
   rejects any PR into `main` whose head isn't `development`.
 - `tests.yml` runs on pushes and PRs to `main`/`development`: a `lint` job
@@ -216,15 +219,15 @@ AI use. That includes the AI used to build the software their results depend on.
   leaves the working tree clean. Coverage goes to Codacy from the Ubuntu 3.12
   job. Two more jobs ignore `poetry.lock`: the lowest declared versions on 3.11
   and the newest ones on 3.14.
-- To release, bump the version in both `pyproject.toml` and
-  `docs/source/conf.py` (`release` and `version`), then merge `development` into
-  `main` and create a GitHub tag `vX.Y.Z` and release. Publishing the release
-  triggers the PyPI publish (`publish_pypi.yml`), which runs only for `v*` tags,
-  fails if the tag does not match both versions, and runs the same package
-  checks before uploading. The upload uses the `PYPI_API_TOKEN` secret; Trusted
-  Publishing is pending (`CI-07`). The docs build and deploy to GitHub Pages
-  (`documentation.yml`) builds on PRs into `development` and `main` and deploys
-  only from `main`, so the merge into `main` deploys them, not the release.
+- To release, bump the version in `pyproject.toml` (the docs read it from the
+  installed package), then merge `development` into `main` and create a GitHub
+  tag `vX.Y.Z` and release. Publishing the release triggers the PyPI publish
+  (`publish_pypi.yml`), which runs only for `v*` tags, fails if the tag does not
+  match the version, and runs the same package checks before uploading. The
+  upload uses the `PYPI_API_TOKEN` secret; Trusted Publishing is pending
+  (`CI-07`). The docs build and deploy to GitHub Pages (`documentation.yml`)
+  builds on PRs into `development` and `main` and deploys only from `main`, so
+  the merge into `main` deploys them, not the release.
 - The docs CI installs `.[docs]`, the `docs` extra of `pyproject.toml`, so a
   dependency is declared in one place.
 - Dependabot (`.github/dependabot.yml`) opens monthly PRs into `development`

@@ -392,8 +392,8 @@ def calculate_acoustic_indices(
     - The `_convert_string_to_list` function is applied to the final DataFrame to ensure that the
       data types are correctly interpreted.
 
-    Example
-    -------
+    Examples
+    --------
     >>> from maui import samples, utils, acoustic_indices
     >>> df = samples.get_audio_sample(dataset="leec")
     >>> df["dt"] = pd.to_datetime(df["timestamp_init"]).dt.date

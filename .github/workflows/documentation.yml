@@ -33,13 +33,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install ".[docs]"
 
-      - name: Clean orphaned .rst files
-        run: python .github/workflows/cleanup_rst.py
-
       - name: Build HTML
         run: |
           cd docs/
-          make clean-generated-rst clean html
+          make clean-generated-rst clean html SPHINXOPTS="-W --keep-going"
 
       - name: Deploy to GitHub Pages
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it with the version you used.
+title: maui-software
+abstract: >-
+  A Python library for eco-acoustics: it reads the metadata of audio recordings,
+  computes acoustic indices, and makes interactive visualizations.
+type: software
+authors:
+  - family-names: Bernardo
+    given-names: Caio Ferreira
+license: MIT
+repository-code: https://github.com/maui-software/maui-software
+url: https://maui-software.github.io/maui-software/
+keywords:
+  - acoustic indices
+  - bioacoustics
+  - ecoacoustics
+  - soundscape
+  - visualization

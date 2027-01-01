@@ -722,6 +722,11 @@ nada se perde.
   `poetry sync`, como rodar testes, lint e docs), `DEP-09`, `DOC-09`, `DOC-10`
   (`CITATION.cff`; a integração com o Zenodo é configuração do mantenedor no
   GitHub).
+- **Na implementação:** os docs compilam sem avisos, e a CI passa a usar `-W`.
+  As docstrings recuadas em 8 ou 12 espaços (`DOC-04`) já renderizavam bem; só o
+  `eda`, que continua na 0.3.0, foi reformatado e saiu das exceções do
+  `numpydoc lint`. Os outros módulos antigos saem da lista quando são
+  substituídos.
 - **Depende de:** `F1.2`, `F1.3`.
 
 ---

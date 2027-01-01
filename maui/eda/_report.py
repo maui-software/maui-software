@@ -220,7 +220,9 @@ def _make_sections(
     ]
     # As text: plotly would put the numbers of near sites in the same bar.
     texts = {column: df[column].map(str, na_action="ignore") for column in categories}
-    df = df.assign(**texts)
+    # The durations stay numbers, also when they are one of the categories.
+    values = _unused_label(seconds, categories)
+    df = df.assign(**texts, **{values: df[duration_column]})
     groups = {column: _color_groups(df[column]) for column in categories}
     # One short name per category, the same in every plot.
     short = _shorten_all(
@@ -244,7 +246,7 @@ def _make_sections(
         _style_figure(bars, "Recordings", colors, short)
         bars.update_traces(marker_line={"color": COLORS["background"], "width": 1})
         _write_totals(bars, df[column])
-        boxes = duration_analysis(df, column, duration_column, show_plot=False)
+        boxes = duration_analysis(df, column, values, show_plot=False)
         _style_figure(boxes, seconds)
         # The largest category first, in both.
         order = list(bars.layout.xaxis.categoryarray)

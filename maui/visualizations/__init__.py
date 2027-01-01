@@ -1,5 +1,5 @@
 """
-The module ``visualizations`` has a collection of functions to create visualizations over sudios and its acoustic indices.
+The module ``visualizations`` has a collection of functions to create visualizations over audios and its acoustic indices.
 
 
 .. autosummary::

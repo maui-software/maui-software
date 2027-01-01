@@ -17,7 +17,7 @@ maui/samples/data/
 .coverage
 coverage.xml
 
-# build artifacts (docs/source/generated/ is still tracked until F1.12)
+# build artifacts
 *.egg-info/
 dist/
 docs/source/generated/

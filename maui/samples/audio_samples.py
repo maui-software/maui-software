@@ -425,7 +425,7 @@ def get_xc_data(q: dict, extract_path: str, key: str = None) -> pd.DataFrame:
       responses are retried twice.
     - Files already in `extract_path` are not downloaded again.
 
-    Example
+    Examples
     --------
     >>> from maui import samples
     >>> params = {

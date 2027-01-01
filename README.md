@@ -1,7 +1,7 @@
     
 # maui-software
 
-![maui-softwre logo](maui/data/logo/color_logo_no_background.png "maui-software logo")
+![maui-software logo](maui/data/logo/color_logo_no_background.png "maui-software logo")
 
 **maui-software** is an open-source Python package to visualize eco-acoustic data. This work intends to help ecology specialists to perform data analysis with no need to implement visualizations, enabling faster analysis.
 
