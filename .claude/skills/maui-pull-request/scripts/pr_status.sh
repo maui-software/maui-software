@@ -50,10 +50,10 @@ if [[ -n $threads ]]; then
 fi
 
 # CodeRabbit writes a review, or a comment when it has nothing to say. Both name the
-# commit that it read.
+# commit that it read. Its answers in the threads are reviews without a body.
 read_commits=$(
   gh api --paginate "repos/$repo/pulls/$pr/reviews" \
-    --jq '.[] | select(.user.login == "coderabbitai[bot]") | .commit_id'
+    --jq '.[] | select(.user.login == "coderabbitai[bot]" and .body != "") | .commit_id'
   gh pr view "$pr" --repo "$repo" --json comments --jq '.comments[]
     | select(.author.login == "coderabbitai" and (.body | test("No actionable comments"))) | .body'
 )
