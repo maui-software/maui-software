@@ -869,6 +869,21 @@ def test_LOG_E11_report_has_a_bar_for_each_numeric_site():
         assert set(figure.data[0].x) == {"101", "102", "103", "250"}
 
 
+def test_LOG_E11_report_keeps_the_durations_as_numbers():
+    """The boxes have a numeric axis, also when the duration is a category."""
+    df = _eda_table(duration=[60, 5, 300, 5, 5])
+    has_date = pd.Series(True, df.index)
+
+    sections = dict(
+        _make_sections(df, has_date, ["site", "duration"], "dt", "duration")
+    )
+
+    for column in ["site", "duration"]:
+        _, boxes = sections[f"By {column}"][1]
+        assert list(boxes.data[0].y) == [60, 5, 300, 5, 5]
+    assert list(boxes.data[0].x) == ["60", "5", "300", "5", "5"]
+
+
 def test_LOG_E08_short_names_are_the_same_in_every_plot():
     """A site without a valid date does not change the name of another one."""
     one, two = "ABCDEFGHI_one_KLMNOPQR", "ABCDEFGHI_two_KLMNOPQR"
