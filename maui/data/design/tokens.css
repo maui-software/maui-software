@@ -1,3 +1,6 @@
+/* stylelint-disable color-no-hex, color-hex-length --
+   This is the one file with colors, written as in tokens.json. */
+
 /* The design tokens of maui as CSS variables. tokens.json has the same values, and
    DESIGN.md explains them. */
 :root {
@@ -22,7 +25,7 @@
   --maui-chart-6: #d9652b;
   --maui-chart-7: #189aa8;
   --maui-chart-8: #c23b4e;
-  --maui-font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --maui-font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif;
   --maui-font-size-small: 0.875rem;
   --maui-font-size-body: 1rem;
   --maui-font-size-figure: 1.125rem;
