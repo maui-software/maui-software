@@ -701,6 +701,16 @@ nada se perde.
 - **Testes:** o HTML é autocontido (sem recursos externos, salvo com
   `include_plotlyjs="cdn"`), funciona com um catálogo AudioMoth sintético e com
   acentos; o PDF fica sob o marcador `report` e é pulado sem Chrome.
+- **Na implementação:** a coluna de data é um argumento (`date_column`, padrão
+  `date`, que todo formato de `maui.formats` produz). A fonte do PDF é a
+  Helvetica ou, se o texto tiver letras fora do Latin-1, a DejaVu que vem com o
+  matplotlib, já instalado pelo scikit-maad: entra no extra `report`, sem
+  aumentar o wheel. Na CI, os testes do PDF não são pulados. O relatório tem a
+  identidade do maui (logo e as cores do papel timbrado do relatório do LEEC, a
+  pedido do mantenedor), com a estrutura daquele relatório. As regras ficam em
+  `DESIGN.md`, e os valores, em `maui/data/design/`. O HTML guarda um valor por
+  arquivo nas caixas e nas barras (cerca de 70 MB por milhão de gravações com
+  duas categorias); a pré-agregação é da `F4.3` (`PERF-V02`).
 - **Depende de:** `F1.5`, `F1.8`, `F1.10`.
 
 ### F1.12 · Documentação e higiene (M)
@@ -977,7 +987,7 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   decimação para a largura da tela, `px.imshow(binary_string=True)`. Resolve
   `PERF-V03`, `LOG-V09`.
 - **F4.3d — funções do `eda` (M):** barras pré-binadas, box com estatísticas
-  pré-calculadas. Resolve `PERF-V02` (eda), `UX-02` (`card_summary` e
+  pré-calculadas. Resolve `LOG-E11`, `PERF-V02` (eda), `UX-02` (`card_summary` e
   `heatmap_analysis` devolvem só a figura; os dados por uma função `compute_*`).
 - **Depende de:** `F1.9`, `F1.10`, `F2.4a`.
 

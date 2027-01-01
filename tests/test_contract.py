@@ -57,6 +57,7 @@ def _pdf_report(df, tmp_path):
         """All the work on the DataFrame is done."""
 
     with (
+        pytest.deprecated_call(),
         patch("plotly.io.write_images", side_effect=ImagesReached),
         pytest.raises(ImagesReached),
     ):
@@ -88,6 +89,9 @@ CASES = {
     ),
     "eda.histogram_analysis": lambda df, _: eda.histogram_analysis(
         df, "landscape", "environment", show_plot=False
+    ),
+    "eda.summary_report": lambda df, tmp_path: eda.summary_report(
+        df, tmp_path / "report.html", ["landscape"], include_plotlyjs="cdn"
     ),
     "eda.stacked_bar_analysis": lambda df, _: eda.stacked_bar_analysis(
         df, "landscape", "environment", show_plot=False

@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: |
           poetry env use "${{ steps.setup-python.outputs.python-path }}"
-          poetry install --with dev --extras docs
+          poetry install --with dev --all-extras
 
       # The checks are in .pre-commit-config.yaml, so they are the same locally.
       - name: pre-commit

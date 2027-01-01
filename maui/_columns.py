@@ -4,9 +4,8 @@ import numpy as np
 import pandas as pd
 
 
-def _missing_label(labels) -> str:
-    """Return a label for the missing values that none of `labels` has."""
-    label = "(missing)"
+def _unused_label(label: str, labels) -> str:
+    """Return `label`, with more parentheses if one of `labels` is the same."""
     while label in labels:
         label = f"({label})"
     return label
@@ -24,7 +23,7 @@ def _label_groups(values: pd.Series) -> pd.Categorical:
     # The code of a missing value is -1, the last position.
     codes = np.append(merged, len(labels))[codes]
     if (codes == len(labels)).any():
-        labels.append(_missing_label(labels))
+        labels.append(_unused_label("(missing)", labels))
     return pd.Categorical.from_codes(codes, labels)
 
 

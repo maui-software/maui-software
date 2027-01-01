@@ -62,7 +62,7 @@ module and an `__init__.py` that re-exports the public functions:
 | `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC from a GitHub Release via `pooch`, cached; Xeno-canto via API)               |
 | `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |
 | `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
-| `maui.eda`              | `eda.py`                                   | Exploratory plots over file metadata and the LEEC PDF report                                                |
+| `maui.eda`              | `eda.py` + `_report.py`                    | Exploratory plots over file metadata and the HTML or PDF summary report                                     |
 | `maui.visualizations`   | `visualizations.py`                        | Plots over acoustic indices (radar, histogram, violin, diel, polar bar, parallel coordinates, spectrograms) |
 | `maui.schema`           | `schema.py` (module)                       | Canonical column names, and `UNITS`, the time units of the false-color spectrograms                         |
 | `maui.errors`           | `errors.py` (module)                       | `MauiError` and its subclasses, `MauiWarning`                                                               |
@@ -133,10 +133,16 @@ audio file:
   removes it): after a local docs build, delete newly generated `.rst` files so
   they do not end up in a commit. Tests write only to `tmp_path`; CI fails if a
   test run leaves files in the repository.
-- The wheel ships only the code, `files_formats.yaml` and the PDF letterheads
-  (`exclude` in `pyproject.toml`). A new data file the code reads at run time
-  must be kept out of that list and added to the required files in
-  `.github/scripts/smoke_test_wheel.sh`.
+- The wheel ships only the code, `files_formats.yaml`, the PDF letterheads and
+  the design files (`exclude` in `pyproject.toml`). A new data file the code
+  reads at run time must be kept out of that list and added to the required
+  files in `.github/scripts/smoke_test_wheel.sh`.
+- **Anything visual follows [`DESIGN.md`](DESIGN.md)**: HTML pages, reports, PDF
+  files, plot styles. It has the colors, the components and the rules, and
+  `maui/data/design/` has the reusable files. Never write a color in the code.
+- **Every HTML page must look good on a phone and on a desktop.** Check it with
+  `.claude/skills/maui-design/scripts/check_html.py` and look at its
+  screenshots. Show visual work to the maintainer before merging it.
 - Text files use LF (`.gitattributes`). `.git-blame-ignore-revs` lists the
   commits that reformat the code.
 - `mypy` and `numpydoc lint` skip the modules from before 0.3.0, listed in
@@ -189,6 +195,8 @@ AI use. That includes the AI used to build the software their results depend on.
 - Project skills:
   - `maui-public-api` is the checklist for adding, renaming or removing a public
     function.
+  - `maui-design` is how to make anything visual: the steps, and the script that
+    checks an HTML page on a phone, a tablet and a desktop.
   - `maui-release` covers the release steps.
   - `maui-ai-disclosure` updates `AI_USAGE.md` for each merge and writes AI
     statements for publications (required on every PR).

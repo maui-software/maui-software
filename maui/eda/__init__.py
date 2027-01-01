@@ -13,11 +13,13 @@ The module ``eda`` has a collection of functions to perform exploratory data ana
     duration_analysis
     daily_distribution_analysis
     duration_distribution
+    summary_report
     export_file_names_summary_pdf_leec
 
 
 """
 
+from ._report import summary_report
 from .eda import (
     card_summary,
     daily_distribution_analysis,
@@ -37,5 +39,6 @@ __all__ = [  # eda
     "duration_analysis",
     "daily_distribution_analysis",
     "duration_distribution",
-    "export_file_names_summary_pdf_leec",
+    "summary_report",
+    "export_file_names_summary_pdf_leec",  # deprecated, removed in 0.3.0
 ]

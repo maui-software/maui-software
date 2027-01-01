@@ -39,9 +39,9 @@ from plotly.subplots import make_subplots
 
 from maui._columns import (
     _label_groups,
-    _missing_label,
     _parse_days,
     _parse_unique,
+    _unused_label,
 )
 from maui.errors import CategoryLimitError, MauiWarning
 from maui.schema import UNITS, _require_columns
@@ -1323,7 +1323,7 @@ def parallel_coordinates_plot(
             # The code of a missing value is -1, which moved the colors of all
             # the categories (LOG-V42). It gets its own color, after them.
             color_column = color_column.replace(-1, len(categories))
-            categories.append(_missing_label(categories))
+            categories.append(_unused_label("(missing)", categories))
             colors.append("lightgray")
         n_cats = len(categories)
         if n_cats == 1:

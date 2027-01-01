@@ -33,11 +33,10 @@ Releases before 0.2.8 have no notes; see the
   `IndexError` or a plain `Exception`.
 - The plots of `maui.eda` raise a `SchemaError`, a `ValueError`, for a column
   that the DataFrame does not have. Some raised `KeyError`.
-- The PDF report (`eda.export_file_names_summary_pdf_leec`) needs the `report`
-  extra (`pip install "maui-software[report]"`) and Google Chrome or Chromium.
-  Without Chrome, the `plotly_get_chrome` command installs one. kaleido, which
-  exports the images, is no longer installed by default and no longer bundles a
-  browser.
+- The PDF reports of `maui.eda` need the `report` extra
+  (`pip install "maui-software[report]"`) and Google Chrome or Chromium. Without
+  Chrome, the `plotly_get_chrome` command installs one. kaleido, which exports
+  the images, is no longer installed by default and no longer bundles a browser.
 
 ### Added
 
@@ -45,6 +44,11 @@ Releases before 0.2.8 have no notes; see the
   and Song Meter recorders, besides LEEC, and `format_name="auto"` recognizes
   which one a file has. `formats.list_formats()` lists the formats, and the
   documentation has a guide to write your own.
+- `eda.summary_report` writes a report on any set of recordings, whatever the
+  format of the file names: an HTML page with interactive plots, or a PDF. You
+  choose the categories, the title and the logo.
+- `eda.stacked_bar_analysis` and `eda.daily_distribution_analysis` accept `None`
+  as the category, for bars without divisions.
 - `eda.card_summary` has the arguments `date_column` and `duration_column`, and
   `eda.duration_distribution` has `duration_column`, for tables with other
   column names.
@@ -62,8 +66,18 @@ Releases before 0.2.8 have no notes; see the
 - `dask` and `distributed` as dependencies, for the computation engine planned
   for 0.3.0.
 
+### Deprecated
+
+- `eda.export_file_names_summary_pdf_leec`: use `eda.summary_report` with
+  `categories=["landscape", "environment"]` and `format="pdf"`. The old function
+  still works and emits a `DeprecationWarning`.
+
 ### Changed
 
+- The PDF reports use fpdf2, in the `report` extra, instead of the abandoned
+  fpdf, which is no longer a dependency. Both install the same `fpdf` module, so
+  if you have fpdf from an earlier version of maui, remove it first:
+  `pip uninstall fpdf`.
 - In your own format files, the tags of `file_name_format` go between braces:
   `{site}_{date}`. Files without braces still work, with a warning that shows
   the new text.
