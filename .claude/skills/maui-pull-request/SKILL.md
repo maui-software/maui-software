@@ -83,8 +83,9 @@ It shows CI, Codacy, CodeRabbit and the open threads.
 - **Codacy:** it accepts no new issue. To list them, add `/issues?status=new` to
   the address in the script.
 - **CodeRabbit:** it does not review drafts by itself. Comment
-  `@coderabbitai review`. It has a limit of about one review every 30 to 40
-  minutes, so ask again later.
+  `@coderabbitai review`. It has to read the last commit, so ask again after a
+  push. It has a limit of about one review every 30 to 40 minutes, so ask again
+  later.
 - **Threads:** check if each comment is right. Fix it, or explain why not,
   answer in the thread, and only then resolve it:
 

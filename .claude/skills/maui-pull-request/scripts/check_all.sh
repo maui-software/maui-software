@@ -40,7 +40,7 @@ wheel() {
 docs() { # in a copy, because the build writes files next to the sources
   rm -rf "$work/docs-copy"
   mkdir "$work/docs-copy"
-  git ls-files -z | while IFS= read -r -d '' f; do [[ ! -e $f ]] || printf '%s\0' "$f"; done |
+  git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do [[ ! -e $f ]] || printf '%s\0' "$f"; done |
     tar --null -T - -cf - | tar -xf - -C "$work/docs-copy"
   poetry run make -C "$work/docs-copy/docs" clean html SPHINXOPTS="-W --keep-going"
 }

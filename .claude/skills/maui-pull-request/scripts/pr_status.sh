@@ -49,15 +49,19 @@ if [[ -n $threads ]]; then
   problem=1
 fi
 
-# CodeRabbit writes a review, or a comment when it has nothing to say.
-reviews=$(gh pr view "$pr" --repo "$repo" --json reviews,comments --jq '
-  ([.reviews[] | select(.author.login == "coderabbitai")] | length)
-  + ([.comments[] | select(.author.login == "coderabbitai") | select(.body | test("No actionable comments"))] | length)')
-if [[ $reviews == 0 ]]; then
-  echo "CodeRabbit: no review yet"
-  waiting=1
+# CodeRabbit writes a review, or a comment when it has nothing to say. Both name the
+# commit that it read.
+read_commits=$(
+  gh api --paginate "repos/$repo/pulls/$pr/reviews" \
+    --jq '.[] | select(.user.login == "coderabbitai[bot]") | .commit_id'
+  gh pr view "$pr" --repo "$repo" --json comments --jq '.comments[]
+    | select(.author.login == "coderabbitai" and (.body | test("No actionable comments"))) | .body'
+)
+if grep -q "$head" <<<"$read_commits"; then
+  echo "CodeRabbit: reviewed the last commit"
 else
-  echo "CodeRabbit: reviewed"
+  echo "CodeRabbit: $([[ -n $read_commits ]] && echo "reviewed only an earlier commit" || echo "no review yet")"
+  waiting=1
 fi
 
 if [[ $problem == 1 ]]; then exit 1; fi
