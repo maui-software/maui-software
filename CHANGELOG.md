@@ -68,9 +68,9 @@ Releases before 0.2.8 have no notes; see the
 
 ### Deprecated
 
-- `eda.export_file_names_summary_pdf_leec`: use
-  `eda.summary_report(df, "report.pdf", categories=["landscape", "environment"], format="pdf")`.
-  The old function still works and emits a `DeprecationWarning`.
+- `eda.export_file_names_summary_pdf_leec`: use `eda.summary_report` with
+  `categories=["landscape", "environment"]` and `format="pdf"`. The old function
+  still works and emits a `DeprecationWarning`.
 
 ### Changed
 

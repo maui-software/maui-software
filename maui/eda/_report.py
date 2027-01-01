@@ -223,6 +223,8 @@ def _write_pdf(
     pdf.output(path)
 
 
+# `format` is the name that other libraries use for this argument.
+# pylint: disable-next=redefined-builtin
 def summary_report(
     df: pd.DataFrame,
     path: str | PathLike[str],
