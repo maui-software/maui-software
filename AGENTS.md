@@ -62,7 +62,7 @@ module and an `__init__.py` that re-exports the public functions:
 | `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC from a GitHub Release via `pooch`, cached; Xeno-canto via API)               |
 | `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |
 | `maui.utils`            | `utils.py`                                 | Audio segmentation and dataset prep for false-color spectrograms                                            |
-| `maui.eda`              | `eda.py`                                   | Exploratory plots over file metadata and the LEEC PDF report                                                |
+| `maui.eda`              | `eda.py` + `_report.py`                    | Exploratory plots over file metadata and the HTML or PDF summary report                                     |
 | `maui.visualizations`   | `visualizations.py`                        | Plots over acoustic indices (radar, histogram, violin, diel, polar bar, parallel coordinates, spectrograms) |
 | `maui.schema`           | `schema.py` (module)                       | Canonical column names, and `UNITS`, the time units of the false-color spectrograms                         |
 | `maui.errors`           | `errors.py` (module)                       | `MauiError` and its subclasses, `MauiWarning`                                                               |

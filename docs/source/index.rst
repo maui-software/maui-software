@@ -51,7 +51,6 @@ Dependencies
 * scipy = >=1.13
 * plotly = >=6.1.1
 * tqdm = >=4.66.1
-* fpdf = >=1.7.2
 * audioread = >=3.1
 * pandas = >=2.2
 * numpy = >=2.0
@@ -71,7 +70,7 @@ Installation
 
    pip install maui-software
 
-The PDF report (``eda.export_file_names_summary_pdf_leec``) also needs the
+The PDF report (``eda.summary_report`` with ``format="pdf"``) also needs the
 ``report`` extra and Google Chrome or Chromium. If you do not have Chrome, the
 second command installs one::
 

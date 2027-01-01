@@ -1417,16 +1417,26 @@ unicode = ["unicodedata2 (>=18.0.0) ; python_version <= \"3.15\""]
 woff = ["brotli (>=1.2.1) ; platform_python_implementation == \"CPython\"", "brotlicffi (>=1.2.1.0) ; platform_python_implementation != \"CPython\"", "zopfli (>=0.1.4)"]
 
 [[package]]
-name = "fpdf"
-version = "1.7.2"
-description = "Simple PDF generation for Python"
-optional = false
-python-versions = "*"
+name = "fpdf2"
+version = "2.9.1"
+description = "Simple & fast PDF generation for Python"
+optional = true
+python-versions = ">=3.11"
 groups = ["main"]
-markers = "sys_platform == \"win32\" or sys_platform == \"emscripten\" or sys_platform != \"win32\" and sys_platform != \"emscripten\""
+markers = "extra == \"report\" and (sys_platform == \"win32\" or sys_platform == \"emscripten\" or sys_platform != \"win32\" and sys_platform != \"emscripten\")"
 files = [
-    {file = "fpdf-1.7.2.tar.gz", hash = "sha256:125840783289e7d12552b1e86ab692c37322e7a65b96a99e0ea86cca041b6779"},
+    {file = "fpdf2-2.9.1-py3-none-any.whl", hash = "sha256:439b5b4cdf6db032832dfb052a3ffaf9de26ea4aaffb920a5a56cafad9ccde57"},
+    {file = "fpdf2-2.9.1.tar.gz", hash = "sha256:521463ac65c703e08c62b9b0aed784ed9dc0031ccbcacdc761cbbb32174253e7"},
 ]
+
+[package.dependencies]
+fonttools = ">=4.34.0"
+Pillow = ">=8.3.2,<9.2.dev0 || >=9.3.dev0"
+
+[package.extras]
+dev = ["bandit", "black", "mypy", "pre-commit", "pylint", "pyright", "semgrep", "zizmor"]
+docs = ["lxml", "mkdocs", "mkdocs-git-revision-date-localized-plugin", "mkdocs-include-markdown-plugin", "mkdocs-macros-plugin", "mkdocs-material", "mkdocs-minify-plugin", "mkdocs-redirects", "mkdocs-with-pdf", "mknotebooks", "pdoc3"]
+test = ["brotli", "camelot-py", "endesive", "pypdf", "pytest", "pytest-cov", "pytest-xdist", "qrcode", "tabula-py", "uharfbuzz"]
 
 [[package]]
 name = "fqdn"
@@ -6294,9 +6304,9 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 
 [extras]
 docs = ["ghp-import", "numpydoc", "sphinx", "sphinx-autodoc-typehints", "sphinx-rtd-theme"]
-report = ["fpdf", "kaleido"]
+report = ["fpdf2", "kaleido", "matplotlib"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11"
-content-hash = "3a1d7eb5b8306a12455d87a8ab879024d43f191663dcca623f092e481a820a48"
+content-hash = "626c5340d701296df6e16adeaef16bdc2fd84a7ec2bffc0237b807cd32d4b814"

@@ -1,15 +1,14 @@
 """
 This module provides utilities for Exploratory Data Analysis (EDA) with an
 emphasis on visual and summary outputs for categorical data within a DataFrame.
-Utilizing Plotly for dynamic visualizations and FPDF for PDF report generation,
-it supports the creation of summary cards and plots, enhancing data
+Utilizing Plotly for dynamic visualizations, it supports the creation of summary cards and plots, enhancing data
 understanding and presentation.
 
 Features include:
 - Generation of summary cards for data overview.
 - Creation of various plots (scatter, bar, etc.) for data comparison and trend
   analysis.
-- PDF report generation for easy sharing and presentation.
+- HTML and PDF report generation for easy sharing and presentation.
 
 Exceptions:
 - CategoryLimitError: Raised when an attempt is made to process more than the
@@ -17,7 +16,7 @@ Exceptions:
 
 Dependencies:
 - plotly: For creating interactive plots.
-- fpdf: For generating PDF reports.
+- fpdf2: For generating PDF reports (in the `report` extra).
 - pandas: Assumed for DataFrame manipulation and input.
 
 Functions:
@@ -30,7 +29,7 @@ Note:
 """
 
 import contextlib
-import importlib.util
+import importlib.metadata
 import tempfile
 import time
 import warnings
@@ -41,7 +40,6 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
-from fpdf import FPDF
 from plotly.subplots import make_subplots
 from scipy.stats import gaussian_kde
 
@@ -50,6 +48,18 @@ from maui.errors import CategoryLimitError, MauiWarning
 from maui.schema import _require_columns
 
 _DAY_MS = 24 * 60 * 60 * 1000
+
+
+def _require_report_extra() -> None:
+    """Raise an ImportError if a package of the `report` extra is not installed."""
+    for package in ("fpdf2", "kaleido", "matplotlib"):
+        try:
+            importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError as error:
+            raise ImportError(
+                f"The PDF report needs {package}. Install it with: "
+                'pip install "maui-software[report]"'
+            ) from error
 
 
 def _read_days(dates: pd.Series) -> np.ndarray:
@@ -314,7 +324,9 @@ def heatmap_analysis(
 # ----------------------------------------------------------------------------
 
 
-def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool = True):
+def stacked_bar_analysis(
+    df, x_axis: str, category_column: str | None, show_plot: bool = True
+):
     """
     Generates a stacked bar plot for data distribution across a specified axis,
     optionally segmented by categories.
@@ -333,10 +345,10 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
             and `category_column`.
     x_axis : str
             The name of the column in `df` to be used for the x-axis of the stacked bar.
-    category_column : str
+    category_column : str or None
             The name of the column in `df` that contains categorical data for
             segmenting the stacked bar. Each category will be represented with
-            a different color.
+            a different color. With None, the bars are not segmented.
     show_plot : bool, optional
             If True (default), the generated plot will be immediately displayed.
             If False, the plot will not be displayed but will still be returned
@@ -363,11 +375,13 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
     >>> fig = eda.stacked_bar_analysis(df, 'landscape', 'environment')
     """
 
-    _require_columns(df, [x_axis, category_column])
+    _require_columns(df, [x_axis, category_column or x_axis])
     x, _, x_type = _sort_categories(df[x_axis])
-    data = pd.DataFrame(
-        {x_axis: x, category_column: _sort_categories(df[category_column])[0]}
-    )
+    data = pd.DataFrame({x_axis: x})
+    title = f"Amount of samples by {x_axis}"
+    if category_column is not None:
+        data[category_column] = _sort_categories(df[category_column])[0]
+        title += f" and segmented by {category_column}"
     totals = data.groupby(x_axis, observed=True).size().sort_values(ascending=False)
     order = totals.index.tolist()
 
@@ -376,7 +390,7 @@ def stacked_bar_analysis(df, x_axis: str, category_column: str, show_plot: bool 
         x=x_axis,
         color=category_column,
         opacity=0.7,
-        title=f"""Amount of samples by {x_axis} and segmented by {category_column}""",
+        title=title,
         category_orders={x_axis: order},
     )
     fig.update_layout(bargap=0.1, title_x=0.5)
@@ -510,7 +524,7 @@ def duration_analysis(df, category_column: str, duration_column: str, show_plot=
 
 
 def daily_distribution_analysis(
-    df, date_column: str, category_column: str, show_plot=True
+    df, date_column: str, category_column: str | None, show_plot=True
 ):
     """
     Analyzes and visualizes the daily distribution of samples by categories.
@@ -527,9 +541,9 @@ def daily_distribution_analysis(
     date_column : str
             The name of the column in `df` that contains date information. The values in this column
             should be in a date or datetime format.
-    category_column : str
+    category_column : str or None
             The name of the column in `df` that contains categorical data,
-            which will be used to color the bars.
+            which will be used to color the bars. With None, there is one bar per day.
     show_plot : bool, optional
             If True (default), the function will display the generated plot. If False, the plot will
             not be displayed but will still be returned.
@@ -559,12 +573,11 @@ def daily_distribution_analysis(
     >>> fig = eda.daily_distribution_analysis(df, 'dt', 'landscape')
     """
 
-    _require_columns(df, [date_column, category_column])
+    _require_columns(df, [date_column, category_column or date_column])
+    # Without a column, all the rows are in the same group.
+    groups = pd.Series("", df.index) if category_column is None else df[category_column]
     data = pd.DataFrame(
-        {
-            "day": _read_days(df[date_column]),
-            "group": _label_groups(df[category_column]),
-        }
+        {"day": _read_days(df[date_column]), "group": _label_groups(groups)}
     )
     invalid_dates_count = data["day"].isna().sum()
     if invalid_dates_count > 0:
@@ -583,9 +596,10 @@ def daily_distribution_analysis(
         counts,
         x="day",
         y="count",
-        color="group",
+        color=None if category_column is None else "group",
         opacity=0.7,
-        title=f"""Amount of samples by Day and {category_column}""",
+        title="Amount of samples by Day"
+        + ("" if category_column is None else f" and {category_column}"),
         labels={"day": date_column, "group": category_column},
         category_orders={"group": data["group"].cat.categories.tolist()},
     )
@@ -687,26 +701,22 @@ def duration_distribution(
 # ----------------------------------------------------------------------------
 
 
-class PDF(FPDF):
-    """
-    Internal class to organize the PDF generation
-    """
+def _create_pdf():
+    """Return an empty PDF with the footer of the LEEC report."""
+    from fpdf import FPDF  # in the `report` extra
 
-    def footer(self):
-        """
-        Generate footer of the PDF.
-        """
-        self.set_y(-15)
-        self.set_font("Helvetica", "I", 8)
-        self.set_text_color(128)
-        self.cell(
-            0,
-            10,
-            "Generated with <3 by Maui Software - Page " + str(self.page_no()),
-            0,
-            0,
-            "C",
-        )
+    class PDF(FPDF):
+        """A PDF with the number of each page."""
+
+        def footer(self):
+            """Generate footer of the PDF."""
+            self.set_y(-15)
+            self.set_font("Helvetica", "I", 8)
+            self.set_text_color(128)
+            text = f"Generated with <3 by Maui Software - Page {self.page_no()}"
+            self.cell(0, 10, text, align="C")
+
+    return PDF()  # A4 (210 by 297 mm)
 
 
 def create_letterhead(pdf, width, image):
@@ -773,6 +783,9 @@ def export_file_names_summary_pdf_leec(
     """
     Export a summary PDF report with analysis of file names for LEEC project.
 
+    .. deprecated:: 0.3.0
+        Use :func:`summary_report`, which works with any format of file name.
+
     Parameters
     ----------
     df : pandas.DataFrame
@@ -791,9 +804,14 @@ def export_file_names_summary_pdf_leec(
     Raises
     ------
     ImportError
-        If kaleido, from the `report` extra, is not installed.
+        If the `report` extra is not installed.
     RuntimeError
         If Chrome or Chromium is not found.
+
+    Warns
+    -----
+    DeprecationWarning
+        Always, pointing to :func:`summary_report`.
 
     Notes
     -----
@@ -814,12 +832,14 @@ def export_file_names_summary_pdf_leec(
                                            analysis_title='Audio Files Analysis')
     """
 
-    # Checked before the plots, which can take long.
-    if importlib.util.find_spec("kaleido") is None:
-        raise ImportError(
-            "The PDF report needs kaleido. Install it with: "
-            'pip install "maui-software[report]"'
-        )
+    warnings.warn(
+        "maui.eda.export_file_names_summary_pdf_leec is deprecated and will be removed "
+        'in 0.3.0; use maui.eda.summary_report(df, "report.pdf", '
+        'categories=["landscape", "environment"], format="pdf") instead.',
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    _require_report_extra()  # Checked before the plots, which can take long.
 
     categories = ["landscape", "environment"]
 
@@ -855,14 +875,14 @@ def export_file_names_summary_pdf_leec(
         subtitle = analysis_title
 
         # Create PDF
-        pdf = PDF()  # A4 (210 by 297 mm)
+        pdf = _create_pdf()
 
         # First Page of PDF
 
         # Add Page
         pdf.add_page()
 
-        # fpdf 1.7 only accepts str paths; as_file keeps them valid until the end.
+        # as_file keeps the paths valid until the end.
         data_dir = resources.files("maui") / "data"
         letterhead_cover = str(
             stack.enter_context(resources.as_file(data_dir / "letterhead_cover.png"))
@@ -928,4 +948,4 @@ def export_file_names_summary_pdf_leec(
         pdf.ln(20)
         pdf.image(f"""{temp_dir}/duration1.png""", w=w, x=(width - w) / 2)
 
-        pdf.output(file_name, "F")
+        pdf.output(file_name)

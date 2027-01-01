@@ -31,9 +31,12 @@ test_duration_distribution(sample_df)
 """
 
 import importlib
-import importlib.util
+import importlib.metadata
+import os
+import re
 import sys
 import warnings
+from html.parser import HTMLParser
 
 import numpy as np
 import pandas as pd
@@ -42,6 +45,24 @@ import pytest
 
 from maui import eda
 from maui.errors import CategoryLimitError, MauiWarning, SchemaError
+from maui.testing import make_synthetic_dataset
+
+
+def _cannot_write_pdf():
+    """Return whether the extra or Chrome is missing. CI must have both."""
+    if os.environ.get("CI"):
+        return False
+    try:
+        chromium = importlib.import_module("choreographer.browsers.chromium")
+        importlib.import_module("fpdf")
+    except ImportError:
+        return True
+    return chromium.Chromium.find_browser(skip_local=False) is None
+
+
+NEEDS_REPORT = pytest.mark.skipif(
+    _cannot_write_pdf(), reason="needs the report extra and Chrome or Chromium"
+)
 
 
 @pytest.fixture(name="sample_df_fixt")
@@ -254,6 +275,8 @@ def test_histogram_analysis_alias(sample_df_fixt):
     assert fig.to_json() == expected.to_json()
 
 
+@NEEDS_REPORT
+@pytest.mark.report
 def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
     """
     The LEEC PDF report is written without errors (LOG-E01, DEP-01).
@@ -261,10 +284,12 @@ def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
     Before 0.2.8 it raised `NameError` (call to the renamed
     `histogram_analysis`) and needed `pkg_resources`.
     """
-    pytest.importorskip("kaleido", reason="needs the report extra")
     out = tmp_path / "report.pdf"
 
-    with warnings.catch_warnings():
+    with (
+        pytest.warns(DeprecationWarning, match="summary_report"),
+        warnings.catch_warnings(),
+    ):
         # The report must not go through the deprecated alias.
         warnings.filterwarnings(
             "error", message=".*histogram_analysis.*", category=DeprecationWarning
@@ -276,15 +301,40 @@ def test_export_file_names_summary_pdf_leec(sample_df_fixt, tmp_path):
     assert out.read_bytes().startswith(b"%PDF")
 
 
-def test_DEP_04_report_without_kaleido_names_the_extra(sample_df_fixt, monkeypatch):
-    """Without kaleido, the error says how to install it."""
-    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
-
-    with pytest.raises(ImportError, match=r"maui-software\[report\]"):
-        eda.export_file_names_summary_pdf_leec(sample_df_fixt, "unused.pdf")
+def _leec_report(df, path):
+    with pytest.deprecated_call():
+        eda.export_file_names_summary_pdf_leec(df, str(path))
 
 
-def test_DEP_04_report_without_chrome_says_so(sample_df_fixt, monkeypatch, tmp_path):
+def _pdf_summary_report(df, path):
+    eda.summary_report(df, path, format="pdf", date_column="dt")
+
+
+PDF_REPORTS = pytest.mark.parametrize("report", [_leec_report, _pdf_summary_report])
+
+
+@PDF_REPORTS
+@pytest.mark.parametrize("missing", ["fpdf2", "kaleido", "matplotlib"])
+def test_DEP_04_report_without_the_extra_names_it(
+    sample_df_fixt, monkeypatch, tmp_path, report, missing
+):
+    """Without a package of the extra, the error says how to install it."""
+
+    def version(name):
+        if name == missing:
+            raise importlib.metadata.PackageNotFoundError(name)
+        return "1"
+
+    monkeypatch.setattr(importlib.metadata, "version", version)
+
+    with pytest.raises(ImportError, match=rf"{missing}.*maui-software\[report\]"):
+        report(sample_df_fixt, tmp_path / "unused.pdf")
+
+
+@PDF_REPORTS
+def test_DEP_04_report_without_chrome_says_so(
+    sample_df_fixt, monkeypatch, tmp_path, report
+):
     """Without Chrome, the error says how to install it, and no PDF is written."""
     pytest.importorskip("kaleido", reason="needs the report extra")
     chromium = importlib.import_module("choreographer.browsers.chromium")
@@ -292,7 +342,7 @@ def test_DEP_04_report_without_chrome_says_so(sample_df_fixt, monkeypatch, tmp_p
     out = tmp_path / "report.pdf"
 
     with pytest.raises(RuntimeError, match="plotly_get_chrome"):
-        eda.export_file_names_summary_pdf_leec(sample_df_fixt, str(out))
+        report(sample_df_fixt, out)
 
     assert not out.exists()
 
@@ -531,3 +581,166 @@ def test_LOG_E09_bars_and_boxes_show_rows_without_category():
     assert [trace.name for trace in colors.data] == ["A", "B", "(missing)"]
     assert list(boxes.data[0].x) == ["A", "A", "B", "(missing)", "B"]
     assert {bars.layout.xaxis.type, boxes.layout.xaxis.type} == {"category"}
+
+
+def test_LOG_E08_plots_without_category():
+    """The bars can have no category: one color, and one legend entry less."""
+    df = _eda_table()
+
+    (daily,) = eda.daily_distribution_analysis(df, "dt", None, show_plot=False).data
+    fig = eda.stacked_bar_analysis(df, "site", None, show_plot=False)
+
+    assert list(daily.y) == [2, 1, 1, 1]
+    assert len(fig.data) == 1
+    assert fig.layout.title.text == "Amount of samples by site"
+
+
+class _Resources(HTMLParser):
+    """Collect what a page loads, and its text outside scripts."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.urls, self.text, self.figures, self._tag = [], [], 0, None
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        """Keep the URLs of the tag."""
+        self._tag = tag
+        self.urls += [value for key, value in attrs if key in ("src", "href")]
+        self.figures += ("class", "figure") in attrs
+
+    def handle_data(self, data):
+        """Keep the text that the page shows."""
+        if self._tag not in ("script", "style") and data.strip():
+            self.text.append(data.strip())
+
+
+def test_LOG_E08_html_report_of_audiomoth_names(tmp_path):
+    """A format without site has a report, which loads nothing from outside."""
+    df = make_synthetic_dataset(
+        tmp_path / "wav", 5, format_name="AUDIOMOTH", interval=12 * 3600
+    )
+    df.loc[1, "duration"] = np.nan
+
+    path = eda.summary_report(df, tmp_path / "report.html")
+
+    page = path.read_text(encoding="utf-8")
+    parsed = _Resources(page)
+    assert parsed.urls == []
+    assert "@import" not in page.split("</style>")[0]
+    assert parsed.figures == page.count("Plotly.newPlot(") == 2
+    values = dict(zip(parsed.text[3:-1:2], parsed.text[4:-1:2], strict=False))
+    assert values["Recordings"] == "5"
+    assert values["Days"] == "3"
+    assert values["First day"] == "2024-01-01"
+    assert values["Last day"] == "2024-01-03"
+    assert values["Total duration"] == "4 s"
+    assert values["Mean duration"] == "1 s"
+    assert values["Without a valid duration"] == "1"
+
+
+def test_LOG_E08_html_report_by_category(tmp_path):
+    """Each category has a section; names are text, never HTML of the page."""
+    df = _eda_table(site=["São João", "São João", "</script><b>x", None, "B"])
+    logo = tmp_path / "logo.png"
+    logo.write_bytes(b"not read")
+
+    path = eda.summary_report(
+        df,
+        str(tmp_path / "report.html"),
+        ["site", "hour"],
+        title="Relatório <2024> & ação",
+        logo=logo,
+        date_column="dt",
+        include_plotlyjs="cdn",
+    )
+
+    page = path.read_text(encoding="utf-8")
+    parsed = _Resources(page)
+    script, image = sorted(parsed.urls)[::-1]
+    assert script.startswith("https://cdn.plot.ly/")
+    assert image == "data:image/png;base64,bm90IHJlYWQ="
+    assert parsed.text[:2] == ["Relatório <2024> & ação"] * 2
+    assert parsed.figures == 8
+    assert {"Overview", "By site", "By hour", "Values of site"} <= set(parsed.text)
+    assert "</script><b>x" not in page
+
+
+def test_LOG_E08_report_with_invalid_dates(tmp_path):
+    """One warning counts them, and the page does too."""
+    df = _eda_table(dt=[None, "2024-02-30", *["2024-01-02"] * 3])
+
+    with pytest.warns(MauiWarning) as caught:
+        path = eda.summary_report(
+            df, tmp_path / "report.html", ["site"], date_column="dt"
+        )
+
+    assert [str(warning.message)[:42] for warning in caught] == [
+        "2 of 5 recordings have no valid date. They"
+    ]
+    assert caught[0].filename == __file__
+    assert re.search(r"Without a valid date</dt><dd>2<", path.read_text("utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"format": "docx"}, 'must be "html" or "pdf"'),
+        ({"format": "pdf"}, r"must end in \.pdf"),
+        ({"path": "report.pdf"}, r"must end in \.html"),
+        ({"include_plotlyjs": False}, "include_plotlyjs"),
+        ({"logo": "logo.txt"}, "must be an image"),
+        ({"categories": ["nope"]}, "nope"),
+        ({"df": _eda_table().iloc[:0]}, "no recordings"),
+    ],
+)
+def test_LOG_E08_report_arguments(tmp_path, arguments, message):
+    """Invalid arguments are a ValueError, and no file is written."""
+    arguments = {"df": _eda_table(), "path": "report.html"} | arguments
+    arguments["path"] = tmp_path / arguments["path"]
+
+    with pytest.raises(ValueError, match=message):
+        eda.summary_report(**arguments, date_column="dt")
+
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("seconds", "text"),
+    [
+        (0.25, "0.25 s"),
+        (60, "1.0 min"),
+        (5400, "1.5 h"),
+        (3.6e7, "10,000.0 h"),
+        (np.nan, "unknown"),
+    ],
+)
+def test_LOG_E08_report_durations(tmp_path, seconds, text):
+    """The unit suits the size of the duration."""
+    df = _eda_table(duration=seconds)
+
+    path = eda.summary_report(df, tmp_path / "report.html", date_column="dt")
+
+    assert f"Mean duration</dt><dd>{text}</dd>" in path.read_text("utf-8")
+
+
+@NEEDS_REPORT
+@pytest.mark.report
+def test_LOG_E08_DEP_05_pdf_report(tmp_path):
+    """The PDF has a page per section, and accents outside Latin-1."""
+    df = _eda_table()
+
+    path = eda.summary_report(
+        df,
+        tmp_path / "report.pdf",
+        ["site"],
+        title="Relatório: Łódź, Ωμέγα",
+        logo="maui/data/letterhead.png",
+        format="pdf",
+        date_column="dt",
+    )
+
+    data = path.read_bytes()
+    assert data.startswith(b"%PDF")
+    assert len(re.findall(rb"/Type /Page\b", data)) == 3
+    assert b"DejaVuSans" in data
