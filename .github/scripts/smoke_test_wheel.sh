@@ -43,6 +43,7 @@ required = [
     "maui/formats/formats.yaml",
     "maui/data/letterhead.png",
     "maui/data/letterhead_cover.png",
+    "maui/data/logo_white.svg",
 ]
 forbidden = (".zip", ".ipynb", ".pyc", "/logo/", "/audio_samples/", "__pycache__")
 missing = [name for name in required if name not in names]

@@ -44,6 +44,7 @@ import plotly.graph_objs as go
 import pytest
 
 from maui import eda
+from maui.eda._report import _make_sections
 from maui.errors import CategoryLimitError, MauiWarning, SchemaError
 from maui.testing import make_synthetic_dataset
 
@@ -628,10 +629,11 @@ def test_LOG_E08_html_report_of_audiomoth_names(tmp_path):
 
     page = path.read_text(encoding="utf-8")
     parsed = _Resources(page)
-    assert parsed.urls == []
+    (maui_logo,) = parsed.urls
+    assert maui_logo.startswith("data:image/svg+xml;base64,")
     assert "@import" not in page.split("</style>")[0]
     assert parsed.figures == page.count('class="plotly-graph-div"') == 2
-    values = dict(zip(parsed.text[3:-1:2], parsed.text[4:-1:2], strict=False))
+    values = dict(re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", page))
     assert values["Recordings"] == "5"
     assert values["Days"] == "3"
     assert values["First day"] == "2024-01-01"
@@ -659,12 +661,14 @@ def test_LOG_E08_html_report_by_category(tmp_path):
 
     page = path.read_text(encoding="utf-8")
     parsed = _Resources(page)
-    script, image = sorted(parsed.urls)[::-1]
+    _, image, script = parsed.urls
     assert script.startswith("https://cdn.plot.ly/")
     assert image == "data:image/png;base64,bm90IHJlYWQ="
     assert parsed.text[:2] == ["Relatório <2024> & ação"] * 2
     assert parsed.figures == 8
-    assert {"Overview", "By site", "By hour", "Values of site"} <= set(parsed.text)
+    assert {"1. Overview", "2. By site", "3. By hour", "Values of site"} <= set(
+        parsed.text
+    )
     assert "</script><b>x" not in page
 
 
@@ -758,3 +762,31 @@ def test_LOG_E07_heatmap_boolean_categories(values):
     size = len(set(values))
     assert fig.data[0].z.shape == (size, size)
     assert fig.data[0].z.sum() == table["count"].sum() == 5
+
+
+def test_LOG_E08_report_colors_follow_the_category():
+    """Each category has one color in all the figures; the small ones share one."""
+    sizes = {f"s{i:02}": 20 - i for i in range(10)}
+    df = pd.DataFrame(
+        {
+            "date": pd.date_range("2024-01-01", periods=sum(sizes.values())),
+            "duration": 60.0,
+            "site": [site for site, size in sizes.items() for _ in range(size)],
+            "env": "forest",
+        },
+        index=[0] * sum(sizes.values()),
+    )
+    df.iloc[-1, 2] = None
+    dated = df["date"] > "2024-01-05"
+
+    sections = dict(_make_sections(df, dated, ["site", "env"], "date", "duration"))
+
+    by_site = sections["By site"][2].data
+    by_env = sections["By env"][0].data
+    colors = {trace.name: trace.marker.color for trace in by_site}
+    assert list(colors) == [*list(sizes)[:7], "(other)", "(missing)"]
+    assert len(set(colors.values())) == 9
+    assert {trace.name: trace.marker.color for trace in by_env} == colors
+    assert sum(sum(trace.y) for trace in by_site) == dated.sum()
+    bars, boxes, _ = sections["By site"]
+    assert bars.layout.xaxis.categoryarray == boxes.layout.xaxis.categoryarray

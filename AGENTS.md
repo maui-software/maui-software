@@ -129,12 +129,23 @@ audio file:
   case there. When you fix a function in `CHANGES_INPUT`, remove its entry.
 - `tests-local/`, `docs/build/` and `tmp_maui_ac_files/` are local/scratch
   outputs, so don't treat them as source. `dist/` holds built wheels (ignored by
+<<<<<<< HEAD
   git). Sphinx writes `docs/source/generated/`, which git ignores. Tests write
   only to `tmp_path`; CI fails if a test run leaves files in the repository.
 - The wheel ships only the code, `files_formats.yaml` and the PDF letterheads
   (`exclude` in `pyproject.toml`). A new data file the code reads at run time
   must be kept out of that list and added to the required files in
   `.github/scripts/smoke_test_wheel.sh`.
+=======
+  git). `docs/source/generated/` is still tracked in git (until task F1.12
+  removes it): after a local docs build, delete newly generated `.rst` files so
+  they do not end up in a commit. Tests write only to `tmp_path`; CI fails if a
+  test run leaves files in the repository.
+- The wheel ships only the code, `files_formats.yaml`, the PDF letterheads and
+  the logo of the report (`exclude` in `pyproject.toml`). A new data file the
+  code reads at run time must be kept out of that list and added to the required
+  files in `.github/scripts/smoke_test_wheel.sh`.
+>>>>>>> feat/summary-report
 - Text files use LF (`.gitattributes`). `.git-blame-ignore-revs` lists the
   commits that reformat the code.
 - `mypy` and `numpydoc lint` skip the modules from before 0.3.0, listed in

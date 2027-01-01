@@ -90,12 +90,13 @@ names the PR as `#<number>`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** code (the HTML and PDF report, and the change from
-  fpdf to fpdf2), docstrings, documentation and tests.
+  fpdf to fpdf2, with the colors of the maui logo), docstrings, documentation
+  and tests.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer decided the function and its formats in
   the development plan (F1.11), and authorized the agent to merge the PRs of
   Phase 1 when all the checks pass.
-- **Verification:** 419 tests pass, and 1 fails as expected, on Python 3.12 with
+- **Verification:** 420 tests pass, and 1 fails as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions and the text dtype of
   pandas 3, and on 3.14 with the newest versions (network test deselected). The
   AI also looked at the rendered HTML and PDF reports.

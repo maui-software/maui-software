@@ -705,9 +705,10 @@ nada se perde.
   `date`, que todo formato de `maui.formats` produz). A fonte do PDF é a DejaVu
   que vem com o matplotlib, já instalado pelo scikit-maad: entra no extra
   `report`, sem aumentar o wheel. Na CI, os testes do PDF não são pulados. O
-  HTML guarda um valor por arquivo nas caixas e nas barras (cerca de 70 MB por
-  milhão de gravações com duas categorias); a pré-agregação é da `F4.3`
-  (`PERF-V02`).
+  relatório tem a identidade do maui (logo, cores e gráficos com uma paleta
+  própria, a pedido do mantenedor), com a estrutura do relatório do LEEC. O HTML
+  guarda um valor por arquivo nas caixas e nas barras (cerca de 70 MB por milhão
+  de gravações com duas categorias); a pré-agregação é da `F4.3` (`PERF-V02`).
 - **Depende de:** `F1.5`, `F1.8`, `F1.10`.
 
 ### F1.12 · Documentação e higiene (M)
