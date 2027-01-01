@@ -43,7 +43,9 @@ FIND_PROBLEMS = """() => {
       problems.push(`${name} has ${size} px`);
     if (box.left < -1 || box.right > width + 1)
       problems.push(`${name} goes from ${box.left | 0} to ${box.right | 0} px`);
-    if (style.overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1)
+    const wide = element.scrollWidth > element.clientWidth + 1;
+    const tall = element.scrollHeight > element.clientHeight + 2;
+    if ((wide && style.overflowX !== "visible") || (tall && style.overflowY !== "visible"))
       problems.push(`${name} is cut by its own box`);
   }
   return problems;
@@ -94,6 +96,12 @@ def check(browser, url, name, size, directory):
         page.add_init_script(TOUCH_SCREEN)
     errors = []
     page.on("pageerror", lambda error: errors.append(f"script error: {error}"))
+    page.on(
+        "console",
+        lambda message: (
+            message.type == "error" and errors.append(f"console error: {message.text}")
+        ),
+    )
     page.goto(url)
     page.wait_for_timeout(2000)
     page.screenshot(path=directory / f"{name}.png", full_page=True)
