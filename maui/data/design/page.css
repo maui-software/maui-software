@@ -1,0 +1,146 @@
+/* The look of the HTML pages of maui. It needs tokens.css. Written for a phone
+   first; the media query adds what a wider screen has room for. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--maui-color-background);
+  color: var(--maui-color-text);
+  color-scheme: light;
+  font-family: var(--maui-font-family);
+  font-size: var(--maui-font-size-body);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+}
+.maui-header {
+  background: var(--maui-color-navy);
+  padding: var(--maui-space-3);
+}
+.maui-header img {
+  display: block;
+  width: 100%;
+  max-width: var(--maui-size-content);
+  height: 72px;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: left;
+}
+/* The four brand colors, as on the letterhead. */
+.maui-stripe {
+  height: var(--maui-size-stripe);
+  background: linear-gradient(
+    to right,
+    var(--maui-color-navy) 25%,
+    var(--maui-color-blue) 25% 50%,
+    var(--maui-color-olive) 50% 75%,
+    var(--maui-color-lime) 75%
+  );
+}
+.maui-page {
+  max-width: calc(var(--maui-size-content) + 2 * var(--maui-space-3));
+  margin: 0 auto;
+  padding: var(--maui-space-4) var(--maui-space-3);
+}
+.maui-logo {
+  display: block;
+  max-width: 160px;
+  max-height: 72px;
+  margin-bottom: var(--maui-space-3);
+}
+h1,
+h2,
+h3 {
+  color: var(--maui-color-navy);
+  line-height: 1.25;
+}
+h1 {
+  margin: 0;
+  font-size: calc(var(--maui-font-size-title) * 0.75);
+}
+h2 {
+  margin: var(--maui-space-5) 0 var(--maui-space-3);
+  padding-bottom: var(--maui-space-2);
+  border-bottom: var(--maui-size-accent) solid var(--maui-color-blue);
+  font-size: var(--maui-font-size-heading);
+}
+h3 {
+  margin: var(--maui-space-4) 0 var(--maui-space-1);
+  font-size: var(--maui-font-size-figure);
+}
+a {
+  color: var(--maui-color-blue);
+}
+.maui-note {
+  color: var(--maui-color-text-muted);
+  font-size: var(--maui-font-size-small);
+}
+/* Numbers: two per row on a phone, more on wider screens. */
+.maui-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: var(--maui-space-2);
+  margin: var(--maui-space-4) 0;
+}
+.maui-numbers > div {
+  min-width: 0;
+  padding: var(--maui-space-2) var(--maui-space-3);
+  border-top: var(--maui-size-accent) solid var(--maui-color-blue);
+  background: var(--maui-color-surface);
+}
+.maui-numbers dt {
+  color: var(--maui-color-text-muted);
+  font-size: var(--maui-font-size-small);
+}
+.maui-numbers dd {
+  margin: 0;
+  color: var(--maui-color-navy);
+  font-size: calc(var(--maui-font-size-number) * 0.8);
+  font-weight: bold;
+}
+.maui-figure {
+  margin: 0;
+}
+/* On a touch screen, the buttons of plotly cover the plot. page.js sets the class. */
+.maui-touch .modebar-container {
+  display: none;
+}
+@media (max-width: 639px) {
+  .modebar-container {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .maui-header img {
+    height: 112px;
+  }
+  .maui-logo {
+    float: right;
+    max-width: 200px;
+    margin: 0 0 var(--maui-space-3) var(--maui-space-4);
+  }
+  h1 {
+    font-size: var(--maui-font-size-title);
+  }
+  .maui-numbers {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--maui-space-3);
+    clear: both;
+  }
+  .maui-numbers dd {
+    font-size: var(--maui-font-size-number);
+  }
+}
+@media print {
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .maui-figure,
+  .maui-numbers > div {
+    break-inside: avoid;
+  }
+}

@@ -702,13 +702,15 @@ nada se perde.
   `include_plotlyjs="cdn"`), funciona com um catálogo AudioMoth sintético e com
   acentos; o PDF fica sob o marcador `report` e é pulado sem Chrome.
 - **Na implementação:** a coluna de data é um argumento (`date_column`, padrão
-  `date`, que todo formato de `maui.formats` produz). A fonte do PDF é a DejaVu
-  que vem com o matplotlib, já instalado pelo scikit-maad: entra no extra
-  `report`, sem aumentar o wheel. Na CI, os testes do PDF não são pulados. O
-  relatório tem a identidade do maui (logo, cores e gráficos com uma paleta
-  própria, a pedido do mantenedor), com a estrutura do relatório do LEEC. O HTML
-  guarda um valor por arquivo nas caixas e nas barras (cerca de 70 MB por milhão
-  de gravações com duas categorias); a pré-agregação é da `F4.3` (`PERF-V02`).
+  `date`, que todo formato de `maui.formats` produz). A fonte do PDF é a
+  Helvetica ou, se o texto tiver letras fora do Latin-1, a DejaVu que vem com o
+  matplotlib, já instalado pelo scikit-maad: entra no extra `report`, sem
+  aumentar o wheel. Na CI, os testes do PDF não são pulados. O relatório tem a
+  identidade do maui (logo e as cores do papel timbrado do relatório do LEEC, a
+  pedido do mantenedor), com a estrutura daquele relatório. As regras ficam em
+  `DESIGN.md`, e os valores, em `maui/data/design/`. O HTML guarda um valor por
+  arquivo nas caixas e nas barras (cerca de 70 MB por milhão de gravações com
+  duas categorias); a pré-agregação é da `F4.3` (`PERF-V02`).
 - **Depende de:** `F1.5`, `F1.8`, `F1.10`.
 
 ### F1.12 · Documentação e higiene (M)

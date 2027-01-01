@@ -1,0 +1,40 @@
+/* The design tokens of maui as CSS variables. tokens.json has the same values, and
+   DESIGN.md explains them. */
+:root {
+  --maui-color-navy: #1b407f;
+  --maui-color-blue: #1b76db;
+  --maui-color-olive: #73911b;
+  --maui-color-lime: #92b706;
+  --maui-color-text: #1f2a3d;
+  --maui-color-text-muted: #566176;
+  --maui-color-text-inverse: #ffffff;
+  --maui-color-background: #ffffff;
+  --maui-color-surface: #f3f6fb;
+  --maui-color-line: #c5ccd9;
+  --maui-color-grid: #e6eaf1;
+  --maui-color-other: #8a93a5;
+  --maui-color-missing: #c5ccd9;
+  --maui-chart-1: #1b76db;
+  --maui-chart-2: #92b706;
+  --maui-chart-3: #1b407f;
+  --maui-chart-4: #73911b;
+  --maui-chart-5: #a8489c;
+  --maui-chart-6: #d9652b;
+  --maui-chart-7: #189aa8;
+  --maui-chart-8: #c23b4e;
+  --maui-font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --maui-font-size-small: 0.875rem;
+  --maui-font-size-body: 1rem;
+  --maui-font-size-figure: 1.125rem;
+  --maui-font-size-number: 1.5rem;
+  --maui-font-size-heading: 1.5rem;
+  --maui-font-size-title: 2.25rem;
+  --maui-space-1: 4px;
+  --maui-space-2: 8px;
+  --maui-space-3: 16px;
+  --maui-space-4: 24px;
+  --maui-space-5: 48px;
+  --maui-size-content: 1000px;
+  --maui-size-stripe: 8px;
+  --maui-size-accent: 3px;
+}

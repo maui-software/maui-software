@@ -610,7 +610,7 @@ class _Resources(HTMLParser):
         """Keep the URLs of the tag."""
         self._tag = tag
         self.urls += [value for key, value in attrs if key in ("src", "href")]
-        self.figures += ("class", "figure") in attrs
+        self.figures += ("class", "maui-figure") in attrs
 
     def handle_data(self, data):
         """Keep the text that the page shows."""
@@ -734,12 +734,13 @@ def test_LOG_E08_report_durations(tmp_path, seconds, text):
 @pytest.mark.report
 def test_LOG_E08_DEP_05_pdf_report(tmp_path):
     """The PDF has a page per section, and accents outside Latin-1."""
-    df = _eda_table()
+    long_name = "name_of_the_place_of_the_recorder"
+    df = _eda_table().rename(columns={"site": long_name})
 
     path = eda.summary_report(
         df,
         tmp_path / "report.pdf",
-        ["site"],
+        [long_name],
         title="Relatório: Łódź, Ωμέγα",
         logo="maui/data/letterhead.png",
         format="pdf",
@@ -750,6 +751,10 @@ def test_LOG_E08_DEP_05_pdf_report(tmp_path):
     assert data.startswith(b"%PDF")
     assert len(re.findall(rb"/Type /Page\b", data)) == 3
     assert b"DejaVuSans" in data
+
+    eda.summary_report(df, path, [long_name], format="pdf", date_column="dt")
+
+    assert b"DejaVuSans" not in path.read_bytes()
 
 
 @pytest.mark.parametrize("values", [[True, False, True, True, False], [True] * 5])
@@ -781,12 +786,45 @@ def test_LOG_E08_report_colors_follow_the_category():
 
     sections = dict(_make_sections(df, dated, ["site", "env"], "date", "duration"))
 
-    by_site = sections["By site"][2].data
-    by_env = sections["By env"][0].data
+    by_site = sections["By site"][2][1].data
+    by_env = sections["By env"][0][1].data[:-1]
     colors = {trace.name: trace.marker.color for trace in by_site}
     assert list(colors) == [*list(sizes)[:7], "(other)", "(missing)"]
     assert len(set(colors.values())) == 9
     assert {trace.name: trace.marker.color for trace in by_env} == colors
     assert sum(sum(trace.y) for trace in by_site) == dated.sum()
-    bars, boxes, _ = sections["By site"]
+    bars, boxes = (figure for _, figure in sections["By site"][:2])
+    assert list(bars.data[-1].text) == [
+        "20",
+        "19",
+        *map(str, range(18, 11, -1)),
+        "10",
+        "1",
+    ]
     assert bars.layout.xaxis.categoryarray == boxes.layout.xaxis.categoryarray
+
+
+def test_LOG_E08_report_shortens_long_names():
+    """Long names keep their end, where the number of a site is."""
+    site = "Fazenda Santa Maria do Rio "
+    df = _eda_table(site=[f"{site}1", f"{site}1", f"{site}2", f"{site}2", "short"])
+    has_date = pd.Series(True, df.index)
+
+    sections = dict(_make_sections(df, has_date, ["site"], "dt", "duration"))
+
+    (_, bars), _, (_, daily) = sections["By site"]
+    expected = {"Fazenda S...do Rio 1", "Fazenda S...do Rio 2", "short"}
+    assert set(bars.layout.xaxis.ticktext) == expected
+    assert {trace.name for trace in daily.data} == expected
+
+
+def test_LOG_E08_report_has_no_line_around_thin_bars():
+    """A white line around the bars of the days makes them pale on a phone."""
+    df = _eda_table()
+    has_date = pd.Series(True, df.index)
+
+    sections = dict(_make_sections(df, has_date, ["site"], "dt", "duration"))
+
+    thin = [figure for _, figure in sections["Overview"]] + [sections["By site"][2][1]]
+    bars = [t for figure in thin for t in figure.data if t.type != "scatter"]
+    assert {trace.marker.line.width for trace in bars} == {0}
