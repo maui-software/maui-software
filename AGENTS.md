@@ -133,10 +133,10 @@ audio file:
   removes it): after a local docs build, delete newly generated `.rst` files so
   they do not end up in a commit. Tests write only to `tmp_path`; CI fails if a
   test run leaves files in the repository.
-- The wheel ships only the code, `files_formats.yaml` and the PDF letterheads
-  (`exclude` in `pyproject.toml`). A new data file the code reads at run time
-  must be kept out of that list and added to the required files in
-  `.github/scripts/smoke_test_wheel.sh`.
+- The wheel ships only the code, `files_formats.yaml`, the PDF letterheads and
+  the logo of the report (`exclude` in `pyproject.toml`). A new data file the
+  code reads at run time must be kept out of that list and added to the required
+  files in `.github/scripts/smoke_test_wheel.sh`.
 - Text files use LF (`.gitattributes`). `.git-blame-ignore-revs` lists the
   commits that reformat the code.
 - `mypy` and `numpydoc lint` skip the modules from before 0.3.0, listed in
