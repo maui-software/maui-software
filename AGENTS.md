@@ -190,7 +190,10 @@ AI use. That includes the AI used to build the software their results depend on.
 - A `PostToolUse` hook (`.claude/hooks/python-lint.sh`) runs `ruff format` on
   every `.py` file Claude writes or edits, then feeds the `ruff check` output
   back into context. Fix what it reports in the code you touched.
-- Project skills:
+- Project skills (plain Markdown and scripts, so any agent can follow them):
+  - `maui-pull-request` is the whole procedure of a change: the checks before
+    the push, the reviews, and what needs the authorization of the maintainer.
+    Read it before you open, update or merge a PR.
   - `maui-public-api` is the checklist for adding, renaming or removing a public
     function.
   - `maui-design` is how to make anything visual: the steps, and the script that
@@ -203,7 +206,9 @@ AI use. That includes the AI used to build the software their results depend on.
 
 ## Branches and releases
 
-- Work on feature branches that merge into `development`. Every PR updates
+- Work on feature branches that merge into `development`, one small PR per task,
+  with the `maui-pull-request` skill. Merges, tags, releases, GitHub settings
+  and deletions need the authorization of the maintainer. Every PR updates
   `AI_USAGE.md` (see above). CI (`.github/workflows/main_pr_from_dev.yml`)
   rejects any PR into `main` whose head isn't `development`.
 - `tests.yml` runs on pushes and PRs to `main`/`development`: a `lint` job

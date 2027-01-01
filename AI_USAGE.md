@@ -65,17 +65,19 @@ names the PR as `#<number>`.
 - **Files:** `docs/`, `CONTRIBUTING.md`, `README.md`, `AGENTS.md`,
   `CITATION.cff`, `CHANGELOG.md`, `.gitignore`, `pyproject.toml`,
   `.github/workflows/`, `.claude/skills/maui-release/SKILL.md`,
-  `review/12-plano.md`, and docstrings in `maui/eda/`, `maui/visualizations/`,
-  `maui/acoustic_indices/` and `maui/samples/`.
+  `.claude/skills/maui-pull-request/`, `review/12-plano.md`, and docstrings in
+  `maui/eda/`, `maui/visualizations/`, `maui/acoustic_indices/` and
+  `maui/samples/`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
-- **Nature of assistance:** documentation, docstrings, and the configuration of
-  the docs build and of the release check.
+- **Nature of assistance:** documentation, docstrings, the configuration of the
+  docs build and of the release check, and the instructions and scripts for the
+  pull requests of AI agents.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer set the task in the development plan
   (F1.12), approved the removal of the files, and authorized the agent to merge
   the PRs of Phase 1 when all the checks pass.
-- **Verification:** the docs build from a clean clone with no warnings. 420
+- **Verification:** the docs build from a clean clone with no warnings. 437
   tests pass, and 1 fails as expected, on Python 3.12 with the lock, on 3.11
   with the lowest declared versions, and on 3.14 with the newest versions
   (network test deselected).
