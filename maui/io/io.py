@@ -114,7 +114,7 @@ def get_audio_info(
         file_dict = _read_name(parser, audio_path, date_time_func)
 
         if store_duration:
-            # Usa o with para garantir o fechamento do arquivo após acessar a duração
+            # Close the file after reading the duration.
             with audioread.audio_open(audio_path) as x:
                 duration = x.duration
             file_dict["duration"] = duration

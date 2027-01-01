@@ -699,6 +699,19 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
   `eda.summary_report(catalog, path, categories=[...], title=..., logo=None, format="html")`,
   sem colunas nem papel timbrado fixos.
 
+### LOG-E09 · P1 · ✅ Linhas sem categoria somem dos gráficos
+
+- Achado na `F1.10`. `stacked_bar_analysis`, `daily_distribution_analysis`,
+  `duration_analysis` e `heatmap_analysis` descartam, sem aviso, as linhas sem
+  valor na coluna da categoria, e as contagens ficam menores que o catálogo.
+- **Correção:** uma categoria "(missing)", como nos gráficos de `visualizations`
+  (`F1.9`).
+
+### LOG-E10 · P1 · ✅ `heatmap_analysis` troca os eixos
+
+- Achado na `F1.10`. O `px.imshow` põe o índice da tabela no eixo y, e o índice
+  era `x_axis`. A docstring diz o contrário.
+
 ---
 
 ## `maui.samples` — [audio_samples.py](../maui/samples/audio_samples.py)
