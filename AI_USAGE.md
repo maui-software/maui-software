@@ -86,20 +86,24 @@ names the PR as `#<number>`.
 - **Files:** `maui/eda/_report.py`, `maui/eda/eda.py`, `maui/eda/__init__.py`,
   `pyproject.toml`, `poetry.lock`, `tests/test_eda.py`,
   `tests/test_contract.py`, `tests/test_packaging.py`, `README.md`,
-  `docs/source/index.rst`, `AGENTS.md`, `CHANGELOG.md`, `review/12-plano.md`.
+  `docs/source/index.rst`, `AGENTS.md`, `CHANGELOG.md`, `review/12-plano.md`,
+  `DESIGN.md`, `maui/_design.py`, `maui/data/design/`, `tests/test_design.py`,
+  `.claude/skills/maui-design/`, `.github/scripts/smoke_test_wheel.sh`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** code (the HTML and PDF report, and the change from
-  fpdf to fpdf2, with the colors of the maui logo), docstrings, documentation
-  and tests.
+  fpdf to fpdf2, with the brand colors), the design rules and the reusable
+  design files, docstrings, documentation and tests.
 - **Extent:** majority. AI-written.
 - **Human oversight:** the maintainer decided the function and its formats in
   the development plan (F1.11), and authorized the agent to merge the PRs of
-  Phase 1 when all the checks pass.
-- **Verification:** 420 tests pass, and 1 fails as expected, on Python 3.12 with
+  Phase 1 when all the checks pass. They reviewed two versions of the report,
+  and chose its identity and its colors.
+- **Verification:** 437 tests pass, and 1 fails as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions and the text dtype of
   pandas 3, and on 3.14 with the newest versions (network test deselected). The
-  AI also looked at the rendered HTML and PDF reports.
+  AI also looked at the rendered PDF, and at the HTML on a phone, a tablet and a
+  desktop size, with a script that checks the layout.
 
 ### 2027-01-01 · Fix the counts, days and axes of the eda plots (F1.10)
 

@@ -15,7 +15,16 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-from maui._columns import _label_groups
+from maui._columns import _label_groups, _sort_categories
+from maui._design import (
+    CHART_COLORS,
+    COLORS,
+    LOGO,
+    STRIPE,
+    plot_layout,
+    read_css,
+    read_js,
+)
 from maui.eda.eda import (
     _read_days,
     _require_report_extra,
@@ -27,32 +36,9 @@ from maui.eda.eda import (
 from maui.errors import MauiWarning
 from maui.schema import DATE, DURATION, _require_columns
 
-# The package is always a directory: matplotlib and plotly also need it.
-_MAUI_LOGO = Path(__file__).parent.parent / "data" / "logo_white.svg"
+# Title and figures of each section. Each figure has its own title.
+_Sections = list[tuple[str, list[tuple[str, go.Figure]]]]
 
-# Title and figures of each section.
-_Sections = list[tuple[str, list[go.Figure]]]
-
-# The colors of the maui logo, and two between them.
-_NAVY = "#272f51"
-_TEAL = "#1cbd9f"
-_DARK_TEAL = "#12977f"
-_BLUE = "#4656b0"
-_STRIPE = (_NAVY, _BLUE, _DARK_TEAL, _TEAL)
-_GRAY = "#5b6178"
-
-# Colors of the categories, in this order. Neighbors are easy to tell apart, also
-# with color blindness, and all have a contrast of 3:1 with white.
-_CATEGORY_COLORS = (
-    _DARK_TEAL,
-    _BLUE,
-    "#cc7a1a",
-    "#b04a8f",
-    "#7d9b1e",
-    "#3b92d6",
-    "#c8503f",
-    "#8468c9",
-)
 _OTHER = "(other)"
 _DAY = "(day)"  # a name that no column of the user has
 
@@ -68,28 +54,12 @@ _PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
-body {{ font-family: "Helvetica Neue", Arial, sans-serif; color: {navy};
-  background: #fff; margin: 0; line-height: 1.5; }}
-.band {{ background: {navy}; padding: 20px 16px; }}
-.band img {{ display: block; height: 110px; max-width: 1000px; margin: 0 auto;
-  object-position: left; object-fit: contain; width: 100%; }}
-.stripe {{ height: 8px; background: linear-gradient(to right, {stripe}); }}
-main {{ max-width: 1000px; margin: 0 auto; padding: 24px 16px; }}
-.logo {{ float: right; max-width: 200px; max-height: 90px; margin-left: 16px; }}
-h1 {{ margin: 0; font-size: 2em; line-height: 1.2; overflow-wrap: anywhere; }}
-h2 {{ margin: 48px 0 8px; border-bottom: 3px solid {teal}; padding-bottom: 6px; }}
-.note {{ color: {gray}; }}
-dl {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 16px; clear: both; }}
-dl div {{ border-top: 3px solid {teal}; background: #f4f6f9; padding: 10px 12px; }}
-dt {{ color: {gray}; font-size: 0.85em; }}
-dd {{ margin: 2px 0 0; font-size: 1.5em; font-weight: bold; }}
-@media print {{ * {{ print-color-adjust: exact; }}
-  .figure {{ break-inside: avoid; }} }}
-</style>
+{css}</style>
 </head>
 <body>
 {body}
+<script>
+{js}</script>
 </body>
 </html>
 """
@@ -135,44 +105,79 @@ def _color_groups(values: pd.Series) -> tuple[pd.Series, dict[str, str]]:
     missing = labels[values.isna()].unique().tolist()
     counts = labels[values.notna()].value_counts()
     largest = counts.index[counts > 0].tolist()
-    if len(largest) > len(_CATEGORY_COLORS):
-        largest = largest[: len(_CATEGORY_COLORS) - 1]
-    colors = dict(zip(largest, _CATEGORY_COLORS, strict=False))
+    if len(largest) > len(CHART_COLORS):
+        largest = largest[: len(CHART_COLORS) - 1]
+    colors = dict(zip(largest, CHART_COLORS, strict=False))
     groups = labels.astype(object).where(labels.isin([*largest, *missing]), _OTHER)
     if (groups == _OTHER).any():
-        colors.setdefault(_OTHER, "#8b90a3")
-    return groups, colors | dict.fromkeys(missing, "#c3c7d3")
+        colors.setdefault(_OTHER, COLORS["other"])
+    return groups, colors | dict.fromkeys(missing, COLORS["missing"])
+
+
+def _shorten(text: str, length: int = 20) -> str:
+    """Return the text without its middle, if it is longer than `length`.
+
+    The names of sites often start the same way and end with a number.
+    """
+    if len(text) <= length:
+        return text
+    end = (length - 3) // 2
+    return f"{text[: length - 3 - end].rstrip()}...{text[-end:].lstrip()}"
 
 
 def _style_figure(
-    figure: go.Figure, title: str, y_title: str, colors: dict[str, str] | None = None
+    figure: go.Figure, y_title: str, colors: dict[str, str] | None = None
 ) -> go.Figure:
-    """Give the figure the look of the report, and return it."""
+    """Give the figure the look of maui, and return it."""
     if colors:
         # The same order in the bars, the legend and every figure.
         names = list(colors)
         figure.data = sorted(figure.data, key=lambda trace: names.index(trace.name))
     for trace in figure.data:
-        color = (colors or {}).get(trace.name, _DARK_TEAL)
         if trace.type == "scatter":
-            trace.line = {"color": _NAVY, "width": 2}
-        else:
-            trace.marker.color = color
-            trace.opacity = 1
-        if trace.type in ("bar", "histogram"):
+            trace.line = {"color": COLORS["navy"], "width": 2}
+            continue
+        trace.marker.color = (colors or {}).get(trace.name, CHART_COLORS[0])
+        trace.opacity = 1
+        if trace.type != "box":
             trace.marker.opacity = 1
-            trace.marker.line = {"color": "white", "width": 1}
-    figure.update_layout(
-        template="plotly_white",
-        title={"text": f"<b>{html.escape(title)}</b>", "x": 0, "xref": "container"},
-        title_font_size=16,
-        font={"family": "Helvetica Neue, Arial, sans-serif", "color": _NAVY},
-        margin={"l": 60, "r": 20, "t": 50, "b": 50},
-        colorway=_CATEGORY_COLORS,
-    )
-    figure.update_xaxes(title=None, showgrid=False, linecolor="#c3c7d3")
-    figure.update_yaxes(title=y_title, gridcolor="#e6e8ee", zeroline=False)
+            # A white line around thin bars, on a phone, would make them pale.
+            trace.marker.line = {"width": 0}
+    figure.update_layout(plot_layout(), bargap=0.1)
+    figure.for_each_trace(lambda trace: trace.update(name=_shorten(trace.name or "")))
+    figure.update_xaxes(title=None)
+    figure.update_yaxes(title=y_title)
     return figure
+
+
+def _write_totals(figure: go.Figure, values: pd.Series) -> None:
+    """Write the number of recordings above each bar, if there is room for it."""
+    totals = _sort_categories(values)[0].value_counts()
+    totals = totals[totals > 0]
+    if len(totals) <= 12:
+        figure.add_scatter(
+            x=totals.index,
+            y=totals,
+            text=[f"{total:,}" for total in totals],
+            mode="text",
+            textposition="top center",
+            cliponaxis=False,
+            showlegend=False,
+            hoverinfo="skip",
+        )
+        # Plotly leaves no room for text above the bars.
+        figure.update_yaxes(range=[0, totals.max() * 1.12])
+
+
+def _shorten_ticks(figure: go.Figure) -> None:
+    """Write short names on the axis of the categories."""
+    names = figure.layout.xaxis.categoryarray
+    if any(isinstance(name, str) and len(name) > 20 for name in names):
+        figure.update_xaxes(
+            tickmode="array",
+            tickvals=names,
+            ticktext=[_shorten(str(name)) for name in names],
+        )
 
 
 def _make_sections(
@@ -189,51 +194,50 @@ def _make_sections(
     durations = duration_distribution(
         df, show_plot=False, duration_column=duration_column
     )
-    _style_figure(durations, "Distribution of the durations", "Probability density")
-    durations.update_xaxes(title=seconds)
+    _style_figure(durations, "Probability density").update_xaxes(title=seconds)
     sections: _Sections = [
         (
             "Overview",
-            [_style_figure(daily, "Recordings per day", "Recordings"), durations],
+            [
+                ("Recordings per day", _style_figure(daily, "Recordings")),
+                ("Distribution of the durations", durations),
+            ],
         )
     ]
     groups = {column: _color_groups(df[column]) for column in categories}
     for i, column in enumerate(categories):
-        bars, title, colors = df, f"Recordings by {column}", None
+        data, title, colors = df, f"Recordings by {column}", None
         other = None
         if len(categories) > 1:
             # Each category is divided by the next one.
             other = categories[(i + 1) % len(categories)]
             title += f", divided by {other}"
-            bars = df[[column]].copy()
-            bars[other], colors = groups[other]
+            data = df[[column]].copy()
+            data[other], colors = groups[other]
         days = dates.copy()
         days[column], day_colors = groups[column]
-        figures = [
-            _style_figure(
-                stacked_bar_analysis(bars, column, other, show_plot=False),
-                title,
-                "Recordings",
-                colors,
-            ),
-            _style_figure(
-                duration_analysis(df, column, duration_column, show_plot=False),
-                f"Durations by {column}",
-                seconds,
-            ),
-            _style_figure(
-                daily_distribution_analysis(
-                    days[has_date], _DAY, column, show_plot=False
-                ),
-                f"Recordings per day, by {column}",
-                "Recordings",
-                day_colors,
-            ),
-        ]
+
+        bars = stacked_bar_analysis(data, column, other, show_plot=False)
+        _style_figure(bars, "Recordings", colors)
+        bars.update_traces(marker_line={"color": COLORS["background"], "width": 1})
+        _write_totals(bars, df[column])
+        boxes = duration_analysis(df, column, duration_column, show_plot=False)
+        _style_figure(boxes, seconds)
         # The largest category first, as in the bars.
-        figures[1].update_xaxes(
-            categoryorder="array", categoryarray=figures[0].layout.xaxis.categoryarray
+        boxes.update_xaxes(
+            categoryorder="array", categoryarray=bars.layout.xaxis.categoryarray
         )
+        _shorten_ticks(bars)
+        _shorten_ticks(boxes)
+        daily = daily_distribution_analysis(
+            days[has_date], _DAY, column, show_plot=False
+        )
+        _style_figure(daily, "Recordings", day_colors)
+        figures = [
+            (title, bars),
+            (f"Durations by {column}", boxes),
+            (f"Recordings per day, by {column}", daily),
+        ]
         sections.append((f"By {column}", figures))
     return sections
 
@@ -253,15 +257,15 @@ def _write_html(
         return f"data:{kind};base64,{base64.b64encode(data).decode()}"
 
     def body() -> Iterator[str]:
-        maui_logo = image(_MAUI_LOGO.name, _MAUI_LOGO.read_bytes())
-        yield f'<div class="band"><img alt="maui-software" src="{maui_logo}"></div>'
-        yield '<div class="stripe"></div><main>'
+        maui_logo = image(LOGO.name, LOGO.read_bytes())
+        yield f'<header class="maui-header"><img alt="maui-software" src="{maui_logo}"></header>'
+        yield '<div class="maui-stripe"></div><main class="maui-page">'
         if logo is not None:
-            yield f'<img class="logo" alt="" src="{image(logo.name, logo.read_bytes())}">'
+            yield f'<img class="maui-logo" alt="" src="{image(logo.name, logo.read_bytes())}">'
         yield f"<h1>{html.escape(title)}</h1>"
-        yield f'<p class="note">{time.strftime("%Y-%m-%d")}</p>'
+        yield f'<p class="maui-note">{time.strftime("%Y-%m-%d")}</p>'
         yield f"<p>{_INTRODUCTION}</p>"
-        yield "<dl>"
+        yield '<dl class="maui-numbers">'
         for label, value in summary.items():
             yield f"<div><dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd></div>"
         yield "</dl>"
@@ -269,28 +273,22 @@ def _write_html(
         script: bool | str = include_plotlyjs
         for number, (heading, figures) in enumerate(sections, start=1):
             yield f"<h2>{number}. {html.escape(heading)}</h2>"
-            for figure in figures:
+            for caption, figure in figures:
                 plot = pio.to_html(
                     figure,
                     config={"responsive": True, "displaylogo": False},
                     full_html=False,
                     include_plotlyjs=script,
-                    default_height=400,
+                    # Room for the legend, with two entries per row on a phone.
+                    default_height=360 + 10 * len(figure.data),
                 )
-                yield f'<div class="figure">{plot}</div>'
+                yield '<section class="maui-figure">'
+                yield f"<h3>{html.escape(caption)}</h3>{plot}</section>"
                 script = False
-        yield '<p class="note">Generated by maui-software</p></main>'
+        yield '<p class="maui-note">Generated by maui-software</p></main>'
 
-    size = 100 / len(_STRIPE)
     page = _PAGE.format(
-        title=html.escape(title),
-        body="\n".join(body()),
-        navy=_NAVY,
-        teal=_TEAL,
-        gray=_GRAY,
-        stripe=", ".join(
-            f"{color} {i * size}% {(i + 1) * size}%" for i, color in enumerate(_STRIPE)
-        ),
+        title=html.escape(title), css=read_css(), js=read_js(), body="\n".join(body())
     )
     path.write_text(page, encoding="utf-8")
 
@@ -310,8 +308,8 @@ def _create_pdf(texts: Sequence[str]) -> Any:
             """Draw the color stripe, except on the cover."""
             if self.page_no() == 1:
                 return
-            width = self.w / len(_STRIPE)
-            for i, color in enumerate(_STRIPE):
+            width = self.w / len(STRIPE)
+            for i, color in enumerate(STRIPE):
                 self.set_fill_color(color)
                 self.rect(i * width, 0, width, 5, style="F")
             self.set_y(16)
@@ -320,7 +318,7 @@ def _create_pdf(texts: Sequence[str]) -> Any:
             """Write the name of maui and the number of the page."""
             self.set_y(-14)
             self.set_font(self.text_font, size=8)
-            self.set_text_color(_GRAY)
+            self.set_text_color(COLORS["text-muted"])
             self.cell(self.epw / 2, 6, "Generated by maui-software")
             self.cell(self.epw / 2, 6, str(self.page_no()), align="R")
 
@@ -345,14 +343,14 @@ def _write_cover(
     """Write the first page: the color blocks, the title and the numbers."""
     pdf.add_page()
     for color, x, y, width, height in (
-        (_NAVY, 0, 0, 126, 84),
-        (_TEAL, 126, 0, 84, 42),
-        (_DARK_TEAL, 126, 42, 42, 42),
-        (_BLUE, 168, 42, 42, 42),
+        (COLORS["navy"], 0, 0, 126, 84),
+        (COLORS["blue"], 126, 0, 84, 42),
+        (COLORS["lime"], 126, 42, 42, 42),
+        (COLORS["olive"], 168, 42, 42, 42),
     ):
         pdf.set_fill_color(color)
         pdf.rect(x, y, width, height, style="F")
-    pdf.image(_MAUI_LOGO, x=15, y=12, h=60)
+    pdf.image(LOGO, x=15, y=12, h=60)
     pdf.set_y(98)
     if logo is not None:
         pdf.image(logo, x=pdf.l_margin, h=22)
@@ -363,11 +361,11 @@ def _write_cover(
         pdf.set_text_color(color)
         pdf.multi_cell(0, size * 0.5, text, align="L", new_x="LMARGIN", new_y="NEXT")
 
-    write(title, 24, "B", _NAVY)
+    write(title, 24, "B", COLORS["navy"])
     pdf.ln(2)
-    write(time.strftime("%Y-%m-%d"), 11, "", _GRAY)
+    write(time.strftime("%Y-%m-%d"), 11, "", COLORS["text-muted"])
     pdf.ln(5)
-    write(_INTRODUCTION, 11, "", _NAVY)
+    write(_INTRODUCTION, 11, "", COLORS["text"])
     pdf.ln(8)
 
     columns, gap, height = 4, 4, 20
@@ -379,13 +377,13 @@ def _write_cover(
         if column == 0 and pdf.will_page_break(height):
             pdf.add_page()
         x, y = pdf.l_margin + column * (width + gap), pdf.get_y()
-        pdf.set_fill_color("#f4f6f9")
+        pdf.set_fill_color(COLORS["surface"])
         pdf.rect(x, y, width, height, style="F")
-        pdf.set_fill_color(_TEAL)
+        pdf.set_fill_color(COLORS["blue"])
         pdf.rect(x, y, width, 1, style="F")
         for text, size, style, color, top in (
-            (label, 8, "", _GRAY, 3),
-            (value, 15, "B", _NAVY, 9),
+            (_shorten(label, 28), 8, "", COLORS["text-muted"], 3),
+            (value, 15, "B", COLORS["navy"], 9),
         ):
             pdf.set_font(pdf.text_font, style=style, size=size)
             pdf.set_text_color(color)
@@ -411,25 +409,27 @@ def _write_pdf(
     pdf.set_title(title)
     _write_cover(pdf, title, logo, summary)
 
-    figures = [figure for _, group in sections for figure in group]
+    figures = [figure for _, group in sections for _, figure in group]
     with tempfile.TemporaryDirectory() as directory:
         images = [Path(directory) / f"{i}.png" for i in range(len(figures))]
         # One call for all the images, so Chrome starts only once. At this width, the
         # text of the plots is about 8 pt on the page.
-        pio.write_images(figures, images, width=800, height=320, scale=2.5)
+        pio.write_images(figures, images, width=800, height=290, scale=2.5)
         remaining = iter(images)
         for number, (heading, group) in enumerate(sections, start=1):
             pdf.add_page()
             pdf.set_font(pdf.text_font, style="B", size=16)
-            pdf.set_text_color(_NAVY)
+            pdf.set_text_color(COLORS["navy"])
             pdf.multi_cell(
                 0, 8, f"{number}. {heading}", align="L", new_x="LMARGIN", new_y="NEXT"
             )
-            pdf.set_fill_color(_TEAL)
+            pdf.set_fill_color(COLORS["blue"])
             pdf.rect(pdf.l_margin, pdf.get_y() + 1, 25, 1, style="F")
             pdf.ln(3)
-            for _ in group:
-                pdf.ln(5)
+            for caption, _ in group:
+                pdf.ln(4)
+                pdf.set_font(pdf.text_font, style="B", size=11)
+                pdf.cell(0, 7, caption, new_x="LMARGIN", new_y="NEXT")
                 pdf.image(next(remaining), w=pdf.epw)
     pdf.output(path)
 

@@ -132,9 +132,15 @@ audio file:
   git). Sphinx writes `docs/source/generated/`, which git ignores. Tests write
   only to `tmp_path`; CI fails if a test run leaves files in the repository.
 - The wheel ships only the code, `files_formats.yaml`, the PDF letterheads and
-  the logo of the report (`exclude` in `pyproject.toml`). A new data file the
-  code reads at run time must be kept out of that list and added to the required
+  the design files (`exclude` in `pyproject.toml`). A new data file the code
+  reads at run time must be kept out of that list and added to the required
   files in `.github/scripts/smoke_test_wheel.sh`.
+- **Anything visual follows [`DESIGN.md`](DESIGN.md)**: HTML pages, reports, PDF
+  files, plot styles. It has the colors, the components and the rules, and
+  `maui/data/design/` has the reusable files. Never write a color in the code.
+- **Every HTML page must look good on a phone and on a desktop.** Check it with
+  `.claude/skills/maui-design/scripts/check_html.py` and look at its
+  screenshots. Show visual work to the maintainer before merging it.
 - Text files use LF (`.gitattributes`). `.git-blame-ignore-revs` lists the
   commits that reformat the code.
 - `mypy` and `numpydoc lint` skip the modules from before 0.3.0, listed in
@@ -187,6 +193,8 @@ AI use. That includes the AI used to build the software their results depend on.
 - Project skills:
   - `maui-public-api` is the checklist for adding, renaming or removing a public
     function.
+  - `maui-design` is how to make anything visual: the steps, and the script that
+    checks an HTML page on a phone, a tablet and a desktop.
   - `maui-release` covers the release steps.
   - `maui-ai-disclosure` updates `AI_USAGE.md` for each merge and writes AI
     statements for publications (required on every PR).
