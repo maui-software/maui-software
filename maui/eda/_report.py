@@ -137,7 +137,10 @@ def _shorten_all(names: Iterable[str]) -> dict[str, str]:
 
 
 def _style_figure(
-    figure: go.Figure, y_title: str, colors: dict[str, str] | None = None
+    figure: go.Figure,
+    y_title: str,
+    colors: dict[str, str] | None = None,
+    short: dict[str, str] | None = None,
 ) -> go.Figure:
     """Give the figure the look of maui, and return it."""
     if colors:
@@ -155,8 +158,8 @@ def _style_figure(
             # A white line around thin bars, on a phone, would make them pale.
             trace.marker.line = {"width": 0}
     figure.update_layout(plot_layout(), bargap=0.1)
-    short = _shorten_all(trace.name or "" for trace in figure.data)
-    figure.for_each_trace(lambda trace: trace.update(name=short[trace.name or ""]))
+    short = short or {}
+    figure.for_each_trace(lambda t: t.update(name=short.get(t.name, t.name)))
     figure.update_xaxes(title=None)
     figure.update_yaxes(title=y_title)
     return figure
@@ -181,15 +184,12 @@ def _write_totals(figure: go.Figure, values: pd.Series) -> None:
         figure.update_yaxes(range=[0, totals.max() * 1.12])
 
 
-def _shorten_ticks(figure: go.Figure) -> None:
-    """Write short names on the axis of the categories."""
-    names = figure.layout.xaxis.categoryarray
-    if any(isinstance(name, str) and len(name) > 20 for name in names):
-        short = _shorten_all(str(name) for name in names)
+def _style_categories(figure: go.Figure, order: list, short: dict[str, str]) -> None:
+    """Put the categories on the axis in this order, with their short names."""
+    figure.update_xaxes(type="category", categoryorder="array", categoryarray=order)
+    if any(short[name] != name for name in order):
         figure.update_xaxes(
-            tickmode="array",
-            tickvals=names,
-            ticktext=[short[str(name)] for name in names],
+            tickmode="array", tickvals=order, ticktext=[short[name] for name in order]
         )
 
 
@@ -218,7 +218,16 @@ def _make_sections(
             ],
         )
     ]
+    # As text: plotly would put the numbers of near sites in the same bar.
+    texts = {column: df[column].map(str, na_action="ignore") for column in categories}
+    df = df.assign(**texts)
     groups = {column: _color_groups(df[column]) for column in categories}
+    # One short name per category, the same in every plot.
+    short = _shorten_all(
+        name
+        for column in categories
+        for name in [*_label_groups(df[column]).categories, *groups[column][1]]
+    )
     for i, column in enumerate(categories):
         data, title, colors = df, f"Recordings by {column}", None
         other = None
@@ -232,21 +241,19 @@ def _make_sections(
         days[column], day_colors = groups[column]
 
         bars = stacked_bar_analysis(data, column, other, show_plot=False)
-        _style_figure(bars, "Recordings", colors)
+        _style_figure(bars, "Recordings", colors, short)
         bars.update_traces(marker_line={"color": COLORS["background"], "width": 1})
         _write_totals(bars, df[column])
         boxes = duration_analysis(df, column, duration_column, show_plot=False)
         _style_figure(boxes, seconds)
-        # The largest category first, as in the bars.
-        boxes.update_xaxes(
-            categoryorder="array", categoryarray=bars.layout.xaxis.categoryarray
-        )
-        _shorten_ticks(bars)
-        _shorten_ticks(boxes)
+        # The largest category first, in both.
+        order = list(bars.layout.xaxis.categoryarray)
+        _style_categories(bars, order, short)
+        _style_categories(boxes, order, short)
         daily = daily_distribution_analysis(
             days[has_date], day, column, show_plot=False
         )
-        _style_figure(daily, "Recordings", day_colors)
+        _style_figure(daily, "Recordings", day_colors, short)
         figures = [
             (title, bars),
             (f"Durations by {column}", boxes),

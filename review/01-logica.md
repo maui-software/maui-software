@@ -712,6 +712,14 @@ Legenda em [README.md](README.md). Linhas referem-se ao working tree de
 - Achado na `F1.10`. O `px.imshow` põe o índice da tabela no eixo y, e o índice
   era `x_axis`. A docstring diz o contrário.
 
+### LOG-E11 · P1 · `stacked_bar_analysis` junta categorias numéricas
+
+- Achado na `F1.11`. Com categorias numéricas, como o número do local, o
+  `px.histogram` agrupa valores próximos na mesma barra (60 locais viram 7
+  barras). O `eda.summary_report` já passa as categorias como texto. Falta a
+  função pública, na `F4.3`.
+- **Correção:** um eixo de categorias, com uma barra por valor.
+
 ---
 
 ## `maui.samples` — [audio_samples.py](../maui/samples/audio_samples.py)

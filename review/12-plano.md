@@ -987,7 +987,7 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   decimação para a largura da tela, `px.imshow(binary_string=True)`. Resolve
   `PERF-V03`, `LOG-V09`.
 - **F4.3d — funções do `eda` (M):** barras pré-binadas, box com estatísticas
-  pré-calculadas. Resolve `PERF-V02` (eda), `UX-02` (`card_summary` e
+  pré-calculadas. Resolve `LOG-E11`, `PERF-V02` (eda), `UX-02` (`card_summary` e
   `heatmap_analysis` devolvem só a figura; os dados por uma função `compute_*`).
 - **Depende de:** `F1.9`, `F1.10`, `F2.4a`.
 
