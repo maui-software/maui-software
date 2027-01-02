@@ -24,6 +24,8 @@ BINS = ["r_per_bin", "g_per_bin", "b_per_bin"]
 
 # Public functions that take no DataFrame.
 NO_DATAFRAME = {
+    "catalog.read_catalog",
+    "catalog.scan",
     "files_metadata.extract_metadata",
     "files_metadata.get_format_config",
     "files_metadata.verify_yaml_format",

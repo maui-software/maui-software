@@ -30,12 +30,20 @@ _CODES = {"date": _DATE_CODES, "time": _TIME_CODES}
 _Moment = tuple[str, str, str]  # tag, "date" or "time", strptime format
 # Columns that maui fills, so a tag cannot have these names.
 _RESERVED = {
+    schema.FILE_ID,
+    schema.PROJECT,
+    schema.ROOT,
+    schema.REL_PATH,
     schema.FILE_PATH,
     schema.START,
     schema.END,
     schema.DURATION,
     schema.SAMPLE_RATE,
     schema.CHANNELS,
+    schema.FRAMES,
+    schema.SUBTYPE,
+    schema.SIZE,
+    schema.MTIME,
     "timestamp_init",  # the start, in maui.io
 }
 
@@ -63,15 +71,18 @@ class _Format:
         if match is None:
             return None
         values = {tag: cast(match[group]) for group, tag, cast in self.casts}
+        zones = {}
         for tag, kind, strptime_format in self.moments:
             moment = datetime.datetime.strptime(values[tag], strptime_format)
             values[tag] = moment.date() if kind == "date" else moment.time()
+            zones[tag] = moment.tzinfo  # from a %z in the format
         for tag, column in self.aliases:
             values[column] = values[tag]
         if self.start:
             day, time = values[self.start[0]], values[self.start[1]]
             values.setdefault(schema.DATE, day)
-            values[schema.START] = datetime.datetime.combine(day, time)
+            zone = zones[self.start[1]]
+            values[schema.START] = datetime.datetime.combine(day, time, zone)
         return values
 
 
@@ -153,7 +164,9 @@ def _moments(tags: dict, used: list[str], where: str) -> tuple[_Moment, ...]:
             continue
         strptime_format = _strptime_format(str(text), _CODES[kind])
         try:
-            example = datetime.datetime(2024, 1, 31).strftime(strptime_format)
+            # With a time zone, for the formats that have %z.
+            moment = datetime.datetime(2024, 1, 31, tzinfo=datetime.UTC)
+            example = moment.strftime(strptime_format)
             datetime.datetime.strptime(example, strptime_format)
         except ValueError as error:
             raise FileNameFormatError(

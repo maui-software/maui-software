@@ -38,8 +38,22 @@ Releases before 0.2.8 have no notes; see the
   Chrome, the `plotly_get_chrome` command installs one. kaleido, which exports
   the images, is no longer installed by default and no longer bundles a browser.
 
+- In your own format files, a tag cannot be called `file_id`, `project`, `root`,
+  `rel_path`, `frames`, `subtype`, `size` or `mtime`, which are columns of the
+  catalog.
+
 ### Added
 
+- `maui.catalog` lists the recordings of a project. `catalog.scan` looks in
+  folders inside folders, for WAV, FLAC, OGG and MP3 files in upper or lower
+  case, and reads the name and the header of each one. A file with a problem
+  does not stop it: it goes to the `errors` of the catalog, with the reason. The
+  catalog can be saved as Parquet, updated by opening only the new files, and
+  moved to another computer.
+- `Catalog.coverage` finds the gaps and the overlaps of each recorder, with a
+  tolerance.
+- The formats of file names can have a time zone, with `%z` in the
+  `time_format`.
 - `maui.formats` reads metadata from file names. It knows the names of AudioMoth
   and Song Meter recorders, besides LEEC, and `format_name="auto"` recognizes
   which one a file has. `formats.list_formats()` lists the formats, and the
@@ -87,9 +101,11 @@ Releases before 0.2.8 have no notes; see the
   receives values with their types applied.
 - `io.get_audio_info` reads the format once, not once per file: the names of a
   million files take seconds instead of minutes.
+- maui reads the duration of the recordings with soundfile instead of audioread,
+  which is no longer a dependency.
 - The dependencies have lower bounds only, so maui installs next to newer
-  versions of them. The minimum versions are now audioread 3.1, numpy 2.0,
-  pandas 2.2, plotly 6.1.1 and scikit-maad 1.5.
+  versions of them. The minimum versions are now numpy 2.0, pandas 2.2, plotly
+  6.1.1 and scikit-maad 1.5.
 - maui supports plotly 7.
 - `eda.daily_distribution_analysis` returns a figure with bars that are already
   counted, not a histogram with one value per file.

@@ -3,7 +3,7 @@
 formats:
   - format_name: LEEC_FILE_FORMAT
     file_name_format: "{landscape}__{channel}__{date}_{time}_{environment}"
-    file_extension: [wav, flac]
+    file_extension: [wav, flac, ogg, mp3]
     metadata_tag_info:
       landscape:
         description: Site where the recorder is placed.
@@ -31,7 +31,7 @@ formats:
 
   - format_name: AUDIOMOTH
     file_name_format: "{date}_{time}"
-    file_extension: [wav, flac]
+    file_extension: [wav, flac, ogg, mp3]
     metadata_tag_info:
       date:
         description: Day in which the recording starts.
@@ -46,7 +46,7 @@ formats:
 
   - format_name: SONG_METER
     file_name_format: "{site}_{date}_{time}"
-    file_extension: [wav, flac]
+    file_extension: [wav, flac, ogg, mp3]
     metadata_tag_info:
       site:
         description: Prefix set in the recorder, which is its serial number by default.

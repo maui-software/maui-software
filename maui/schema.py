@@ -13,6 +13,10 @@ import pandas as pd
 from maui.errors import SchemaError
 
 __all__ = [  # schema
+    "FILE_ID",
+    "PROJECT",
+    "ROOT",
+    "REL_PATH",
     "FILE_PATH",
     "START",
     "END",
@@ -20,10 +24,22 @@ __all__ = [  # schema
     "DATE",
     "SAMPLE_RATE",
     "CHANNELS",
+    "FRAMES",
+    "SUBTYPE",
+    "SIZE",
+    "MTIME",
     "SITE",
     "UNITS",
 ]
 
+#: Identifier of the recording, the same in every computer.
+FILE_ID = "file_id"
+#: Name of the project of the recording.
+PROJECT = "project"
+#: Name of the folder that was scanned.
+ROOT = "root"
+#: Path of the audio file inside its root, with ``/`` between the folders.
+REL_PATH = "rel_path"
 #: Path of the audio file.
 FILE_PATH = "file_path"
 #: When the recording starts.
@@ -38,6 +54,14 @@ DATE = "date"
 SAMPLE_RATE = "sample_rate"
 #: Number of audio channels in the file.
 CHANNELS = "channels"
+#: Number of samples in each channel.
+FRAMES = "frames"
+#: Encoding of the samples, such as ``PCM_16``.
+SUBTYPE = "subtype"
+#: Size of the file, in bytes.
+SIZE = "size"
+#: When the file was changed for the last time.
+MTIME = "mtime"
 #: Name of the place where the recorder is.
 SITE = "site"
 

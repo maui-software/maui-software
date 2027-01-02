@@ -59,6 +59,26 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2027-01-01 · Add maui.catalog (F2.1)
+
+- **Pull request / branch:** #124, `feat/catalog`.
+- **Files:** `maui/catalog/`, `maui/schema.py`, `maui/formats/`,
+  `maui/io/io.py`, `maui/utils/utils.py`, `pyproject.toml`, `poetry.lock`,
+  `tests/test_catalog.py`, `tests/test_contract.py`, `tests/test_schema.py`,
+  `docs/source/`, `README.md`, `AGENTS.md`,
+  `.claude/skills/maui-public-api/SKILL.md`, `CHANGELOG.md` and
+  `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** design, code, tests and documentation.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F2.1) and authorized the start of Phase 2. The review of the PR is pending.
+- **Verification:** 474 tests pass, and 1 fails as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions, and on 3.14 with the
+  newest versions (network test deselected). Also tried on 847 real recordings
+  (969 GB, read only) and on 100,000 synthetic ones.
+
 ### 2027-01-01 · Fix the docs build and the contributor guide (F1.12)
 
 - **Pull request / branch:** #122, `docs/hygiene`.
