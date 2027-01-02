@@ -159,6 +159,22 @@ def test_folder_that_is_a_link_into_another_one(tmp_path):
         catalog.scan([tmp_path / "audio", tmp_path / "link"], "LEEC_FILE_FORMAT")
 
 
+def test_LOG_I01_flac_without_the_duration(tmp_path):
+    """A FLAC file that a program did not finish does not stop the scan."""
+    for name in ("20240101_000000.flac", "20240101_000100.flac"):
+        soundfile.write(tmp_path / name, np.zeros(1000), 8000)
+    data = bytearray((tmp_path / name).read_bytes())
+    data[21] &= 0xF0  # the number of frames has 36 bits; 0 is for unknown
+    data[22:26] = bytes(4)
+    (tmp_path / name).write_bytes(data)
+
+    with pytest.warns(errors.MauiWarning, match="does not have its duration"):
+        cat = catalog.scan(tmp_path)
+
+    assert list(cat.df["rel_path"]) == ["20240101_000000.flac"]
+    assert list(cat.errors["rel_path"]) == [name]
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
 def test_LOG_I01_link_to_itself(tmp_path):
     """A link that leads nowhere does not stop the scan."""

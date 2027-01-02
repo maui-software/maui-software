@@ -189,6 +189,13 @@ def _read_file(path: str, known: tuple | None, read_header: bool) -> tuple:
         raise AudioReadError(f"{path!r} cannot be read: {reason}") from error
     if not info.frames:
         raise AudioReadError(f"{path!r} has no sound")
+    # A FLAC header may leave it out: libsndfile then says 2**63 - 1 frames. Three
+    # years also refuses damaged headers, before the dates overflow.
+    if info.duration > 1e8:
+        raise AudioReadError(
+            f"{path!r} does not have its duration in the header. Encode it again, or "
+            "convert it to WAV, with another program"
+        )
     header = (info.duration, info.samplerate, info.channels, info.frames, info.subtype)
     return (*state, *header)
 
