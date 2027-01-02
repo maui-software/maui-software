@@ -74,10 +74,23 @@ names the PR as `#<number>`.
 - **Human oversight:** the maintainer set the task in the development plan
   (F2.1) and authorized the start of Phase 2. The maintainer also approves the
   merge. CodeRabbit reviewed the PR.
-- **Verification:** 474 tests pass, and 1 fails as expected, on Python 3.12 with
+- **Verification:** 481 tests pass, and 1 fails as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions, and on 3.14 with the
   newest versions (network test deselected). Also tried on 847 real recordings
   (969 GB, read only) and on 100,000 synthetic ones.
+
+### 2027-01-01 · Add an author to the citation file
+
+- **Pull request / branch:** #123, `docs/citation-author`.
+- **Files:** `CITATION.cff`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** a data entry in the citation file.
+- **Extent:** minor.
+- **Human oversight:** the maintainer directed the work, decided who the authors
+  are, and approves the merge. CodeRabbit reviewed the PR.
+- **Verification:** cffconvert validates the file, and the citation was read in
+  APA and BibTeX.
 
 ### 2027-01-01 · Fix the docs build and the contributor guide (F1.12)
 
