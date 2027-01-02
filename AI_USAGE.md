@@ -59,6 +59,19 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2027-01-01 · Add an author to the citation file
+
+- **Pull request / branch:** #123, `docs/citation-author`.
+- **Files:** `CITATION.cff`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** a data entry in the citation file.
+- **Extent:** minor.
+- **Human oversight:** the maintainer directed the work, decided who the authors
+  are, and approves the merge. CodeRabbit reviewed the PR.
+- **Verification:** cffconvert validates the file, and the citation was read in
+  APA and BibTeX.
+
 ### 2027-01-01 · Fix the docs build and the contributor guide (F1.12)
 
 - **Pull request / branch:** #122, `docs/hygiene`.
