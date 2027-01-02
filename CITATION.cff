@@ -8,6 +8,9 @@ type: software
 authors:
   - family-names: Bernardo
     given-names: Caio Ferreira
+  - family-names: Oliveira
+    name-particle: de
+    given-names: Maria Cristina Ferreira
 license: MIT
 repository-code: https://github.com/maui-software/maui-software
 url: https://maui-software.github.io/maui-software/
