@@ -19,6 +19,7 @@ Acoustic Ecology Visualization
    :maxdepth: 1
    
    maui.catalog
+   maui.audio
    maui.acoustic_indices
    maui.eda
    maui.io

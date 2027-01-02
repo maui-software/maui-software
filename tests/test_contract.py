@@ -17,7 +17,7 @@ import pytest
 from pandas.api.types import is_object_dtype
 
 import maui
-from maui import acoustic_indices, eda, io, utils, visualizations
+from maui import acoustic_indices, audio, eda, io, utils, visualizations
 
 INDICES = ["aci", "ndsi"]
 BINS = ["r_per_bin", "g_per_bin", "b_per_bin"]
@@ -26,6 +26,7 @@ BINS = ["r_per_bin", "g_per_bin", "b_per_bin"]
 NO_DATAFRAME = {
     "catalog.read_catalog",
     "catalog.scan",
+    "audio.iter_windows",
     "files_metadata.extract_metadata",
     "files_metadata.get_format_config",
     "files_metadata.verify_yaml_format",
@@ -72,6 +73,9 @@ CASES = {
         acoustic_indices.calculate_acoustic_indices(
             df, "file_path", [_peak], _spectrum, False, temp_dir=str(tmp_path / "tmp")
         )
+    ),
+    "audio.export_segments": lambda df, tmp_path: audio.export_segments(
+        df, tmp_path / "segments", "1s"
     ),
     "eda.card_summary": lambda df, _: eda.card_summary(
         df, ["landscape", "environment"], show_plot=False
