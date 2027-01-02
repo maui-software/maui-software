@@ -67,8 +67,8 @@ names the PR as `#<number>`.
   Code extension).
 - **Nature of assistance:** a data entry in the citation file.
 - **Extent:** minor.
-- **Human oversight:** the maintainer decided who the authors are and asked for
-  the change.
+- **Human oversight:** the maintainer directed the work, decided who the authors
+  are, and approves the merge. CodeRabbit reviewed the PR.
 - **Verification:** cffconvert validates the file, and the citation was read in
   APA and BibTeX.
 
