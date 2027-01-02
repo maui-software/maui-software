@@ -327,6 +327,33 @@ def test_LOG_U07_export_segments(tmp_path):
         audio.export_segments(df, tmp_path / "out", "2s")
 
 
+def test_PERF_A01_export_does_not_keep_the_sound(tmp_path):
+    """The memory of an export does not grow with what was saved."""
+    path = tmp_path / "a.wav"
+    _write(path, np.zeros(600 * SR, "int16"), subtype="PCM_16")
+    df = pd.DataFrame({"file_path": [path]})
+
+    tracemalloc.start()
+    segments = audio.export_segments(df, tmp_path / "out", 10)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+
+    assert len(segments) == 60
+    assert peak < 600 * SR * 4 / 3  # all the sound is 600 s of float32
+
+
+def test_export_of_recordings_in_different_time_zones(tmp_path):
+    """The error comes before any file is written."""
+    path = _write(tmp_path / "a.wav", _ramp(1))
+    starts = [pd.Timestamp("2024-01-01", tz=tz) for tz in ("-03:00", "UTC")]
+    df = pd.DataFrame({"file_path": [path] * 2, "start": starts})
+
+    with pytest.raises(ValueError, match="different time zones"):
+        audio.export_segments(df, tmp_path / "out", 1)
+
+    assert not (tmp_path / "out").exists()
+
+
 def test_LOG_U07_export_of_other_files(tmp_path):
     """A compressed file gives PCM_16, and the start is not necessary."""
     path = _write(tmp_path / "a.mp3", _ramp(2, channels=2), subtype=None)

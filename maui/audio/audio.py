@@ -362,6 +362,12 @@ def iter_windows(
     In the last seconds of an OGG file, the library that reads the sound may give
     it up to 20 ms early or late.
 
+    With ``align="clock"``, the windows are at the same intervals in the whole file.
+    If the clock changes for the daylight saving time during the recording, and the
+    change is not a multiple of `hop`, the next windows leave the times of the clock.
+    Recorders usually do not change their clocks: give `start` in a fixed difference
+    to UTC, such as ``"-03:00"``.
+
     Examples
     --------
     The loudness of each second of a recording:
@@ -445,7 +451,8 @@ def export_segments(
     SchemaError
         If there is no column ``file_path``.
     ValueError
-        If an argument is not valid.
+        If an argument is not valid, or the recordings have starts in different time
+        zones.
 
     Warns
     -----
@@ -475,41 +482,60 @@ def export_segments(
     1 2024-01-01 00:00:02     2.0       2.0
     """
     schema._require_columns(recordings, [schema.FILE_PATH])
-    os.makedirs(folder, exist_ok=True)
     has_start = schema.START in recordings
+    starts: list[pd.Timestamp | None] = [None] * len(recordings)
+    if has_start:
+        starts = [
+            None if pd.isna(start) else pd.Timestamp(start)
+            for start in recordings[schema.START]
+        ]
+        zones = {str(start.tz) for start in starts if start is not None}
+        if len(zones) > 1:
+            raise ValueError(
+                f"The recordings have starts in different time zones: {sorted(zones)}. "
+                "Convert them to one."
+            )
+    os.makedirs(folder, exist_ok=True)
     positions, rows = [], []
     for position, path in enumerate(recordings[schema.FILE_PATH]):
-        begin = recordings[schema.START].iloc[position] if has_start else None
-        if pd.isna(begin):
-            begin = None
         with _open(os.fspath(path)) as file:
             subtype = file.subtype if file.subtype in _SUBTYPES else "PCM_16"
         code = hashlib.blake2b(os.path.abspath(path).encode(), digest_size=4)
         name = f"{Path(path).stem}_{code.hexdigest()}"
         for i, item in enumerate(
-            iter_windows(path, window, hop, start=begin, **options)
+            iter_windows(path, window, hop, start=starts[position], **options)
         ):
             target = os.path.join(folder, f"{name}_{i:05d}.wav")
             if os.path.exists(target):
                 raise FileExistsError(f"{target!r} already exists. Use another folder.")
             soundfile.write(target, item.samples, item.sr, subtype=subtype)
             positions.append(position)
-            rows.append((target, path, item, subtype))
+            # Not the window itself, which would keep its sound in the memory
+            rows.append(
+                {
+                    schema.FILE_PATH: target,
+                    "source_path": path,
+                    "offset": item.offset,
+                    schema.START: item.start,
+                    schema.DURATION: item.duration,
+                    schema.SAMPLE_RATE: item.sr,
+                    schema.FRAMES: len(item.samples),
+                    schema.SUBTYPE: subtype,
+                }
+            )
 
     stale = [schema.FILE_PATH, schema.END, schema.SIZE, schema.MTIME]
     df = recordings.drop(columns=stale, errors="ignore").iloc[positions]
     df = df.reset_index(drop=True)
-    windows = [item for _, _, item, _ in rows]
-    df[schema.FILE_PATH] = [target for target, _, _, _ in rows]
-    df["source_path"] = [path for _, path, _, _ in rows]
-    df["offset"] = [item.offset for item in windows]
-    df[schema.DURATION] = [item.duration for item in windows]
+    for name in (schema.FILE_PATH, "source_path", "offset", schema.DURATION):
+        df[name] = [row[name] for row in rows]
     if has_start:
-        df[schema.START] = pd.to_datetime(pd.Series([item.start for item in windows]))
+        df[schema.START] = pd.to_datetime(
+            pd.Series([row[schema.START] for row in rows])
+        )
         length = pd.to_timedelta(df[schema.DURATION], unit="s")
         df[schema.END] = df[schema.START] + length
-    df[schema.SAMPLE_RATE] = [item.sr for item in windows]
     df[schema.CHANNELS] = 1
-    df[schema.FRAMES] = [len(item.samples) for item in windows]
-    df[schema.SUBTYPE] = [subtype for _, _, _, subtype in rows]
+    for name in (schema.SAMPLE_RATE, schema.FRAMES, schema.SUBTYPE):
+        df[name] = [row[name] for row in rows]
     return df
