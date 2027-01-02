@@ -10,7 +10,7 @@ from maui.errors import ContiguityError, MauiWarning, SchemaError
 def test_UX_04_column_names_are_unique():
     """Two constants never name the same column."""
     names = [getattr(schema, name) for name in schema.__all__ if name != "UNITS"]
-    assert len(names) == 8
+    assert len(names) == 16
     assert len(set(names)) == len(names)
 
 

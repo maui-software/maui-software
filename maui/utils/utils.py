@@ -19,7 +19,7 @@ Functions:
 
 Dependencies
 ------------
-- audioread: To retrieve audio file duration.
+- soundfile: To retrieve audio file duration.
 - pandas: For handling tabular data and managing timestamps.
 - wave: To read and manipulate WAV audio files.
 - os: To manage filesystem operations.
@@ -31,8 +31,8 @@ import os
 import wave
 from datetime import timedelta
 
-import audioread
 import pandas as pd
+import soundfile
 
 from maui import acoustic_indices
 from maui.errors import ContiguityError
@@ -54,8 +54,7 @@ def _get_audio_duration(file_path):
         Duration of the audio file in seconds, or None if there is an error.
     """
     try:
-        with audioread.audio_open(file_path) as f:
-            return f.duration
+        return soundfile.info(file_path).duration
     except Exception as e:
         print(f"Error processing {file_path}: {e}")
         return None

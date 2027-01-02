@@ -4,7 +4,7 @@ storing data efficiently. It includes utilities for extracting metadata from
 audio files, such as duration and timestamps, and for saving pandas DataFrames
 to disk in specified formats.
 
-The module uses external libraries like `audioread` for audio file processing
+The module uses external libraries like `soundfile` for audio file processing
 and `pandas` for data manipulation, ensuring wide compatibility and ease of
 integration into data processing workflows.
 
@@ -25,7 +25,7 @@ Note:
 
 Dependencies:
 - pandas: For DataFrame operations.
-- audioread: For accessing audio file information.
+- soundfile: For accessing audio file information.
 - glob, os, datetime, random: For file and directory operations, and handling
   dates and randomness.
 """
@@ -34,8 +34,8 @@ import glob
 import os
 import random
 
-import audioread
 import pandas as pd
+import soundfile
 
 from maui import schema
 from maui.formats import FileNameParser
@@ -114,10 +114,7 @@ def get_audio_info(
         file_dict = _read_name(parser, audio_path, date_time_func)
 
         if store_duration:
-            # Close the file after reading the duration.
-            with audioread.audio_open(audio_path) as x:
-                duration = x.duration
-            file_dict["duration"] = duration
+            file_dict["duration"] = soundfile.info(audio_path).duration
 
         file_dict["file_path"] = audio_path
         df = pd.DataFrame(file_dict, index=[0])
@@ -131,10 +128,7 @@ def get_audio_info(
                 file_dict_temp = _read_name(parser, file_path, date_time_func)
 
                 if store_duration:
-                    # Usa o with para garantir o fechamento do arquivo
-                    with audioread.audio_open(file_path) as x:
-                        duration = x.duration
-                    file_dict_temp["duration"] = duration
+                    file_dict_temp["duration"] = soundfile.info(file_path).duration
 
                 file_dict_temp["file_path"] = file_path
                 file_dict.append(file_dict_temp)

@@ -33,7 +33,7 @@ format, in this order:
     parser.parse("SMA01234_20240131_053000.wav")
 
     # The same format names work here:
-    # io.get_audio_info("recordings", format_name="auto")
+    # catalog.scan("recordings", format_name="auto")
 
 
 Write your own format
@@ -73,7 +73,7 @@ Then give the file to maui:
     parser.parse("P-07.rec3.2024-01-31T0530.wav")
 
     # Or, for a directory:
-    # io.get_audio_info("recordings", "MY_FORMAT", format_file_path="my_formats.yaml")
+    # catalog.scan("recordings", "MY_FORMAT", format_file="my_formats.yaml")
 
 In ``file_name_format``, each tag goes between braces, and everything else is
 matched as it is. The whole name has to match, without the extension.
@@ -92,8 +92,9 @@ Each tag in ``metadata_tag_info`` has:
 ``date_format`` and ``time_format``
     How the text of a ``Date`` or a ``Time`` is written, with ``YYYY`` or
     ``YY``, ``MM`` and ``DD``, and with ``hh``, ``mm`` and ``ss``. For anything
-    else, use the codes of Python, such as ``%b`` for ``Jan``. Without them, the
-    value stays as text.
+    else, use the codes of Python, such as ``%b`` for ``Jan``, or ``%z`` for
+    a time zone such as ``+1000`` after the time. Without them, the value stays
+    as text.
 
 ``alias``
     Another column that gets the same value. Use ``alias: site`` in the tag that

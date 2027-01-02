@@ -24,7 +24,7 @@
   - scipy = >=1.13
   - plotly = >=6.1.1
   - tqdm = >=4.66.1
-  - audioread = >=3.1
+  - soundfile = >=0.13
   - pandas = >=2.2
   - numpy = >=2.0
   - pyyaml = >=6.0.1

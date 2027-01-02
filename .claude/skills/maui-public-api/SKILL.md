@@ -1,6 +1,13 @@
 ---
 name: maui-public-api
-description: Checklist for adding, renaming or removing a public function in the maui package (maui.io, maui.eda, maui.visualizations, maui.acoustic_indices, maui.utils, maui.samples, maui.files_metadata, maui.testing). Use whenever a change creates a new user-facing function, changes a public function's name or signature, or deletes one — it covers the __init__ exports, Sphinx autosummary, numpydoc docstring, tests, and dependency files that are easy to miss.
+description:
+  Checklist for adding, renaming or removing a public function in the maui
+  package (maui.catalog, maui.io, maui.eda, maui.visualizations,
+  maui.acoustic_indices, maui.utils, maui.samples, maui.files_metadata,
+  maui.testing). Use whenever a change creates a new user-facing function,
+  changes a public function's name or signature, or deletes one — it covers the
+  __init__ exports, Sphinx autosummary, numpydoc docstring, tests, and
+  dependency files that are easy to miss.
 ---
 
 # Adding, renaming or removing a public maui function

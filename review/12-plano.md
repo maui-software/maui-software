@@ -752,6 +752,17 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   fora do formato (`on_error`), arquivo truncado, duty cycle e dois sítios;
   varredura incremental relê só o arquivo alterado; raízes mapeadas para outro
   caminho dão os mesmos `file_id`.
+- **Ajustes na execução:** `tz` é o fuso do relógio do gravador, não o de
+  exibição (o exemplo de `ARQ-01` misturava os dois); um horário que o horário
+  de verão pulou ou repetiu vai para `errors`. Um formato pode ter o fuso no
+  nome, com `%z` no `time_format`. A varredura incremental relê sempre os nomes
+  e só reaproveita os cabeçalhos, então mudar o formato ou o fuso tem efeito. Os
+  erros e a versão do schema ficam nos metadados do Parquet. `project` e as
+  outras colunas do catálogo passam a ser nomes reservados, que uma tag não pode
+  usar. `coverage()` exige `by`. Medido: 100 mil arquivos em 6 s (2 s na
+  incremental, SSD), e os 847 do Gympie NP em 24 s (HDD). O `soundfile.info` de
+  um FLAC ou MP3 cortado repete a duração original: a `F2.2` trata disso
+  (`LOG-A12`).
 - **Depende de:** `F1.5`, `F1.6`.
 
 ### F2.2 · `maui.audio`: leitura e janelamento (M)
@@ -767,7 +778,7 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   `last="drop" | "pad" | "keep"`; pico de memória (`tracemalloc`) constante para
   um arquivo sintético de 10 min.
 - **Caso real (verificação manual, fora da CI):** o conjunto Gympie NP (abaixo,
-  em `F2.6`) tem arquivos de 6,8 h e até 2,1 GB. Hoje o `maad.sound.load`
+  em `F2.6`) tem arquivos de até 6,8 h e 2,1 GB. Hoje o `maad.sound.load`
   converteria um deles para cerca de 8,6 GB em float64, acima da RAM livre. Com
   a leitura em janelas, o pico de memória deve ficar no tamanho da janela ⚠️.
 - **Depende de:** `F1.4`, `F1.5`. Em paralelo com `F2.1`.
@@ -866,9 +877,10 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
     no disco de sistema; o benchmark checa o espaço livre antes e apaga tudo no
     fim;
   - dados reais, só leitura: `/media/caio/KROSS1/Gympie NP/1192_GympieNP`. São
-    847 WAVs, 905 GB, de jun/2015 a jun/2016, 22,05 kHz mono 16 bits, cerca de
-    6,8 h cada. O disco (HDD) está cheio, então nada é gravado nele, e a leitura
-    fica limitada pelo I/O. Os nomes
+    847 WAVs, 905 GB, de jun/2015 a jun/2016, 22,05 kHz, 16 bits. São 792
+    estéreo e 54 mono, com mediana de 3,4 h e no máximo 6,8 h, e um ilegível
+    (`20150715T000003+1000_Gympie-NP_277036.wav`). O disco (HDD) está cheio,
+    então nada é gravado nele, e a leitura fica limitada pelo I/O. Os nomes
     (`20150622T000000+1000_Gympie-NP_331565.wav`) também servem para testar um
     formato com fuso horário em `maui.formats`;
   - os stores e o `temp_dir` do benchmark ficam na pasta temporária, com limite
