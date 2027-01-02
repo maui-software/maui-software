@@ -232,6 +232,19 @@ def test_LOG_A12_unknown_size_is_not_a_cut(tmp_path):
     assert _offsets(path, 1, truncated="raise") == [(0, 1), (1, 1)]
 
 
+def test_flac_without_the_duration(tmp_path):
+    """A part of it is not returned as if it were the whole recording."""
+    path = tmp_path / "a.flac"
+    soundfile.write(path, _ramp(2), SR)
+    data = bytearray(path.read_bytes())
+    data[21] &= 0xF0  # the number of frames has 36 bits; 0 is for unknown
+    data[22:26] = bytes(4)
+    path.write_bytes(data)
+
+    with pytest.raises(errors.AudioReadError, match="does not have its duration"):
+        _offsets(path, 1)
+
+
 def test_files_that_cannot_be_read(synthetic_wavs):
     """The error names the file and the reason."""
     for name, reason in (

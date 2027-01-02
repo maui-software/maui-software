@@ -132,6 +132,14 @@ def _open(path: str) -> soundfile.SoundFile:
     if not file.frames:
         file.close()
         raise AudioReadError(f"{path!r} has no sound")
+    # A FLAC header may leave the duration out. libsndfile then says 2**63 - 1
+    # frames, and cannot go to a position in the file.
+    if file.frames / file.samplerate > 1e8:
+        file.close()
+        raise AudioReadError(
+            f"{path!r} does not have its duration in the header. Encode it again, or "
+            "convert it to WAV, with another program"
+        )
     return file
 
 
