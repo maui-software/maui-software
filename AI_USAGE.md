@@ -74,7 +74,7 @@ names the PR as `#<number>`.
 - **Human oversight:** the maintainer set the task in the development plan
   (F2.1) and authorized the start of Phase 2. The maintainer also approves the
   merge. CodeRabbit reviewed the PR.
-- **Verification:** 481 tests pass, and 1 fails as expected, on Python 3.12 with
+- **Verification:** 483 tests pass, and 1 fails as expected, on Python 3.12 with
   the lock, on 3.11 with the lowest declared versions, and on 3.14 with the
   newest versions (network test deselected). Also tried on 847 real recordings
   (969 GB, read only) and on 100,000 synthetic ones.

@@ -152,6 +152,14 @@ def test_LOG_I01_impossible_year(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
+def test_folder_that_is_a_link_into_another_one(tmp_path):
+    (tmp_path / "audio" / "a").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "audio" / "a")
+    with pytest.raises(ValueError, match="is inside"):
+        catalog.scan([tmp_path / "audio", tmp_path / "link"], "LEEC_FILE_FORMAT")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
 def test_LOG_I01_link_to_itself(tmp_path):
     """A link that leads nowhere does not stop the scan."""
     _write(tmp_path / "20240101_000000.wav")
@@ -317,6 +325,15 @@ def test_read_catalog_refuses_other_files(tmp_path):
         catalog.scan(tmp_path).to_parquet(path)
     with pytest.raises(errors.SchemaError, match="newer version"):
         catalog.read_catalog(path)
+
+
+def test_to_parquet_does_not_touch_other_temporary_files(tmp_path):
+    # Another save to the same path, still in progress, could be writing to it
+    other = tmp_path / "catalog.parquet.tmp"
+    other.write_text("not ours")
+    catalog.Catalog(pd.DataFrame({"a": [1]})).to_parquet(tmp_path / "catalog.parquet")
+    assert other.read_text() == "not ours"
+    assert len(list(tmp_path.iterdir())) == 2
 
 
 def test_to_parquet_keeps_the_old_file_after_an_error(tmp_path):

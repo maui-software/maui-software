@@ -6,6 +6,7 @@ import json
 import numbers
 import os
 import unicodedata
+import uuid
 import warnings
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -88,7 +89,10 @@ def _name_roots(
         if not os.path.isdir(folder):
             raise NotADirectoryError(f"{folder!r} is not a folder")
         for other, parent in named:
-            if other != name and Path(folder).is_relative_to(parent):
+            # resolve() follows links: one can lead into another of the folders
+            if other != name and Path(folder).resolve().is_relative_to(
+                Path(parent).resolve()
+            ):
                 raise ValueError(
                     f"{folder!r} is inside {parent!r}: its files would be there twice"
                 )
@@ -343,7 +347,8 @@ class Catalog:
         table = pa.Table.from_pandas(self.df, preserve_index=False)
         content = {"version": _VERSION, "errors": self.errors.to_dict("records")}
         metadata = {**(table.schema.metadata or {}), _METADATA_KEY: json.dumps(content)}
-        temporary = f"{os.fspath(path)}.tmp"
+        # A different name for each call, so that two of them do not mix
+        temporary = f"{os.fspath(path)}.{uuid.uuid4().hex}.tmp"
         try:
             pq.write_table(table.replace_schema_metadata(metadata), temporary)
             os.replace(temporary, path)
