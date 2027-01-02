@@ -152,6 +152,14 @@ def test_LOG_I01_impossible_year(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
+def test_folder_that_is_a_link_into_another_one(tmp_path):
+    (tmp_path / "audio" / "a").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "audio" / "a")
+    with pytest.raises(ValueError, match="is inside"):
+        catalog.scan([tmp_path / "audio", tmp_path / "link"], "LEEC_FILE_FORMAT")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
 def test_LOG_I01_link_to_itself(tmp_path):
     """A link that leads nowhere does not stop the scan."""
     _write(tmp_path / "20240101_000000.wav")
@@ -162,6 +170,22 @@ def test_LOG_I01_link_to_itself(tmp_path):
 
     assert len(cat.df) == 1
     assert list(cat.errors["rel_path"]) == ["loop.wav"]
+
+
+def test_EXE_03_sample_does_not_depend_on_the_accents(tmp_path):
+    """The same seed gives the same files when a computer writes accents its way."""
+    samples = []
+    for accent in ("\u00e9", "e\u0301"):
+        root = tmp_path / str(len(samples)) / "audio"
+        for folder in (accent, "f", "z"):
+            _write(root / folder / "20240101_000000.wav")
+        samples.append(
+            [
+                list(catalog.scan(root, sample_frac=0.3, seed=seed).df["file_id"])
+                for seed in range(5)
+            ]
+        )
+    assert samples[0] == samples[1]
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems refuse the names")
@@ -301,8 +325,12 @@ def test_EXE_03_read_catalog_moves_the_roots(tmp_path):
         expected = tmp_path / "other" / "day" / original["rel_path"][0].split("/")[1]
         assert table["file_path"][0] == str(expected)
         assert table["rel_path"].equals(original["rel_path"])
-    with pytest.raises(ValueError, match="no root 'x'"):
-        catalog.read_catalog(path, roots={"x": tmp_path})
+    # Such as a folder that was empty in the scan: the others are still moved
+    with pytest.warns(errors.MauiWarning, match="in the root 'x'"):
+        both = catalog.read_catalog(
+            path, roots={"x": tmp_path, "audio": tmp_path / "other"}
+        )
+    pd.testing.assert_frame_equal(both.df, moved.df)
 
 
 def test_read_catalog_refuses_other_files(tmp_path):
@@ -317,6 +345,22 @@ def test_read_catalog_refuses_other_files(tmp_path):
         catalog.scan(tmp_path).to_parquet(path)
     with pytest.raises(errors.SchemaError, match="newer version"):
         catalog.read_catalog(path)
+
+
+def test_to_parquet_does_not_touch_other_temporary_files(tmp_path):
+    # Another save to the same path, still in progress, could be writing to it
+    other = tmp_path / "catalog.parquet.tmp"
+    other.write_text("not ours")
+    catalog.Catalog(pd.DataFrame({"a": [1]})).to_parquet(tmp_path / "catalog.parquet")
+    assert other.read_text() == "not ours"
+    assert len(list(tmp_path.iterdir())) == 2
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the whole path has a limit")
+def test_to_parquet_with_the_longest_name(tmp_path):
+    path = tmp_path / f"{'c' * 247}.parquet"
+    catalog.Catalog(pd.DataFrame({"a": [1]})).to_parquet(path)
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_to_parquet_keeps_the_old_file_after_an_error(tmp_path):

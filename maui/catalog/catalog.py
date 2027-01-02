@@ -6,6 +6,7 @@ import json
 import numbers
 import os
 import unicodedata
+import uuid
 import warnings
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -88,7 +89,10 @@ def _name_roots(
         if not os.path.isdir(folder):
             raise NotADirectoryError(f"{folder!r} is not a folder")
         for other, parent in named:
-            if other != name and Path(folder).is_relative_to(parent):
+            # resolve() follows links: one can lead into another of the folders
+            if other != name and Path(folder).resolve().is_relative_to(
+                Path(parent).resolve()
+            ):
                 raise ValueError(
                     f"{folder!r} is inside {parent!r}: its files would be there twice"
                 )
@@ -132,11 +136,15 @@ def _list_files(
                     yield file
 
 
+def _normalize(*names: str) -> str:
+    """Join names in a text that is the same in every computer."""
+    # macOS may write the accents of a name in another way than the other systems.
+    return unicodedata.normalize("NFC", "\0".join(names))
+
+
 def _make_id(project: str, file: _File) -> str:
     """Return the same identifier for a file in every computer."""
-    # macOS may write the accents of a name in another way than the other systems.
-    text = "\0".join((project, file.root, file.rel_path))
-    data = unicodedata.normalize("NFC", text).encode()
+    data = _normalize(project, file.root, file.rel_path).encode()
     return hashlib.blake2b(data, digest_size=16).hexdigest()
 
 
@@ -343,12 +351,14 @@ class Catalog:
         table = pa.Table.from_pandas(self.df, preserve_index=False)
         content = {"version": _VERSION, "errors": self.errors.to_dict("records")}
         metadata = {**(table.schema.metadata or {}), _METADATA_KEY: json.dumps(content)}
-        temporary = f"{os.fspath(path)}.tmp"
+        # A different name for each call, so that two of them do not mix. It is
+        # short, because the longest name that `path` can have is a valid one.
+        temporary = Path(path).with_name(f".maui-{uuid.uuid4().hex}.tmp")
         try:
             pq.write_table(table.replace_schema_metadata(metadata), temporary)
             os.replace(temporary, path)
         finally:
-            Path(temporary).unlink(missing_ok=True)
+            temporary.unlink(missing_ok=True)
 
     def coverage(
         self, by: str | Sequence[str], tolerance: str | float | pd.Timedelta = "1s"
@@ -490,8 +500,12 @@ def read_catalog(
     ------
     SchemaError
         If the file is not a catalog, or is from a newer version of maui.
-    ValueError
-        If `roots` has a name that is not in the catalog.
+
+    Warns
+    -----
+    MauiWarning
+        If `roots` has a name without files in the catalog: a wrong name, or a
+        folder that was empty.
 
     See Also
     --------
@@ -528,9 +542,11 @@ def read_catalog(
                 for rel_path in rows.loc[here, schema.REL_PATH]
             ]
         if not found:
-            raise ValueError(
-                f"The catalog has no root {name!r}. It has: "
-                f"{sorted(df[schema.ROOT].unique())}"
+            warnings.warn(
+                f"No file of the catalog is in the root {name!r}. They are in: "
+                f"{sorted(df[schema.ROOT].unique())}",
+                MauiWarning,
+                stacklevel=2,
             )
     return Catalog(df, errors)
 
@@ -676,11 +692,13 @@ def scan(
         extensions = [extensions]
     suffixes = tuple(f".{item.lower().lstrip('.')}" for item in extensions)
     errors = _Errors(on_error)
-    files = sorted(
+    files = [
         file
         for root, folder in roots.items()
         for file in _list_files(root, folder, suffixes, recursive, errors)
-    )
+    ]
+    # The same order in every computer, so that `seed` chooses the same files
+    files.sort(key=lambda file: (_normalize(file.root, file.rel_path), file))
     if sample_frac is not None and files:
         size = max(1, round(sample_frac * len(files)))
         chosen = np.random.default_rng(seed).choice(len(files), size, replace=False)
