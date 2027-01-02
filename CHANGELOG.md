@@ -108,7 +108,8 @@ Releases before 0.2.8 have no notes; see the
 - `io.get_audio_info` reads the format once, not once per file: the names of a
   million files take seconds instead of minutes.
 - maui reads the duration of the recordings with soundfile instead of audioread,
-  which is no longer a dependency.
+  which is no longer a dependency. M4A and AAC files, which audioread read when
+  FFmpeg was installed, must be converted to WAV or FLAC.
 - The dependencies have lower bounds only, so maui installs next to newer
   versions of them. The minimum versions are now numpy 2.0, pandas 2.2, plotly
   6.1.1 and scikit-maad 1.5.
