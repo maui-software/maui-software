@@ -3,6 +3,7 @@
 import datetime
 import hashlib
 import json
+import numbers
 import os
 import unicodedata
 import warnings
@@ -411,7 +412,7 @@ class Catalog:
                 "names. Rename them in the `df` of the catalog."
             )
         schema._require_columns(self.df, [*keys, schema.START, schema.END])
-        unit = "s" if isinstance(tolerance, (int, float)) else None
+        unit = "s" if isinstance(tolerance, numbers.Real) else None
         allowed = pd.Timedelta(tolerance, unit=unit)
         if not allowed >= pd.Timedelta(0):
             raise ValueError(f"tolerance cannot be negative: {tolerance!r}")

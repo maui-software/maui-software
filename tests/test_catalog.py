@@ -491,6 +491,7 @@ def test_LOG_U03_coverage_has_a_tolerance():
     cat = _make_catalog(starts, [59.9996, 60.0004, 60], site="A")
 
     assert _periods(cat) == [("recording", 180.0)]
+    assert _periods(cat, tolerance=np.int64(1)) == [("recording", 180.0)]  # seconds
     assert [kind for kind, _ in _periods(cat, tolerance=0)] == [
         "recording",
         "gap",
