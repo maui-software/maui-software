@@ -21,7 +21,7 @@ environment() { # <name> <python> <resolution>
   touch "$work/$1/ready"
 }
 
-lint() { env -u PYTHONPATH poetry run pre-commit run --all-files; }
+lint() { poetry check --lock && env -u PYTHONPATH poetry run pre-commit run --all-files; }
 tests_lock() { poetry run pytest -q -p no:cacheprovider; }
 tests_lowest() {
   environment lowest 3.11 lowest-direct

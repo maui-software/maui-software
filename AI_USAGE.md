@@ -65,9 +65,8 @@ names the PR as `#<number>`.
 - **Files:** `maui/catalog/`, `maui/schema.py`, `maui/formats/`,
   `maui/io/io.py`, `maui/utils/utils.py`, `pyproject.toml`, `poetry.lock`,
   `tests/test_catalog.py`, `tests/test_contract.py`, `tests/test_schema.py`,
-  `docs/source/`, `README.md`, `AGENTS.md`,
-  `.claude/skills/maui-public-api/SKILL.md`, `CHANGELOG.md` and
-  `review/12-plano.md`.
+  `docs/source/`, `README.md`, `AGENTS.md`, `.claude/skills/`, `CHANGELOG.md`
+  and `review/12-plano.md`.
 - **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
   Code extension).
 - **Nature of assistance:** design, code, tests and documentation.
