@@ -139,6 +139,32 @@ def _make_id(project: str, file: _File) -> str:
     return hashlib.blake2b(data, digest_size=16).hexdigest()
 
 
+def _read_names(
+    files: list[_File], project: str, parser: FileNameParser, errors: _Errors
+) -> tuple[list[str], list[tuple[_File, dict[str, Any]]]]:
+    """Return the identifiers of the files with a valid name, and their tags."""
+    named: list[tuple[_File, dict[str, Any]]] = []
+    by_id: dict[str, _File] = {}
+    for file in files:
+        try:
+            values = parser.parse(file.path)
+            start = values.get(schema.START)
+            if start is not None and not 1678 <= start.year <= 2261:
+                # pandas cannot have them in nanoseconds, its most common unit.
+                raise ValueError(f"{file.path!r} has an impossible year: {start.year}")
+            first = by_id.setdefault(_make_id(project, file), file)
+            if first is not file:
+                raise ValueError(
+                    f"{file.path!r} has the same name as {first.path!r}, with the "
+                    "accents written in another way. Rename one of them."
+                )
+        except ValueError as error:
+            errors.add(file, error)
+        else:
+            named.append((file, values))
+    return list(by_id), named
+
+
 def _read_file(path: str, known: tuple | None, read_header: bool) -> tuple:
     """Return the size and the time of a file, and its header if it is not known."""
     status = os.stat(path)
@@ -660,28 +686,9 @@ def scan(
         files = [files[i] for i in sorted(chosen)]
     total = len(files)
 
-    named: list[tuple[_File, dict[str, Any]]] = []
-    by_id: dict[str, _File] = {}
-    for file in files:
-        try:
-            values = parser.parse(file.path)
-            start = values.get(schema.START)
-            if start is not None and not 1678 <= start.year <= 2261:
-                # pandas cannot have them in nanoseconds, its most common unit.
-                raise ValueError(f"{file.path!r} has an impossible year: {start.year}")
-            first = by_id.setdefault(_make_id(project, file), file)
-            if first is not file:
-                raise ValueError(
-                    f"{file.path!r} has the same name as {first.path!r}, with the "
-                    "accents written in another way. Rename one of them."
-                )
-        except ValueError as error:
-            errors.add(file, error)
-        else:
-            named.append((file, values))
+    ids, named = _read_names(files, project, parser, errors)
     clocks = [values.pop(schema.START, None) for _, values in named]
     starts = _make_starts(clocks, tz)
-    ids = list(by_id)
     known = _get_known(existing) if existing is not None else {}
     results = _read_files(
         [file for file, _ in named], [known.get(i) for i in ids], read_header, n_threads
