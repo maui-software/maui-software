@@ -127,6 +127,8 @@ def test_LOG_U06_overlapping_windows(tmp_path):
         (1.5, 1.75),
     ]
     assert _offsets(path, 1, 2) == [(0, 1), (2, 1)]
+    numbers = np.array([1, 2])  # the numbers of NumPy are in seconds too
+    assert _offsets(path, *numbers, channel=np.int64(0)) == [(0, 1), (2, 1)]
 
 
 def test_LOG_U03_almost_complete_windows(tmp_path):

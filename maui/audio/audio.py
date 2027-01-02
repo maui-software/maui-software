@@ -4,6 +4,7 @@ import datetime
 import hashlib
 import itertools
 import math
+import numbers
 import os
 import re
 import warnings
@@ -95,7 +96,7 @@ class _Options:
 
 def _to_ns(value: _Duration, name: str) -> int:
     """Return a duration in nanoseconds."""
-    unit = "s" if isinstance(value, (int, float)) else None
+    unit = "s" if isinstance(value, numbers.Real) else None
     duration = pd.Timedelta(value, unit=unit)
     if not duration > pd.Timedelta(0):
         raise ValueError(f"{name} must be a positive duration, not {value!r}")
@@ -371,7 +372,7 @@ def iter_windows(
     _check_choice(partial, "partial", ("drop", "pad", "keep"))
     _check_choice(truncated, "truncated", ("warn", "raise", "ignore"))
     _check_choice(dtype, "dtype", ("float32", "float64"))
-    if channel != "mix" and (not isinstance(channel, int) or channel < 0):
+    if channel != "mix" and (not isinstance(channel, numbers.Integral) or channel < 0):
         raise ValueError(f'channel must be "mix" or a number from 0, not {channel!r}')
     if target_sr is not None and target_sr <= 0:
         raise ValueError(f"target_sr must be positive, not {target_sr!r}")

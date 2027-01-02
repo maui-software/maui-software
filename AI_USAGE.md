@@ -59,6 +59,24 @@ Newest first. One entry per merged pull request, or per unmerged body of work
 that is about to be merged. Use the format of the first entry. Its first line
 names the PR as `#<number>`.
 
+### 2027-01-02 · Add maui.audio (F2.2)
+
+- **Pull request / branch:** #125, `feat/audio`.
+- **Files:** `maui/audio/`, `tests/test_audio.py`, `tests/test_contract.py`,
+  `docs/source/`, `AGENTS.md`, `.claude/skills/maui-public-api/SKILL.md`,
+  `CHANGELOG.md` and `review/12-plano.md`.
+- **Tools:** Claude Opus 5.6 (`claude-opus-5-6`, Anthropic) in Claude Code (VS
+  Code extension).
+- **Nature of assistance:** design, code, tests and documentation.
+- **Extent:** majority. AI-written.
+- **Human oversight:** the maintainer set the task in the development plan
+  (F2.2) and authorized the start of Phase 2. The maintainer also approves the
+  merge. CodeRabbit reviewed the PR.
+- **Verification:** 525 tests pass, and 1 fails as expected, on Python 3.12 with
+  the lock, on 3.11 with the lowest declared versions, and on 3.14 with the
+  newest versions (network test deselected). Also tried on a real recording of
+  6.8 hours (2.1 GB, read only), for the memory and the speed.
+
 ### 2027-01-01 · Add maui.catalog (F2.1)
 
 - **Pull request / branch:** #124, `feat/catalog`.
