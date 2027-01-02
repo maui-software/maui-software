@@ -59,6 +59,7 @@ module and an `__init__.py` that re-exports the public functions:
 | `maui.files_metadata`   | `files_metadata.py` + `files_formats.yaml` | Parse metadata out of audio file names                                                                      |
 | `maui.formats`          | `parser.py` + `formats.yaml`               | Read metadata from file names; replaces `maui.files_metadata`                                               |
 | `maui.catalog`          | `catalog.py`                               | Scan folders into a `Catalog` (names, headers, errors, coverage), saved as Parquet; replaces `maui.io`      |
+| `maui.audio`            | `audio.py`                                 | Read recordings in windows of time with constant memory; export them as WAV files                           |
 | `maui.io`               | `io.py`                                    | Scan a file/dir of `.wav` → metadata DataFrame; `store_df` (csv/pickle)                                     |
 | `maui.samples`          | `audio_samples.py`                         | Download sample datasets (LEEC from a GitHub Release via `pooch`, cached; Xeno-canto via API)               |
 | `maui.acoustic_indices` | `acoustic_indices.py`                      | Compute acoustic indices per file, chunked and optionally multiprocess                                      |

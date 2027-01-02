@@ -52,6 +52,12 @@ Releases before 0.2.8 have no notes; see the
   moved to another computer.
 - `Catalog.coverage` finds the gaps and the overlaps of each recorder, with a
   tolerance.
+- `maui.audio` reads recordings of any duration in windows of time, with only
+  one window in the memory. `audio.iter_windows` reads WAV, FLAC, OGG and MP3,
+  from any channel or the mean of them, at the sample rate that you choose. The
+  windows can follow the clock, so that the ones of different recorders are at
+  the same times. A file that was cut gives a warning.
+- `audio.export_segments` saves the windows as WAV files, for other programs.
 - The formats of file names can have a time zone, with `%z` in the
   `time_format`.
 - `maui.formats` reads metadata from file names. It knows the names of AudioMoth

@@ -781,6 +781,21 @@ meio). A remoção da antiga acontece de uma vez, no fim da Fase 4.
   em `F2.6`) tem arquivos de até 6,8 h e 2,1 GB. Hoje o `maad.sound.load`
   converteria um deles para cerca de 8,6 GB em float64, acima da RAM livre. Com
   a leitura em janelas, o pico de memória deve ficar no tamanho da janela ⚠️.
+- **Na execução (2027-01-02):**
+  - confirmado: 5,2 h do maior arquivo (6,8 h, 2,1 GB, 22,05 kHz, estéreo) em
+    janelas de 60 s levam 40 s no disco USB, com pico de 198 MB no processo;
+  - o parâmetro `last` virou `partial`, porque com `align="clock"` a primeira
+    janela também pode ser incompleta. Uma janela com falta ou sobra de até 1 %
+    conta como completa (arquivos de 59,9996 s, `LOG-U03`);
+  - `LOG-A12`: num WAV cortado a `libsndfile` informa o tamanho real, não o do
+    cabeçalho. O declarado só aparece no log dela (`extra_info`), e é dele que
+    vem o aviso. FLAC e MP3 só mostram o corte na leitura, e OGG não mostra;
+  - num MP3 ou OGG, o som sai errado no começo de uma leitura, até em sequência:
+    o `soundfile` faz um `seek` depois de cada uma. O módulo lê 16384 quadros
+    antes da janela, na mesma chamada, e os descarta;
+  - `LOG-A09`: aqui entra `target_sr`. Recusar taxas misturadas depende de ver
+    todos os arquivos, então fica no cálculo (`F2.5`);
+  - a marca do arquivo cortado na linha do resultado fica na `F2.5`.
 - **Depende de:** `F1.4`, `F1.5`. Em paralelo com `F2.1`.
 
 ### F2.3 · Registro mínimo de índices e adaptador da API plugável (P)
