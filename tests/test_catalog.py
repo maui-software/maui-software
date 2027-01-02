@@ -172,6 +172,22 @@ def test_LOG_I01_link_to_itself(tmp_path):
     assert list(cat.errors["rel_path"]) == ["loop.wav"]
 
 
+def test_EXE_03_sample_does_not_depend_on_the_accents(tmp_path):
+    """The same seed gives the same files when a computer writes accents its way."""
+    samples = []
+    for accent in ("\u00e9", "e\u0301"):
+        root = tmp_path / str(len(samples)) / "audio"
+        for folder in (accent, "f", "z"):
+            _write(root / folder / "20240101_000000.wav")
+        samples.append(
+            [
+                list(catalog.scan(root, sample_frac=0.3, seed=seed).df["file_id"])
+                for seed in range(5)
+            ]
+        )
+    assert samples[0] == samples[1]
+
+
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems refuse the names")
 def test_EXE_03_names_that_differ_only_in_the_accents(tmp_path):
     """Two files cannot have the same identifier: the second is an error."""

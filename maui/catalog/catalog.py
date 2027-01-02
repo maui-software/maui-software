@@ -136,11 +136,15 @@ def _list_files(
                     yield file
 
 
+def _normalize(*names: str) -> str:
+    """Join names in a text that is the same in every computer."""
+    # macOS may write the accents of a name in another way than the other systems.
+    return unicodedata.normalize("NFC", "\0".join(names))
+
+
 def _make_id(project: str, file: _File) -> str:
     """Return the same identifier for a file in every computer."""
-    # macOS may write the accents of a name in another way than the other systems.
-    text = "\0".join((project, file.root, file.rel_path))
-    data = unicodedata.normalize("NFC", text).encode()
+    data = _normalize(project, file.root, file.rel_path).encode()
     return hashlib.blake2b(data, digest_size=16).hexdigest()
 
 
@@ -688,11 +692,13 @@ def scan(
         extensions = [extensions]
     suffixes = tuple(f".{item.lower().lstrip('.')}" for item in extensions)
     errors = _Errors(on_error)
-    files = sorted(
+    files = [
         file
         for root, folder in roots.items()
         for file in _list_files(root, folder, suffixes, recursive, errors)
-    )
+    ]
+    # The same order in every computer, so that `seed` chooses the same files
+    files.sort(key=lambda file: (_normalize(file.root, file.rel_path), file))
     if sample_frac is not None and files:
         size = max(1, round(sample_frac * len(files)))
         chosen = np.random.default_rng(seed).choice(len(files), size, replace=False)
