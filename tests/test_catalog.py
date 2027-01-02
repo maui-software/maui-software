@@ -140,6 +140,33 @@ def test_LOG_I01_folder_that_cannot_be_read(tmp_path):
     assert list(cat.errors["rel_path"]) == ["private"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
+def test_LOG_I01_link_to_itself(tmp_path):
+    """A link that leads nowhere does not stop the scan."""
+    _write(tmp_path / "20240101_000000.wav")
+    (tmp_path / "loop.wav").symlink_to("loop.wav")
+
+    with pytest.warns(errors.MauiWarning, match="1 files or folders"):
+        cat = catalog.scan(tmp_path)
+
+    assert len(cat.df) == 1
+    assert list(cat.errors["rel_path"]) == ["loop.wav"]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="other systems refuse the names")
+def test_EXE_03_names_that_differ_only_in_the_accents(tmp_path):
+    """Two files cannot have the same identifier: the second is an error."""
+    for folder in ("caf\u00e9", "cafe\u0301"):
+        _write(tmp_path / folder / "20240101_000000.wav")
+
+    with pytest.warns(errors.MauiWarning, match="accents"):
+        cat = catalog.scan(tmp_path)
+
+    assert (len(cat.df), len(cat.errors)) == (1, 1)
+    with pytest.raises(ValueError, match="accents"):
+        catalog.scan(tmp_path, on_error="raise")
+
+
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems refuse the name")
 def test_LOG_I01_name_that_is_not_utf8(tmp_path):
     """The name of an old disk is an error that can be saved."""
@@ -154,17 +181,26 @@ def test_LOG_I01_name_that_is_not_utf8(tmp_path):
     assert list(read.errors["rel_path"]) == ["S\\udce3o_20240101_000000.wav"]
 
 
-def test_LOG_I04_empty_folder_has_the_columns(tmp_path):
+@pytest.mark.parametrize(
+    ("name", "file_name"),
+    [
+        (LEEC, "SITE1__0__20240101_000000_forest.wav"),
+        ("AUDIOMOTH", "20240101_000000.wav"),
+    ],
+)
+def test_LOG_I04_empty_folder_has_the_columns(tmp_path, name, file_name):
     """A folder without recordings gives the same columns, and a warning."""
     (tmp_path / "empty").mkdir()
-    _write(tmp_path / "full" / "20240101_000000.wav")
+    _write(tmp_path / "full" / file_name)
 
     with pytest.warns(errors.MauiWarning, match=r"no \.wav, \.flac"):
-        empty = catalog.scan(tmp_path / "empty").df
-    full = catalog.scan(tmp_path / "full").df.drop(columns=["date", "time"])
+        cat = catalog.scan(tmp_path / "empty", name)
+    full = catalog.scan(tmp_path / "full", name).df
 
-    assert empty.empty
-    assert empty.dtypes.to_dict() == full.dtypes.to_dict()
+    assert cat.df.empty
+    assert list(cat.df) == list(full)
+    assert cat.df.dtypes.to_dict() == full.dtypes.to_dict()
+    assert cat.coverage("date").empty
 
 
 def test_LOG_I03_sample_is_reproducible(tmp_path):
@@ -365,6 +401,37 @@ def test_scan_checks_its_arguments(tmp_path, monkeypatch, kwargs, error, message
         catalog.scan(**{"paths": "audio", **kwargs})
 
 
+def test_tags_of_different_types_can_be_saved(tmp_path):
+    """A tag that is a number in one format and text in another is text."""
+    yaml = tmp_path / "formats.yaml"
+    yaml.write_text(
+        r"""
+formats:
+  - format_name: NUMBER
+    file_name_format: "{channel}_{gain}"
+    file_extension: wav
+    metadata_tag_info:
+      channel: {type: Integer, format: '\d+'}
+      gain: {type: Integer, format: '\d+'}
+  - format_name: TEXT
+    file_name_format: "{channel}_{gain}"
+    file_extension: wav
+    metadata_tag_info:
+      channel: {type: String, format: '[a-z]+'}
+      gain: {type: Float, format: '\d+\.\d'}
+"""
+    )
+    _write(tmp_path / "audio" / "1_2.wav")
+    _write(tmp_path / "audio" / "left_2.5.wav")
+
+    cat = catalog.scan(tmp_path / "audio", format_file=yaml)
+    cat.to_parquet(tmp_path / "catalog.parquet")
+
+    df = catalog.read_catalog(tmp_path / "catalog.parquet").df
+    assert list(df["channel"]) == ["1", "left"]
+    assert list(df["gain"]) == [2.0, 2.5]
+
+
 def test_tags_cannot_have_the_names_of_the_catalog(tmp_path):
     """A tag with the name of a column would hide it."""
     yaml = tmp_path / "formats.yaml"
@@ -420,6 +487,16 @@ def test_PERF_U03_coverage_of_overlaps():
         ("gap", 40.0),
         ("recording", 10.0),
     ]
+
+
+def test_coverage_keeps_the_names_of_the_recorders():
+    """A column called `recorder` is not lost, and one called `kind` is refused."""
+    starts = ["2024-01-01 00:00:00", "2024-01-01 00:00:00"]
+    cat = _make_catalog(starts, [60, 60], recorder=["b", "a"], kind="bird")
+
+    assert list(cat.coverage("recorder")["recorder"]) == ["a", "b"]
+    with pytest.raises(ValueError, match="kind"):
+        cat.coverage(["recorder", "kind"])
 
 
 def test_coverage_ignores_files_without_times():

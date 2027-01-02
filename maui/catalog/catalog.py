@@ -113,7 +113,12 @@ def _list_files(
             if entry.name.startswith("."):
                 continue
             rel_path = f"{inside}/{entry.name}" if inside else entry.name
-            if entry.is_dir():
+            try:
+                is_folder = entry.is_dir()
+            except OSError as error:  # such as a link to itself
+                errors.add(_File(root, rel_path, entry.path), error)
+                continue
+            if is_folder:
                 if recursive and not entry.is_symlink():
                     pending.append(rel_path)
             elif entry.name.lower().endswith(suffixes):
@@ -207,11 +212,24 @@ def _make_starts(
     return local.fillna(utc.dt.tz_convert(tz))
 
 
+def _make_tags(tags: list[dict[str, Any]], types: dict[str, type]) -> pd.DataFrame:
+    """Return the tags of the file names, with the same type in the whole column."""
+    if not tags:  # pandas finds the types in an example
+        row = {tag: t() if t in (int, float, str) else None for tag, t in types.items()}
+        return pd.DataFrame([row]).iloc[:0]
+    casts = [(tag, t) for tag, t in types.items() if t in (int, float, str)]
+    for values in tags:
+        for tag, cast in casts:
+            if tag in values:
+                values[tag] = cast(values[tag])
+    return pd.DataFrame(tags)
+
+
 def _make_table(
     ids: list[str],
     project: str,
     files: list[_File],
-    tags: list[dict[str, Any]],
+    tags: pd.DataFrame,
     starts: pd.Series,
     rows: list[tuple],
     read_header: bool,
@@ -221,7 +239,7 @@ def _make_table(
     df.columns = pd.Index([schema.ROOT, schema.REL_PATH, schema.FILE_PATH])
     df.insert(0, schema.FILE_ID, pd.Series(ids, dtype=str))
     df.insert(1, schema.PROJECT, pd.Series([project] * len(df), dtype=str))
-    df = pd.concat([df, pd.DataFrame(tags, index=df.index)], axis=1)
+    df = pd.concat([df, tags], axis=1)
     read = pd.DataFrame(rows, columns=[schema.SIZE, schema.MTIME, *_HEADER])
     duration = read[schema.DURATION].astype("float64")
     length = pd.to_timedelta((duration * 1e6).round(), unit="us")
@@ -334,7 +352,8 @@ class Catalog:
         SchemaError
             If the catalog does not have one of the columns.
         ValueError
-            If `tolerance` is negative.
+            If `tolerance` is negative, or `by` has the name of a column of the
+            result, such as ``"kind"``.
 
         Warns
         -----
@@ -355,6 +374,12 @@ class Catalog:
         2  SITE1  recording       5.0
         """
         keys = [by] if isinstance(by, str) else list(by)
+        results = ["kind", schema.START, schema.END, schema.DURATION]
+        if taken := set(keys) & set(results):
+            raise ValueError(
+                f"`by` cannot have {sorted(taken)}: the result has columns with these "
+                "names. Rename them in the `df` of the catalog."
+            )
         schema._require_columns(self.df, [*keys, schema.START, schema.END])
         unit = "s" if isinstance(tolerance, (int, float)) else None
         allowed = pd.Timedelta(tolerance, unit=unit)
@@ -403,10 +428,12 @@ class Catalog:
         )
         seconds = (periods[schema.END] - periods[schema.START]).dt.total_seconds()
         periods[schema.DURATION] = seconds
-        periods["recorder"] = recorder.loc[periods.index]
-        periods = periods.sort_values(["recorder", schema.START], kind="stable")
-        columns = [*keys, "kind", schema.START, schema.END, schema.DURATION]
-        return periods[columns].reset_index(drop=True)
+        # Not in `periods`, where a key may have the same name.
+        order = pd.DataFrame(
+            {"recorder": recorder.loc[periods.index], "start": periods[schema.START]}
+        ).reset_index(drop=True)
+        order = order.sort_values(["recorder", "start"], kind="stable").index
+        return periods[[*keys, *results]].iloc[order].reset_index(drop=True)
 
 
 def read_catalog(
@@ -552,7 +579,8 @@ def scan(
 
         - ``file_id``, ``project``, ``root`` and ``rel_path``, which identify the
           file, and ``file_path``, where it is in this computer;
-        - one for each tag of the file name format, such as ``site``;
+        - one for each tag of the file name format, such as ``site``. With "auto",
+          a tag that is a number in one format and text in another is text;
         - ``start`` and ``end`` of the recording, and ``duration``, in seconds;
         - ``sample_rate``, in Hz, ``channels``, ``frames`` and ``subtype``;
         - ``size``, in bytes, and ``mtime``, of the file.
@@ -628,14 +656,23 @@ def scan(
     total = len(files)
 
     named: list[tuple[_File, dict[str, Any]]] = []
+    by_id: dict[str, _File] = {}
     for file in files:
         try:
-            named.append((file, parser.parse(file.path)))
+            values = parser.parse(file.path)
+            first = by_id.setdefault(_make_id(project, file), file)
+            if first is not file:
+                raise ValueError(
+                    f"{file.path!r} has the same name as {first.path!r}, with the "
+                    "accents written in another way. Rename one of them."
+                )
         except ValueError as error:
             errors.add(file, error)
+        else:
+            named.append((file, values))
     clocks = [values.pop(schema.START, None) for _, values in named]
     starts = _make_starts(clocks, tz)
-    ids = [_make_id(project, file) for file, _ in named]
+    ids = list(by_id)
     known = _get_known(existing) if existing is not None else {}
     results = _read_files(
         [file for file, _ in named], [known.get(i) for i in ids], read_header, n_threads
@@ -659,7 +696,7 @@ def scan(
         [ids[i] for i in used],
         project,
         [named[i][0] for i in used],
-        [named[i][1] for i in used],
+        _make_tags([named[i][1] for i in used], parser._get_types()),
         starts.iloc[used].reset_index(drop=True),
         rows,
         read_header,

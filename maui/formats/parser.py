@@ -6,7 +6,6 @@ import os
 import re
 import string
 import warnings
-from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import resources
 from typing import Any
@@ -16,7 +15,7 @@ import yaml
 from maui import schema
 from maui.errors import FileNameFormatError, MauiWarning
 
-_TYPES: dict[str, Callable[[str], Any]] = {
+_TYPES: dict[str, type] = {
     "string": str,
     "integer": int,
     "float": float,
@@ -56,7 +55,7 @@ class _Format:
     template: str
     extensions: frozenset[str]
     pattern: re.Pattern[str]
-    casts: tuple[tuple[str, str, Callable[[str], Any]], ...]  # group, tag, cast
+    casts: tuple[tuple[str, str, type], ...]  # group, tag, cast
     aliases: tuple[tuple[str, str], ...]  # tag, column
     moments: tuple[_Moment, ...]
     start: tuple[str, str] | None  # the date tag and the time tag of the start
@@ -84,6 +83,16 @@ class _Format:
             zone = zones[self.start[1]]
             values[schema.START] = datetime.datetime.combine(day, time, zone)
         return values
+
+    def get_types(self) -> dict[str, type]:
+        """Return the type of each value of `read`, except the start."""
+        types: dict[str, type] = {tag: cast for _, tag, cast in self.casts}
+        for tag, kind, _ in self.moments:
+            types[tag] = datetime.date if kind == "date" else datetime.time
+        types.update({column: types[tag] for tag, column in self.aliases})
+        if self.start:
+            types.setdefault(schema.DATE, datetime.date)
+        return types
 
 
 def _strptime_format(text: str, codes: dict[str, str]) -> str:
@@ -357,6 +366,16 @@ class FileNameParser:
             raise FileNameFormatError(
                 f"There is no format {format_name!r}. The formats are: {list(formats)}"
             )
+
+    def _get_types(self) -> dict[str, type]:
+        """Return one type for each tag that the names may have."""
+        types: dict[str, type] = {}
+        for file_format in self._formats:
+            for tag, kind in file_format.get_types().items():
+                other = types.setdefault(tag, kind)
+                if other is not kind:  # two formats do not agree
+                    types[tag] = float if {other, kind} == {int, float} else str
+        return types
 
     def parse(self, name: str | os.PathLike[str]) -> dict[str, Any]:
         """
