@@ -140,6 +140,17 @@ def test_LOG_I01_folder_that_cannot_be_read(tmp_path):
     assert list(cat.errors["rel_path"]) == ["private"]
 
 
+def test_LOG_I01_impossible_year(tmp_path):
+    """A recorder with a wrong clock does not stop the scan."""
+    _write(tmp_path / "20240101_000000.wav")
+    _write(tmp_path / "25000101_000000.wav")
+
+    with pytest.warns(errors.MauiWarning, match="impossible year: 2500"):
+        cat = catalog.scan(tmp_path)
+
+    assert list(cat.df["rel_path"]) == ["20240101_000000.wav"]
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="links need a permission")
 def test_LOG_I01_link_to_itself(tmp_path):
     """A link that leads nowhere does not stop the scan."""
@@ -399,6 +410,18 @@ def test_scan_checks_its_arguments(tmp_path, monkeypatch, kwargs, error, message
 
     with pytest.raises(error, match=message):
         catalog.scan(**{"paths": "audio", **kwargs})
+
+
+def test_integer_tag_that_some_files_do_not_have(tmp_path):
+    """With two formats in a folder, the channel is still an integer."""
+    _write(tmp_path / "20240101_000000.wav")
+    _write(tmp_path / "SITE1__3__20240101_000000_forest.wav")
+
+    df = catalog.scan(tmp_path).df
+
+    assert df["channel"].dtype == "Int64"
+    assert df["channel"].isna().tolist() == [True, False]
+    assert df["channel"].iloc[1] == 3
 
 
 def test_tags_of_different_types_can_be_saved(tmp_path):

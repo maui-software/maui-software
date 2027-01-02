@@ -222,7 +222,11 @@ def _make_tags(tags: list[dict[str, Any]], types: dict[str, type]) -> pd.DataFra
         for tag, cast in casts:
             if tag in values:
                 values[tag] = cast(values[tag])
-    return pd.DataFrame(tags)
+    df = pd.DataFrame(tags)
+    for tag in df:
+        if types[tag] is int and df[tag].isna().any():  # in files of another format
+            df[tag] = pd.Series([values.get(tag) for values in tags], dtype="Int64")
+    return df
 
 
 def _make_table(
@@ -580,7 +584,8 @@ def scan(
         - ``file_id``, ``project``, ``root`` and ``rel_path``, which identify the
           file, and ``file_path``, where it is in this computer;
         - one for each tag of the file name format, such as ``site``. With "auto",
-          a tag that is a number in one format and text in another is text;
+          they are the tags of the formats of the files, and a tag that is a number
+          in one format and text in another is text;
         - ``start`` and ``end`` of the recording, and ``duration``, in seconds;
         - ``sample_rate``, in Hz, ``channels``, ``frames`` and ``subtype``;
         - ``size``, in bytes, and ``mtime``, of the file.
@@ -660,6 +665,10 @@ def scan(
     for file in files:
         try:
             values = parser.parse(file.path)
+            start = values.get(schema.START)
+            if start is not None and not 1678 <= start.year <= 2261:
+                # pandas cannot have them in nanoseconds, its most common unit.
+                raise ValueError(f"{file.path!r} has an impossible year: {start.year}")
             first = by_id.setdefault(_make_id(project, file), file)
             if first is not file:
                 raise ValueError(
