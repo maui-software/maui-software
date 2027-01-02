@@ -347,13 +347,14 @@ class Catalog:
         table = pa.Table.from_pandas(self.df, preserve_index=False)
         content = {"version": _VERSION, "errors": self.errors.to_dict("records")}
         metadata = {**(table.schema.metadata or {}), _METADATA_KEY: json.dumps(content)}
-        # A different name for each call, so that two of them do not mix
-        temporary = f"{os.fspath(path)}.{uuid.uuid4().hex}.tmp"
+        # A different name for each call, so that two of them do not mix. It is
+        # short, because the longest name that `path` can have is a valid one.
+        temporary = Path(path).with_name(f".maui-{uuid.uuid4().hex}.tmp")
         try:
             pq.write_table(table.replace_schema_metadata(metadata), temporary)
             os.replace(temporary, path)
         finally:
-            Path(temporary).unlink(missing_ok=True)
+            temporary.unlink(missing_ok=True)
 
     def coverage(
         self, by: str | Sequence[str], tolerance: str | float | pd.Timedelta = "1s"
@@ -495,8 +496,12 @@ def read_catalog(
     ------
     SchemaError
         If the file is not a catalog, or is from a newer version of maui.
-    ValueError
-        If `roots` has a name that is not in the catalog.
+
+    Warns
+    -----
+    MauiWarning
+        If `roots` has a name without files in the catalog: a wrong name, or a
+        folder that was empty.
 
     See Also
     --------
@@ -533,9 +538,11 @@ def read_catalog(
                 for rel_path in rows.loc[here, schema.REL_PATH]
             ]
         if not found:
-            raise ValueError(
-                f"The catalog has no root {name!r}. It has: "
-                f"{sorted(df[schema.ROOT].unique())}"
+            warnings.warn(
+                f"No file of the catalog is in the root {name!r}. They are in: "
+                f"{sorted(df[schema.ROOT].unique())}",
+                MauiWarning,
+                stacklevel=2,
             )
     return Catalog(df, errors)
 

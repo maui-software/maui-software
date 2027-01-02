@@ -309,8 +309,12 @@ def test_EXE_03_read_catalog_moves_the_roots(tmp_path):
         expected = tmp_path / "other" / "day" / original["rel_path"][0].split("/")[1]
         assert table["file_path"][0] == str(expected)
         assert table["rel_path"].equals(original["rel_path"])
-    with pytest.raises(ValueError, match="no root 'x'"):
-        catalog.read_catalog(path, roots={"x": tmp_path})
+    # Such as a folder that was empty in the scan: the others are still moved
+    with pytest.warns(errors.MauiWarning, match="in the root 'x'"):
+        both = catalog.read_catalog(
+            path, roots={"x": tmp_path, "audio": tmp_path / "other"}
+        )
+    pd.testing.assert_frame_equal(both.df, moved.df)
 
 
 def test_read_catalog_refuses_other_files(tmp_path):
@@ -334,6 +338,13 @@ def test_to_parquet_does_not_touch_other_temporary_files(tmp_path):
     catalog.Catalog(pd.DataFrame({"a": [1]})).to_parquet(tmp_path / "catalog.parquet")
     assert other.read_text() == "not ours"
     assert len(list(tmp_path.iterdir())) == 2
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the whole path has a limit")
+def test_to_parquet_with_the_longest_name(tmp_path):
+    path = tmp_path / f"{'c' * 247}.parquet"
+    catalog.Catalog(pd.DataFrame({"a": [1]})).to_parquet(path)
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_to_parquet_keeps_the_old_file_after_an_error(tmp_path):
